@@ -19,8 +19,11 @@ Adopted November 28, 2026: reduced sprint scope, two-layer plate, and physical h
 | D11 | Use a small archive of genuine consented test encounters; clearly label all fictional examples. |
 | D12 | Planning only. Adopting this plan does not authorize implementation, deployment, purchases, reminders, or sending email. (Superseded for the local app by the November 30 implementation authorization.) |
 | D13 | November 30: build one stable, working MVP first; add features on top only after it works. New ideas default to "later / December 3". |
-| D14 | November 30: each participant gets their own headphones and microphone, so the pair can concentrate on each other in a noisy shared theater. Alfonssette proposes models to buy and return; nothing is bought without both agreeing. |
+| D14 | November 30 (revised the same evening): each participant wears a clip-on microphone from a DJI Mic 2 kit (two transmitters, one USB-C receiver into the Mac), so the website can receive each voice separately. Headphones were dropped: the pair talks face to face, and on-screen captions help if the room is loud. Alfonssette is buying the kit to return later. |
 | D15 | November 30: the installation is a website shown full-screen on the display that serves as the table. |
+| D17 | November 30: the table display is a ViewSonic TD2465 24-inch touchscreen, bought by Alfonssette for testing on December 1. |
+| D18 | November 30: Parth wants a "corner" seating mode for the live table: the two people sit at a table corner, one on each adjacent edge, each with their dish on their own side. On phones, the two dishes stack vertically, and a phone can still enter the live mode. |
+| D19 | November 30: keep project details private for now (Alfonssette's request). Don't publish descriptions, links, or a public demo without both agreeing. |
 | D16 | November 30: Claude calls use Claude Haiku 5.5 for the pilot to keep cost low (Sonnet 5.5 was the original pick). Deepgram is skipped for now; typed turns stand in for speech. |
 
 ## Deferred

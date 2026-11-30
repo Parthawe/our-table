@@ -1,4 +1,5 @@
 import { PlateStoreError, deletePlate, listPlates, savePlate } from "../../../../server/plates";
+import { publicDemo } from "../../../../server/public-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export async function GET() {
 // Saves only when both seats chose "Both of us agree" on screen.
 export async function POST(request: Request) {
   try {
+    if (publicDemo()) throw new PlateStoreError("Plates can't be saved on the public demo.", 403);
     const body = await readBody(request);
     if (body.agreement !== "both_seats") throw new PlateStoreError("A plate is saved only when both seats agree.");
     const plate = savePlate(body.plate);
@@ -35,6 +37,7 @@ export async function POST(request: Request) {
 // requests that arrive under another host name or from another site.
 export async function DELETE(request: Request) {
   try {
+    if (publicDemo()) throw new PlateStoreError("Saved plates can only be removed from this computer.", 403);
     const host = (request.headers.get("host") ?? "").replace(/:\d+$/, "");
     const site = request.headers.get("sec-fetch-site");
     if (!["127.0.0.1", "localhost", "[::1]"].includes(host) || (site && site !== "same-origin" && site !== "none")) {
