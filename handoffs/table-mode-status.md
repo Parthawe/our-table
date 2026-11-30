@@ -27,7 +27,7 @@ November 30, 2026. Branch `claude/table-mode-saved-plates-d308b8`.
 
 ## Not verified / limitations
 
-- See the PR for whether a real Claude encounter was run.
+- No real Claude encounter ran on this branch. Compose and story responses were mocked in the page (see PR #7 for exactly what). One real encounter is planned on `main` after merge, through the shared ledger.
 - The server can't prove a posted plate came from Claude; it validates shape only. Acceptable on a local kiosk, not on a network.
 - Agreement is one on-screen button labeled "Both of us agree", not two separate confirmations.
 - No touch hardware, real display scaling or reach tested.
