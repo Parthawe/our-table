@@ -1,0 +1,26 @@
+# Local credentials and machine state
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+.DS_Store
+*.log
+node_modules/
+.next/
+dist/
+coverage/
+.vercel/
+*.tsbuildinfo
+
+# Generated bundles and review exports stay in Drive/local output.
+output/**
+!output/our-table-storyboard/
+!output/our-table-storyboard/*.png
+!output/our-table-storyboard/*.md
+
+# Internal organizer source snapshot is a local reference, not repo material.
+planning/references/official-guide-readable-snapshot.md

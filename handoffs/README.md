@@ -1,0 +1,10 @@
+# Delivery status
+
+Each delivery chat writes only its named status file. Read planning/24-implementation-launch-plan.md and root AGENTS.md for ownership and boundaries.
+
+- foundation-status.md: application scaffold
+- voice-ai-status.md: session and provider contracts
+- table-experience-status.md: interface specification
+- setup-status.md: repo and chat dispatch
+
+A missing status file means that chat has not reported an output yet. Do not fabricate progress or dependencies from its absence.

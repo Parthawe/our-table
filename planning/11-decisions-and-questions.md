@@ -1,0 +1,62 @@
+# Decisions and questions
+
+Adopted November 28, 2026: reduced sprint scope, two-layer plate, and physical handwritten naming. Planning only; no implementation authorized.
+
+## Adopted decisions
+
+| ID | Decision |
+| --- | --- |
+| D01 | Side-by-side seating; horizontal screen-table preferred, actual hardware unconfirmed. |
+| D02 | No camera or participant-name registration. Food-today warm-up and introductions unrecorded. |
+| D03 | Record meal memories and listening responses only; explicit Done controls; stop after listening. |
+| D04 | One food image starts after both meal stories. No individual meal previews or automatic dish variants. |
+| D05 | Listening changes a separately rendered story layer: selected phrases, source attribution, explanations, and grounded drawn motifs. |
+| D06 | Name the shared plate on a physical card using a pen. No digital handwriting implementation. |
+| D07 | One complete encounter plus optional discovery of one earlier contribution is the first-demo target. |
+| D08 | Earlier dishes appear only after naming; both source stories open in one note beside the selected plate. |
+| D09 | One note at a time. Personal origin first; optional sourced history replaces the same note area. |
+| D10 | QR result access is secondary. Digital transcription of the physical title is undecided. |
+| D11 | Use a small archive of genuine consented test encounters; clearly label all fictional examples. |
+| D12 | Planning only. Adopting this plan does not authorize implementation, deployment, purchases, reminders, or sending email. |
+
+## Deferred
+
+Extra mandatory reflection or delay questions, restaurant/maps, public voice clips, generated 3D, multiple image variants, decorative QR engineering, digital handwriting, and general historical research for arbitrary foods. A verified food-history example can show the optional layer without coverage promises.
+
+The transcript review/edit screen and opposite-seat arrangement remain superseded. Food-only output without a listening-driven story layer does not meet the adopted concept.
+
+## Remaining product decisions
+
+Choose actual illustration references and authored motif assets; decide accurate image hit regions; confirm the hardware; measure latency; agree exact timeout/retry/end controls; choose whether to transcribe the handwritten plate title into the digital result; finalize keepsake content and contribution approval; set retention and withdrawal; divide responsibilities and set a budget.
+
+The adopted pacing direction is roughly six minutes for the core encounter, excluding optional browsing. It is not measured. The proposed delay presentation shows genuine story traces with honest status, but complete generation failure still prevents the intended finished-plate ending. Do not claim otherwise.
+
+## Organizer facts
+
+See [official guide review](17-organizer-guide-review.md). Kickoff November 30, 10–11 a.m. EST; midweek update December 2 at 5 p.m.; onsite December 3–4 at 4 West 54th Street; Friday submission during 12:15–1 p.m.; final presentations December 4, 3–4:30 p.m. Five rubric categories address concept, innovation, technology, craft, and articulation. No collection connection is required.
+
+Parth sent questions November 27 at 5:27 p.m.; MoMA replied with the guide at 7:57 p.m. No new email was sent by the assistant.
+
+Still ask about hardware/setup, public participation, presentation length per team, submission mechanism/exact cutoff, advance-work/proposal-change rules, general API credits, ownership/documentation terms, and artwork adaptation rights.
+
+## Risks to resolve before implementation
+
+| Risk | Required planning response |
+| --- | --- |
+| Hardware unavailable | Confirm a supported device or agree on an accurately labeled pointer-based alternative. |
+| Image late or fails | Measure timing, test genuine-story waiting state, bound retries, and acknowledge incomplete failed runs. |
+| Later listening contradicts food composition | Preserve revision evidence and define mismatch recovery; never claim an earlier image used later words. |
+| Wrong note or previous session shown | Isolate session, contribution, image revision, selected ingredient, and archive selection. |
+| Story feels generic or invented | Trace every selected fragment and interpretation to a supplied story or listening response. |
+| Physical title absent from phone keepsake | Decide operator transcription versus an untitled digital result; no automatic digitization promise. |
+| Private story becomes public | Separate capture, keeping, and public contribution; require approved fields and a withdrawal route. |
+
+## Decision record
+
+November 28, 2026: user adopted the reduced scope, two-layer plate, and physical handwritten naming from [the direction document](18-recommended-sprint-direction.md). This register replaces the earlier accumulated option lists. The evidence register and earlier concept assets preserve context. No implementation performed.
+
+## Kickoff statements that update organizer unknowns
+
+See [kickoff decision brief](23-kickoff-decisions-and-next-steps.md). Submission cutoff is stated as December 4 at 1 p.m.; deck required; presentation no more than five minutes and possibly shorter. Discord show-your-work is the stated midweek route. Written guide's /10 fields are superseded as a literal scoring assumption by the speaker's clarification that the rubric is guidance.
+
+Organizers state creators retain IP and all teams' work will be displayed on moma.org. Record that statement without claiming full rights terms or visitor-story permission are settled. A high-tier subscription is promised, with exact offer still to verify; API credits are explicitly not offered, while possible subscription-associated benefits remain unconfirmed. Hardware specifics and public onsite participation remain unknown. The proposed three-minute deck-led presentation is a recommendation, not a team decision yet.
