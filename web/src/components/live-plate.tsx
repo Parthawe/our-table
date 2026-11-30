@@ -1,31 +1,61 @@
-import type { MotifKey, PlateShape } from "../lib/live-types";
+import { useId } from "react";
+import type { MotifKey, PlateShape, Slot } from "../lib/live-types";
+import { nearestThread, quietThread, seatThread, type Thread } from "./embroidery";
+import { stitchedMotifPaths } from "./motif-paths";
 
-// Renders validated path data as React elements. No model output is injected as markup.
-export function LivePlate({ shapes, selected, label }: { shapes: PlateShape[]; selected?: string | null; label: string }) {
-  return <svg className="food-art live-plate" viewBox="0 0 400 400" role="img" aria-label={label}>
-    <circle cx="200" cy="200" r="178" fill="#e9dfcc" />
-    <circle cx="200" cy="200" r="170" fill="#fbf7ee" stroke="#b9ab92" strokeWidth="2" />
-    <circle cx="200" cy="200" r="152" fill="none" stroke="#e2d8c4" strokeWidth="1.5" />
-    {shapes.map((shape, index) => <path key={index} d={shape.d} fill={shape.fill} stroke={shape.stroke}
-      strokeWidth={shape.stroke_width} strokeLinejoin="round" strokeLinecap="round"
-      opacity={selected && shape.component_id !== selected ? shape.opacity * 0.3 : shape.opacity} />)}
+// Running stitch for outlines, a shorter back stitch for texture lines.
+const outlineStitch = "7 3.2";
+const detailStitch = "4 2.6";
+const brown = nearestThread("#6b4a33") as Thread;
+
+function stitchShape(shape: PlateShape) {
+  const fill = shape.fill === "none" ? null : nearestThread(shape.fill);
+  const stroke = shape.stroke === "none" ? null : nearestThread(shape.stroke);
+  // A filled food is outlined in its own thread; pale foods borrow their ink line so they stay visible on linen.
+  const outline = fill && fill.name !== "cream" ? fill : stroke ?? fill ?? brown;
+  return {
+    fill,
+    outline: outline.hex,
+    width: fill ? Math.min(3.2, Math.max(2, shape.stroke_width * 1.15)) : Math.min(2.8, Math.max(1.4, shape.stroke_width)),
+    dash: fill ? outlineStitch : detailStitch,
+  };
+}
+
+// Renders validated path data as React elements, stitched in a fixed thread palette.
+// No model output is injected as markup, and the shapes themselves are not changed.
+export function LivePlate({ shapes, selected, label, stitchIn = false }: { shapes: PlateShape[]; selected?: string | null; label: string; stitchIn?: boolean }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const stitched = shapes.map(stitchShape);
+  const fills = [...new Map(stitched.filter((item) => item.fill).map((item) => [item.fill!.name, item.fill!])).values()];
+  return <svg className={stitchIn ? "food-art live-plate stitch-in" : "food-art live-plate"} viewBox="0 0 400 400" role="img" aria-label={label}>
+    <defs>
+      {fills.map((thread) => <pattern key={thread.name} id={`fill-${thread.name}-${uid}`} patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(38)">
+        <rect width="6" height="6" fill={thread.hex} opacity="0.28" />
+        <line x1="0" y1="3" x2="6" y2="3" stroke={thread.hex} strokeWidth="1.5" strokeDasharray="3.2 2.8" strokeLinecap="round" />
+      </pattern>)}
+      <filter id={`raised-${uid}`} x="-5%" y="-5%" width="110%" height="110%">
+        <feDropShadow dx="0.4" dy="0.7" stdDeviation="0.35" floodColor="#3a2a1c" floodOpacity="0.35" />
+      </filter>
+    </defs>
+    <circle cx="200" cy="200" r="170" fill="#fbf6ea" fillOpacity="0.28" stroke={brown.hex} strokeWidth="2.6" strokeDasharray="8 4" strokeLinecap="round" />
+    <circle cx="200" cy="200" r="152" fill="none" stroke={quietThread} strokeWidth="2" strokeDasharray="0.1 6.5" strokeLinecap="round" />
+    <g filter={`url(#raised-${uid})`}>
+      {shapes.map((shape, index) => {
+        const stitch = stitched[index];
+        return <g key={index} className="stitch" style={{ "--i": Math.min(index, 40) } as React.CSSProperties}>
+          <path d={shape.d} fill={stitch.fill ? `url(#fill-${stitch.fill.name}-${uid})` : "none"} stroke={stitch.outline}
+            strokeWidth={stitch.width} strokeDasharray={stitch.dash} strokeLinejoin="round" strokeLinecap="round"
+            opacity={selected && shape.component_id !== selected ? shape.opacity * 0.3 : shape.opacity} />
+        </g>;
+      })}
+    </g>
   </svg>;
 }
 
-// Small authored line drawings. Claude may only choose among these keys.
-const motifPaths: Record<MotifKey, string> = {
-  pan: "M6 26a18 10 0 1 0 36 0a18 10 0 1 0-36 0M42 22l22-8M43 27l22-8",
-  spoon: "M10 12c6-6 16-2 14 6s-12 8-14 2M22 20l26 26",
-  pot: "M8 20h40v18c0 6-6 10-12 10H20c-6 0-12-4-12-10zM4 20h48M18 12c0-4 20-4 20 0",
-  steam: "M16 44c-6-8 6-12 0-22s6-12 2-18M30 44c-6-8 6-12 0-22s6-12 2-18M44 44c-6-8 6-12 0-22",
-  leaf: "M8 44C10 18 28 6 50 6c0 22-14 38-40 38M10 44L36 18",
-  cup: "M10 16h30v18c0 8-6 12-15 12s-15-4-15-12zM40 20c8 0 8 12 0 12M14 8c2-3-2-5 0-7M24 8c2-3-2-5 0-7",
-  flame: "M28 48c-12 0-18-8-16-18s10-12 8-24c10 6 18 16 18 26 0-6 4-8 6-10 2 14-4 26-16 26z",
-  fork: "M18 6v16c0 4 4 6 6 6s6-2 6-6V6M24 6v14M24 28v22",
-};
-
-export function Motif({ motif }: { motif: MotifKey }) {
-  return <svg className="motif" viewBox="0 0 66 52" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-    <path d={motifPaths[motif]} />
+// The eight authored motifs, stitched. Claude may only choose among these keys.
+export function Motif({ motif, slot }: { motif: MotifKey; slot?: Slot }) {
+  return <svg className="motif" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke={slot ? seatThread[slot] : "currentColor"}
+    strokeWidth="3.6" strokeDasharray="6 3.6" strokeLinecap="round" strokeLinejoin="round">
+    {stitchedMotifPaths[motif].map((d, index) => <path key={index} d={d} />)}
   </svg>;
 }
