@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "our-table-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd '/Users/parth/Documents/ChatGPT/Claude X MoMA/web' && PATH=/usr/local/bin:$PATH exec npm run dev -- --port 3100"
+      ],
+      "port": 3100,
+      "url": "http://127.0.0.1:3100"
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { MomaShelf } from "./moma-shelf";
 import { canBrowse, currentNoteRequest, hasResult, initialState, isTurn, reduceEncounter, visibleTraces } from "../lib/encounter";
 import { earlierFood, earlierPlate, ownFood, ownPlate, seat, turns } from "../lib/sample-data";
 import { readSampleNote } from "../lib/notes";
@@ -13,6 +14,12 @@ const headings: Partial<Record<Stage, string>> = {
   complete: "Your sample plate is on the table now", finished: "The sample encounter is complete",
   incomplete: "This sample needs both voices", ended: "Sample encounter ended",
 };
+
+// Title searches for the sample plate's foods. "Maggi" is searched as noodles, the food it names.
+const sampleSearches = [
+  { term: "fish", component_id: "fish" }, { term: "noodles", component_id: "noodles" },
+  { term: "tomato", component_id: "sauce" }, { term: "coconut", component_id: "sauce" },
+];
 
 export function FoodIllustration({ earlier = false }: { earlier?: boolean }) {
   const asset = earlier ? earlierFood : ownFood;
@@ -27,6 +34,9 @@ function PanMotif() {
 
 export default function SampleEncounter() {
   const [state, dispatch] = useReducer(reduceEncounter, undefined, initialState);
+  // MoMA's collection is a separate view; it never changes the sample plate or its note state.
+  const [momaRun, setMomaRun] = useState<number | null>(null);
+  const momaOpen = momaRun === state.run && canBrowse(state) && state.selection.view === "our_plate";
   const headingRef = useRef<HTMLHeadingElement>(null);
   const noteHeadingRef = useRef<HTMLHeadingElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
@@ -38,7 +48,7 @@ export default function SampleEncounter() {
   const archive = state.selection.view === "archive";
   const request = currentNoteRequest(state);
   const note = request ? readSampleNote(state, request) : null;
-  const title = archive ? "Explore earlier plates" : turn ?
+  const title = momaOpen ? "From MoMA's collection" : archive ? "Explore earlier plates" : turn ?
     turn.kind === "meal" ? "What's a meal that reminds you of someone?" : "What's one detail from their story that stayed with you? And why that one?" : headings[state.stage]!;
 
   useEffect(() => {
@@ -65,6 +75,7 @@ export default function SampleEncounter() {
       <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
       <p className="stage-announcement" role="status">
         {turn ? `${turn.kind === "meal" ? "Meal memory" : "Listening response"} · ${seat(turn.slot)}'s turn · sample paraphrase` :
+          momaOpen ? "Real works from MoMA's collection whose titles share a food with this sample plate." :
           archive ? "Fictional earlier-pair example. No actual visitor records." :
           state.stage === "warmup" ? "Sit side by side. Each answer briefly. This warm-up is unrecorded." :
           result ? "It began with both sample stories. No audio was captured." : "Sample content only. Nothing is saved or published."}
@@ -104,7 +115,10 @@ export default function SampleEncounter() {
       {state.stage === "ended" && <p>The replay has stopped. No audio was captured, and nothing was saved. Reset the sample to start again.</p>}
     </div>}
 
-    {result && <>
+    {result && momaOpen && <MomaShelf searches={sampleSearches} components={ownPlate.food_details.map(({ id, label }) => ({ id, label }))}
+      combination={ownPlate.combination_explanation} thumbnail={<FoodIllustration />} onBack={() => setMomaRun(null)} />}
+
+    {result && !momaOpen && <>
       <div className="table-scene">
         <figure className="plate-figure" data-contribution={archive ? earlierPlate.id : state.selection.active_contribution_id}>
           <FoodIllustration earlier={archive} />
@@ -147,7 +161,7 @@ export default function SampleEncounter() {
         </> : <>
           {state.stage === "reveal" && <button className="primary-button" onClick={() => dispatch({ type: "name" })}>Name our plate</button>}
           {state.stage === "naming" && <><p>Write it together on the paper card. The handwritten name stays on your card.</p><button className="primary-button" onClick={() => dispatch({ type: "named" })}>We&apos;ve named our plate</button></>}
-          {canBrowse(state) && <div className="action-row"><button className="primary-button" onClick={() => dispatch({ type: "browse" })}>Explore an earlier plate</button>{state.stage !== "finished" && <button className="secondary-button" onClick={() => dispatch({ type: "finish" })}>Finish sample</button>}</div>}
+          {canBrowse(state) && <div className="action-row"><button className="primary-button" onClick={() => dispatch({ type: "browse" })}>Explore an earlier plate</button><button className="secondary-button" onClick={() => setMomaRun(state.run)}>Find this plate at MoMA</button>{state.stage !== "finished" && <button className="secondary-button" onClick={() => dispatch({ type: "finish" })}>Finish sample</button>}</div>}
           <p className="supporting-copy">{state.named ? "Naming confirmed for this replay. " : ""}This example stays in memory in this tab until you reload or reset. Nothing is saved or published; no digital title or keepsake link is created.</p>
         </>}
       </div>

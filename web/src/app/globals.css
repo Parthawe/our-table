@@ -152,3 +152,26 @@ figcaption { margin-block: 12px; font-size: 14px; color: var(--muted); text-alig
   .story-layer { min-height: 155px; gap: 16px; }
   .encounter-heading { margin-block: 28px; }
 }
+
+/* Live typed mode */
+.turn-field { display: flex; flex-direction: column; gap: 8px; margin-block: 24px; font-size: 15px; color: var(--muted); }
+.turn-field textarea { font: inherit; font-size: 20px; line-height: 1.5; color: var(--ink); background: #fbfaf5; border: 1px solid #9ea38f; border-radius: 4px; padding: 14px 16px; resize: vertical; min-height: 170px; }
+.turn-field textarea:focus-visible { outline-offset: 2px; }
+.job-line { min-height: 1.6em; }
+.config-note { padding: 12px 16px; border-left: 3px solid var(--accent); background: #ecece2; font-size: 16px; }
+code { font-size: 0.9em; background: #e5e8dd; padding: 1px 5px; border-radius: 3px; }
+.waiting-panel { margin-block: 24px; }
+.job-list { list-style: none; padding: 0; margin: 0 0 20px; }
+.job-list li { border-top: 1px solid var(--rule); padding-block: 14px; }
+.live-plate { max-width: 560px; margin-inline: auto; }
+.live-plate path { transition: opacity 180ms ease; }
+.motif { width: 60px; height: 46px; color: #7a4b32; }
+.wording-tag { font-size: 12px; color: var(--muted); border: 1px solid var(--rule); border-radius: 10px; padding: 0 7px; white-space: nowrap; }
+.typed-words { font-family: var(--font-caveat), cursive; font-size: 24px; line-height: 1.3; }
+.moma-works { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.work-card { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; text-align: left; padding: 10px; border: 1px solid var(--rule); background: #fbfaf5; color: var(--ink); font-size: 15px; line-height: 1.4; }
+.work-card[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 3px; }
+.work-card img, .work-noimage { width: 96px; height: 96px; object-fit: cover; display: grid; place-items: center; background: #e5e8dd; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .live-plate path { transition: none; } }
+.work-meta { font-size: 13px; color: var(--muted); }
+.moma-source { margin-top: -8px; }

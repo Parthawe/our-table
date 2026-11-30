@@ -1,0 +1,81 @@
+// Shapes shared by the live typed-mode client and its server routes.
+// Every value here comes from validated server responses; none is executable markup.
+
+export type Slot = "A" | "B";
+
+export type PlateShape = {
+  component_id: string;
+  d: string;
+  fill: string;
+  stroke: string;
+  stroke_width: number;
+  opacity: number;
+};
+
+export type Component = {
+  id: string;
+  label: string;
+  source_slot: Slot;
+  evidence_quote: string;
+};
+
+export type Composition = {
+  status: "ok" | "needs_review";
+  review_reason: string;
+  components: Component[];
+  origins: { slot: Slot; summary: string }[];
+  combination_explanation: string;
+  shapes: PlateShape[];
+  collection_search_terms: string[];
+};
+
+export const motifKeys = ["pan", "spoon", "pot", "steam", "leaf", "cup", "flame", "fork"] as const;
+export type MotifKey = (typeof motifKeys)[number];
+
+export type Trace = {
+  id: string;
+  listener_slot: Slot;
+  source_slot: Slot;
+  component_id: string;
+  wording: "paraphrase" | "quotation";
+  text: string;
+  explanation: string;
+};
+
+export type Motif = { key: MotifKey; near_component_id: string; source_slot: Slot; reason: string };
+
+export type StoryLayer = {
+  status: "ok" | "needs_review";
+  review_reason: string;
+  traces: Trace[];
+  motifs: Motif[];
+};
+
+export type MomaWork = {
+  objectNumber: string;
+  title: string;
+  artist: string;
+  date: string;
+  medium: string;
+  classification: string;
+  creditLine: string;
+  onView: boolean;
+  thumbnail: string | null;
+  url: string;
+  connection: string;
+  linked_component_id: string;
+  term: string;
+  match: "title" | "claude";
+};
+
+export type CollectionSearch = { term: string; component_id: string };
+export type CollectionResult = { works: MomaWork[]; searched: string[]; matcher: "title" | "claude"; note?: string };
+
+export type LiveStatus = {
+  claude: boolean;
+  moma: boolean;
+  model: string;
+  budget: { limit: number; spent: number; reserved: number; remaining: number };
+};
+
+export type ApiError = { error: string; detail?: string };

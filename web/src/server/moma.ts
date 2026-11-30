@@ -1,0 +1,63 @@
+// MoMA Collection API (https://api.moma.org/Help). The token is a query parameter,
+// so request URLs are never logged or returned to the browser.
+
+export type MomaCandidate = {
+  objectNumber: string;
+  title: string;
+  artist: string;
+  date: string;
+  medium: string;
+  classification: string;
+  creditLine: string;
+  onView: boolean;
+  thumbnail: string | null;
+  url: string;
+};
+
+export function momaConfigured() { return !!process.env.MOMA_API_TOKEN; }
+
+type RawObject = Record<string, unknown>;
+const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+
+function normalize(raw: RawObject): MomaCandidate | null {
+  const objectNumber = text(raw.objectNumber);
+  const title = text(raw.title);
+  const objectID = typeof raw.objectID === "number" ? raw.objectID : Number(raw.objectID);
+  if (!objectNumber || !title || !Number.isFinite(objectID)) return null;
+  // fullImage points at a host that doesn't resolve publicly; the API-hosted thumbnail does.
+  const thumb = text(raw.thumbnail);
+  return {
+    objectNumber,
+    title,
+    artist: text(raw.displayName),
+    date: text(raw.dated) || text(raw.displayDate),
+    medium: text(raw.medium),
+    classification: text(raw.classification),
+    creditLine: text(raw.creditLine),
+    onView: Number(raw.onView) === 1,
+    thumbnail: /^https:\/\/api\.moma\.org\//.test(thumb) ? thumb : null,
+    url: `https://www.moma.org/collection/works/${objectID}`,
+  };
+}
+
+// Probed November 30, 2026: only searchtype=title succeeds; keyword/artist/medium/all return 500.
+// Results are ranked so works with an image and an on-view listing come first.
+export async function searchCollection(term: string, limit = 40): Promise<MomaCandidate[]> {
+  const token = process.env.MOMA_API_TOKEN;
+  if (!token) return [];
+  const url = new URL("https://api.moma.org/api/objects");
+  url.searchParams.set("token", token);
+  url.searchParams.set("searchtype", "title");
+  url.searchParams.set("search", term);
+  try {
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: { accept: "application/json" } });
+    if (!response.ok) return [];
+    const body = await response.json() as { objects?: RawObject[] };
+    const word = new RegExp(`\\b${term.replace(/[^a-z' -]/gi, "")}`, "i");
+    const score = (work: MomaCandidate) => (work.thumbnail ? 4 : 0) + (work.onView ? 2 : 0) + (word.test(work.title) ? 1 : 0);
+    return (body.objects ?? []).map(normalize).filter((item): item is MomaCandidate => !!item)
+      .sort((a, b) => score(b) - score(a)).slice(0, limit);
+  } catch {
+    return [];
+  }
+}

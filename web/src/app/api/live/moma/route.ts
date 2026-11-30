@@ -1,0 +1,22 @@
+import { LiveError } from "../../../../server/claude";
+import { findCollectionWorks } from "../../../../server/live";
+import { momaConfigured } from "../../../../server/moma";
+import { handle, once } from "../../../../server/respond";
+
+// Works without Claude: plain title matches. With a Claude key, Claude chooses and explains instead.
+export async function POST(request: Request) {
+  return handle(request, async (body) => {
+    if (!momaConfigured()) throw new LiveError("Add MOMA_API_TOKEN to web/.env.local to search MoMA's collection.", 503);
+    const components = Array.isArray(body.components) ? body.components.flatMap((item) => {
+      const { id, label } = (item ?? {}) as Record<string, unknown>;
+      return typeof id === "string" && typeof label === "string" ? [{ id: id.slice(0, 40), label: label.slice(0, 40) }] : [];
+    }).slice(0, 5) : [];
+    const searches = Array.isArray(body.searches) ? body.searches.flatMap((item) => {
+      const { term, component_id } = (item ?? {}) as Record<string, unknown>;
+      return typeof term === "string" ? [{ term, component_id: typeof component_id === "string" ? component_id : "" }] : [];
+    }) : [];
+    if (!searches.length || !components.length) throw new LiveError("The plate has no foods to search for yet.", 400);
+    const combination = typeof body.combination === "string" ? body.combination.slice(0, 300) : "";
+    return once(body.requestId, () => findCollectionWorks({ searches, components, combination }));
+  });
+}
