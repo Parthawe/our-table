@@ -17,9 +17,15 @@ Adopted November 28, 2026: reduced sprint scope, two-layer plate, and physical h
 | D09 | One note at a time. Personal origin first; optional sourced history replaces the same note area. |
 | D10 | QR result access is secondary. Digital transcription of the physical title is undecided. |
 | D11 | Use a small archive of genuine consented test encounters; clearly label all fictional examples. |
-| D12 | Planning only. Adopting this plan does not authorize implementation, deployment, purchases, reminders, or sending email. |
+| D12 | Planning only. Adopting this plan does not authorize implementation, deployment, purchases, reminders, or sending email. (Superseded for the local app by the November 30 implementation authorization.) |
+| D13 | November 30: build one stable, working MVP first; add features on top only after it works. New ideas default to "later / December 3". |
+| D14 | November 30: each participant gets their own headphones and microphone, so the pair can concentrate on each other in a noisy shared theater. Alfonssette proposes models to buy and return; nothing is bought without both agreeing. |
+| D15 | November 30: the installation is a website shown full-screen on the display that serves as the table. |
+| D16 | November 30: Claude calls use Claude Haiku 5.5 for the pilot to keep cost low (Sonnet 5.5 was the original pick). Deepgram is skipped for now; typed turns stand in for speech. |
 
 ## Deferred
+
+Real-time spoken translation (Alfonssette's proposal, studied in [28-language-and-translation.md](28-language-and-translation.md)) is deferred until the MVP is stable; existing real-time translation tools may be evaluated then. The "table fills with colour as answers arrive" staging and conversation objects stitched onto the cloth are design directions to try once the MVP works (reference: an embroidered linen tablecloth Alfonssette shared on November 30).
 
 Extra mandatory reflection or delay questions, restaurant/maps, public voice clips, generated 3D, multiple image variants, decorative QR engineering, digital handwriting, and general historical research for arbitrary foods. A verified food-history example can show the optional layer without coverage promises.
 

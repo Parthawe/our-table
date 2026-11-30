@@ -13,12 +13,14 @@ type Ledger = { version: 1; entries: Entry[] };
 
 // Public list prices per million tokens, checked November 30, 2026.
 const PRICES: Record<string, { input: number; output: number }> = {
+  // Haiku 5.5 rates apply to prompts up to 100,000 tokens; ours are a few thousand.
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-sonnet-5": { input: 2, output: 10 },
   "claude-opus-5-5": { input: 4, output: 20 },
   "claude-opus-4-8": { input: 5, output: 25 },
 };
-export const PRICED_MODEL = "claude-sonnet-5-5";
+export const PRICED_MODEL = "claude-haiku-5-5";
 
 export function budgetLimit() {
   const requested = Number(process.env.OUR_TABLE_CLAUDE_BUDGET_USD);

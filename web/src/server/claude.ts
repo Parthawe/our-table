@@ -3,7 +3,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { BudgetError, PRICED_MODEL, reserve, settle, worstCase } from "./ledger";
 
-// Parth selected Claude Sonnet 5.5 for composition and listening interpretation.
+// Parth asked for a lower-cost model for the pilot: Claude Haiku 5.5 (Sonnet 5.5 was the original pick).
+// Haiku has no server-side refusal fallback, so a refusal surfaces as an honest error.
 export const MODEL = PRICED_MODEL;
 
 export class LiveError extends Error {
@@ -45,9 +46,6 @@ export async function structuredCall<Schema extends z.ZodType>(options: {
       system: options.system,
       messages: [{ role: "user", content: options.user }],
       output_config: { format: betaZodOutputFormat(options.schema), effort: options.effort },
-      // Server-side fallback if a safety classifier declines on this model.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
     });
   } catch (error) {
     // Rejected requests (bad key, invalid params, rate limit) aren't billed. Anything else may have been.
