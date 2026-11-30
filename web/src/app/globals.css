@@ -175,3 +175,50 @@ code { font-size: 0.9em; background: #e5e8dd; padding: 1px 5px; border-radius: 3
 @media (prefers-reduced-motion: reduce) { .live-plate path { transition: none; } }
 .work-meta { font-size: 13px; color: var(--muted); }
 .moma-source { margin-top: -8px; }
+
+/* Saved plates and earlier pairs */
+.share-panel { margin-block: 8px 28px; padding: 24px 0 8px; border-bottom: 1px solid var(--rule); max-width: 78ch; }
+.share-panel h2 { font-family: var(--font-caveat), cursive; font-size: 36px; font-weight: 600; }
+.share-panel p { font-size: 16px; }
+.share-result { max-width: 70ch; margin-block: 8px 24px; }
+.earlier-nav { margin-top: 8px; justify-content: center; }
+.earlier-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.earlier-thumb { width: 72px; padding: 3px; border: 1px solid var(--rule); background: transparent; }
+.earlier-thumb[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Table mode: the installation view on a large landscape display */
+main:has(> .table-mode) { width: 100%; max-width: none; padding: 0; min-height: 100vh; }
+.table-mode { min-height: 100vh; padding: 24px clamp(24px, 3vw, 64px) 32px; font-size: 20px; }
+.table-mode .encounter-status { padding-right: 130px; }
+.table-mode .encounter-status p { font-size: 16px; }
+.table-mode .encounter-heading { max-width: none; margin-block: 20px 24px; }
+.table-mode .encounter-heading h1 { font-size: clamp(44px, 3.6vw, 72px); }
+.table-mode .pre-reveal { max-width: 980px; }
+.table-mode .turn-field textarea { font-size: 24px; }
+.table-mode .primary-button, .table-mode .secondary-button { min-height: 56px; font-size: 20px; padding-inline: 24px; }
+.table-mode .table-scene { grid-template-columns: minmax(0, 1.2fr) minmax(380px, 0.9fr); gap: clamp(32px, 3vw, 64px); }
+.table-mode .live-plate { max-width: min(620px, 54vh); }
+.table-mode .note-area { min-height: 0; }
+.table-mode .story-trace .trace-words { font-size: 32px; }
+.next-pair { position: fixed; top: 10px; right: 12px; z-index: 10; min-height: 36px; padding: 4px 12px; font-size: 13px; color: var(--muted); background: transparent; border: 1px dashed var(--rule); opacity: 0.7; touch-action: none; user-select: none; -webkit-user-select: none; }
+.next-pair-holding { background: linear-gradient(to right, #d8dfc8 50%, transparent 50%) right / 200% 100% no-repeat; animation: next-pair-hold 1.5s linear forwards; opacity: 1; }
+@keyframes next-pair-hold { to { background-position: left; } }
+.next-pair-confirm { opacity: 1; max-width: 380px; padding: 16px 20px; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(37, 41, 35, 0.15); }
+.next-pair-confirm p { margin: 6px 0; }
+.next-pair-confirm .secondary-button { font-size: 16px; min-height: 44px; }
+.idle-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9; margin: 0; padding: 12px 20px; background: var(--ink); color: var(--paper); border-radius: 4px; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .next-pair-holding { animation: none; background: #d8dfc8; } }
+@media (max-width: 760px) { .table-mode .table-scene { grid-template-columns: 1fr; } }
+.saved-plate-row { display: flex; gap: 20px; align-items: flex-start; }
+.saved-plate-row p { font-size: 14px; }
+.table-scene > .result-actions { grid-column: 1 / -1; margin-top: 0; }
+.table-mode .table-scene:has(> .result-actions) { grid-template-rows: auto 1fr; }
+.table-mode .table-scene > .plate-figure { grid-row: 1 / span 2; }
+.table-mode .table-scene > .result-actions { grid-column: 2; padding-top: 20px; }
+.table-mode .table-scene > .result-actions .share-panel { padding-top: 0; }
+.table-mode .encounter-heading { margin-block: 12px 16px; }
+.table-mode .stage-announcement { margin-top: 8px; }
+.table-mode .live-plate { max-width: min(600px, 50vh); }
+@media (max-width: 760px) { .table-mode .table-scene > .plate-figure, .table-mode .table-scene > .result-actions { grid-row: auto; grid-column: auto; } }
+.table-mode .table-scene > .moma-works { grid-row: 1 / span 2; }
+.table-mode .earlier-strip { max-height: 170px; overflow-y: auto; }
