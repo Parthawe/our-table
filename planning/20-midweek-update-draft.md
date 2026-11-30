@@ -29,7 +29,6 @@ Two people sit side by side at a table screen, each tell a meal memory, then tel
 
 - [ ] Alfonssette has read and agreed to the post.
 - [ ] The run figures still hold: the cost is recorded as $0.011 for three calls (commit `f98f308`); the 45-second plate time was reported, not recorded in the repo. Re-time it or drop the number.
-- [ ] Local `main` commits after `e11a2d5` (Haiku switch, decisions) are not on GitHub yet. Push them before linking the repo.
 - [ ] On Dec 2, update anything that changed: speech or image generation connected, headset models chosen, more encounters run.
 - [ ] MoMA examples still return when rechecked; drop any that don't.
 - [ ] Translation is still deferred, not built.
