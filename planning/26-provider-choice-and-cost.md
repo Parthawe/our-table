@@ -1,6 +1,6 @@
-# Provider choice and cost proposal
+# Provider choice and pilot budget
 
-Checked November 30, 2026. Recommendation for discussion, not an adopted provider contract or permission to connect. No accounts, credentials, paid requests, subscriptions, or app changes were made.
+Checked November 30, 2026. Parth selected Deepgram Nova-3 Multilingual, Claude Sonnet 5.5, and FLUX 3 Image, with a $5 pilot usage ceiling. He explicitly withheld permission to connect services or make paid calls. Account setup instructions remain guidance for Parth; no account settings, credentials, paid requests, subscriptions, or app changes were made by the assistant.
 
 ## Recommended first trial
 
@@ -34,7 +34,7 @@ With six captured minutes, two Claude calls, and one 1K food image, the public-b
 
 At 2K, reserve $0.30 per pair. An extra 1K image attempt adds $0.048 at the current price; never retry an ambiguous submission before checking the existing job. All development calls count toward the same project budget.
 
-Proposed sprint ceiling: **$40 of total API usage**, covering a planning scenario of 100 visitor pairs, 20 complete rehearsals, 20 extra 1K art tests, and some margin. Proposed first pilot ceiling: **$5**, counted within that $40. Neither ceiling is approved or enforced yet. A lower visitor count should cost less. Hardware, hosting, public storage, taxes, and upfront account credit minimums are excluded.
+Proposed sprint ceiling: **$40 of total API usage**, covering a planning scenario of 100 visitor pairs, 20 complete rehearsals, 20 extra 1K art tests, and some margin. The **$5 pilot usage ceiling is now approved**; the $40 sprint ceiling is not. No ceiling is enforced in the current sample app, and no live use is authorized yet. A lower visitor count should cost less. Hardware, hosting, public storage, taxes, and upfront account credit minimums are excluded. A $5 usage approval is not authorization to buy larger minimum credit packages.
 
 ## Usage cost versus cash needed
 
@@ -63,4 +63,26 @@ For the first local trial, a small private local job ledger and asset directory 
 
 ## What we need from Parth next
 
-Existing funded/credited API accounts, the preferred total usage ceiling, and the actual microphone/display available. Provider keys should be configured through an appropriate local secret mechanism later, never pasted into the shared planning files or Google Doc. This proposal does not authorize that configuration.
+Existing funded/credited API accounts and the actual microphone/display available. The pilot ceiling is $5 total across all providers, including credit-funded requests and retries. Provider keys should be configured through an appropriate local secret mechanism later, never pasted into the shared planning files or Google Doc. This selection does not authorize that configuration.
+
+## Account preparation walkthrough
+
+Account/key names below are recommendations, not existing resources. Keep generated secrets in a password manager until connection is separately authorized. Do not run provider quickstarts or playground generation during preparation.
+
+| Provider | Account and project | Key to create | Proposed pilot allocation |
+| --- | --- | --- | --- |
+| Anthropic | Claude Console organization; new non-default workspace `Our Table Pilot` | Workspace-scoped Developer API key `our-table-pilot-local`; not an Admin key | $1.50 |
+| Deepgram | Deepgram Console; project used solely for the pilot where practical | Project key `our-table-pilot-local`, with `usage:write` for transcription and short expiry | $2.00 |
+| BFL | Dashboard organization; project `Our Table Pilot` | Project API key `our-table-pilot-local` | $1.50 |
+
+These allocations sum to the approved $5 usage ceiling. They are operating limits, not instructions to purchase those amounts of credit.
+
+**Anthropic:** [Workspaces](https://platform.claude.com/settings/workspaces) → create/select the new workspace. [Spend limits](https://platform.claude.com/settings/spend-limits) → Workspace limits → select it → set a $1.50 monthly limit if the UI accepts it. If it rejects that amount, do not silently increase the pilot budget. [API keys](https://platform.claude.com/settings/keys) → select this workspace → Create key. Set expiry after the pilot if offered. Billing → auto-reload off. Check existing/claimable credits without purchasing or linking a new organization by assumption. [Workspace documentation](https://platform.claude.com/docs/en/manage-claude/workspaces).
+
+**Deepgram:** [Console](https://console.deepgram.com) → project selector → Settings → API Keys → Create a New API Key. Choose transcription permission `usage:write` where granular scopes are offered; if only broad role presets appear, review their permissions before creating an unnecessarily privileged key. Set expiry after the pilot. Check the balance and turn off auto-load/auto-reload if enabled; avoid a paid upgrade if trial credits suffice. The official documents reviewed do not establish a self-serve $2 hard project cap. Record $2 as our application allocation, not a configured provider limit. Opt-out and its tariff still need confirmation before any voice transmission. [Key instructions](https://developers.deepgram.com/docs/create-additional-api-keys), [billing terms](https://deepgram.com/terms).
+
+**BFL:** [Dashboard](https://dashboard.bfl.ai) → choose organization → create/select project → API → Keys → Add Key. Organization API → Credits → Automatic top-up off. The credit pool is shared across that organization's projects. The reviewed documentation describes project usage tracking, not a hard $1.50 project limit. A separate project alone does not ring-fence the credit balance. Don't purchase credits until the actual minimum is known. [Keys](https://docs.bfl.ai/account_management/organizations_projects), [credit controls](https://docs.bfl.ai/account_management/credits_billing).
+
+Provider settings do not establish a combined lifetime $5 stop. Before a later live pilot, implement and verify a durable local ledger that reserves maximum request costs, counts in-flight work and credit-funded usage, and blocks requests beyond the remaining provider/total budget. Until then the app stays sample-only. Monthly provider limits can reset December 1; the pilot's cumulative $5 allowance must not reset with them. Usage alerts, request-rate limits, and disabled auto-top-ups are not substitutes for this ledger.
+
+Future server-only variable names: `ANTHROPIC_API_KEY`, `DEEPGRAM_API_KEY`, `BFL_API_KEY`. Do not add actual keys to this document, Git, a Google Doc, browser code, or any `NEXT_PUBLIC_` variable. No environment file was created during this walkthrough.

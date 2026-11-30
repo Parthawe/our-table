@@ -35,4 +35,4 @@ Initial scaffold, contracts, interface handoff, and the fixture-driven complete 
 
 ## Remaining user decisions
 
-Venue hardware, operator transcription of the physical plate name, exact provider/model/budget, and public data/retention permissions. None prevents the initial local scaffold or written contracts.
+Venue hardware, operator transcription of the physical plate name, actual provider account access/credit balances, Deepgram's opted-out tariff, and public data/retention permissions. Parth selected Deepgram Nova-3 Multilingual, Claude Sonnet 5.5, and BFL FLUX 3 Image with a $5 total pilot usage ceiling. He explicitly requested no provider connection or paid calls yet. Account/key and spending-control guidance is in planning/26-provider-choice-and-cost.md; neither the controls nor live adapters have been configured. The suggested $40 sprint ceiling is not approved.

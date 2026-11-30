@@ -64,7 +64,7 @@ Explicit turn completion, two independent plate layers, physical naming, and cap
 - [Kickoff decisions](23-kickoff-decisions-and-next-steps.md): organizer guidance and corrections after November 30.
 - [Implementation launch plan](24-implementation-launch-plan.md): authorized tasks and chat ownership.
 - [Local sample acceptance](25-local-sample-acceptance.md): what the fixture encounter must demonstrate.
-- [Provider choice and cost proposal](26-provider-choice-and-cost.md): verified public rates, per-pair allowances, credit eligibility, and the proposed live-trial order. No services connected.
+- [Provider choice and pilot budget](26-provider-choice-and-cost.md): selected providers, approved $5 pilot usage ceiling, account/key instructions, verified public rates, and remaining billing checks. No services connected.
 - [Setup status](../handoffs/setup-status.md): completed work and verification evidence.
 - [Midweek update draft](20-midweek-update-draft.md): revise before the December 2 deadline; not submitted.
 
