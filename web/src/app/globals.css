@@ -223,11 +223,163 @@ main:has(> .table-mode) { width: 100%; max-width: none; padding: 0; min-height: 
 .table-mode .table-scene > .moma-works { grid-row: 1 / span 2; }
 .table-mode .earlier-strip { max-height: 170px; overflow-y: auto; }
 
+/* Embroidered linen: the live table and table mode only. A visual layer; no data changes.
+   Undyed linen is drawn in CSS (two noise layers for slubs, two fine gradients for the weave). */
+body:has(.live-encounter) {
+  --paper: #ece6d9;
+  --ink: #2a231d;
+  --muted: #54493e;
+  --rule: #a99c86;
+  --accent: #3d2e22;
+  --seat-a: #8a3520;
+  --seat-b: #3f5a34;
+  --stitch-a: #a8492b;
+  --stitch-b: #55744a;
+  background-color: #d8d0c0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='h'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .33 0 0 0 0 .28 0 0 0 0 .21 .34 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23h)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .015' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .98 0 0 0 0 .93 .3 0 0 0 -.09'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg, rgba(255, 252, 244, 0.09) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(74, 60, 44, 0.05) 0 1px, transparent 1px 3px);
+}
+body:has(.live-encounter) ::selection { background: #e7cf9b; }
+.live-encounter .primary-button:hover { background: #1f1711; }
+.live-encounter .secondary-button, .live-encounter .detail-button { background: rgba(251, 247, 238, 0.35); }
+.live-encounter .secondary-button:hover, .live-encounter .detail-button:hover,
+.live-encounter .detail-button[aria-pressed="true"] { background: rgba(251, 247, 238, 0.75); }
+.live-encounter .turn-field textarea { background: #faf6ec; border-color: #8f826d; }
+.live-encounter .note-area { background: rgba(244, 239, 228, 0.78); border: 2px dashed rgba(107, 74, 51, 0.45); border-radius: 6px; }
+.live-encounter .config-note, .live-encounter code { background: rgba(244, 239, 228, 0.8); }
+.live-encounter .work-card, .live-encounter .earlier-thumb { background: rgba(250, 246, 236, 0.7); }
+.live-encounter .encounter-status, .live-encounter .end-controls, .live-encounter .result-actions { border-color: rgba(107, 74, 51, 0.35); }
+.live-encounter .next-pair { background: rgba(236, 230, 217, 0.6); }
+
+/* Seat threads. Every coloured label also names its seat in words. */
+.seat-a .seat-name, .seat-name.seat-a { color: var(--seat-a); }
+.seat-b .seat-name, .seat-name.seat-b { color: var(--seat-b); }
+.live-encounter .story-trace { padding-left: 14px; border-left: 3px dashed var(--rule); }
+.live-encounter .story-trace.seat-a { border-left-color: var(--stitch-a); }
+.live-encounter .story-trace.seat-b { border-left-color: var(--stitch-b); }
+.live-encounter .story-trace .seat-name { font-weight: 600; }
+.live-encounter .note-area h3.seat-name { font-size: 17px; }
+.live-encounter .motif { width: 58px; height: 58px; }
+
+/* Stitched place settings and candle */
+.table-settings { width: min(100%, 980px); margin-block: 8px 28px; }
+.table-settings svg { display: block; width: 100%; height: auto; }
+.settings-labels { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: -4px; }
+.settings-labels p { margin: 0; display: flex; flex-direction: column; font-size: 16px; line-height: 1.4; }
+.settings-labels .seat-name { font-weight: 600; }
+.settings-labels .seat-progress { font-size: 14px; color: var(--muted); }
+.settings-thread { transition: stroke 900ms ease, fill 900ms ease; }
+.settings-add { transition: opacity 900ms ease; }
+.pre-reveal.with-settings { max-width: none; display: grid; grid-template-columns: minmax(0, 860px) minmax(0, 1fr); gap: 24px clamp(32px, 4vw, 80px); align-items: start; }
+.pre-reveal-main { min-width: 0; }
+.table-settings.compact { margin-top: 24px; }
+.live-encounter:not(.table-mode) .pre-reveal.with-settings { display: block; max-width: 740px; }
+.live-encounter:not(.table-mode) .table-settings.compact { max-width: 560px; }
+@media (max-width: 1100px) {
+  .pre-reveal.with-settings { display: block; }
+  .table-settings.compact { max-width: 560px; }
+}
+@media (max-width: 520px) {
+  .settings-labels p { font-size: 14px; }
+  .settings-labels .seat-progress { font-size: 13px; }
+}
+
+/* The reveal: the plate's stitches arrive in drawing order. */
+.live-plate.stitch-in .stitch { animation: stitch-in 420ms ease-out both; animation-delay: calc(var(--i, 0) * 25ms); }
+@keyframes stitch-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .live-plate.stitch-in .stitch { animation: none; }
+  .settings-thread, .settings-add { transition: none; }
+}
+
+/* Seating layouts. Status-bar extras first. */
+.status-actions { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; justify-content: flex-end; }
+.quiet-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+.table-settings.single { width: 100%; margin: 0; }
+.table-settings.single .settings-labels { grid-template-columns: 1fr; }
+.candle { display: block; width: 100%; max-width: 120px; height: auto; margin-inline: auto; }
+.panel-title { font-family: var(--font-caveat), cursive; font-weight: 600; letter-spacing: 0; }
+
+/* Corner seating: the 24-inch touchscreen lies flat at a table corner (bottom-left of the screen).
+   The left seat sits along the screen's left edge; its panel is rotated 90° so it reads upright from that chair.
+   The right seat sits along the bottom edge and reads the screen as it is. The plate sits where the two panels
+   meet, turned 45° so neither seat gets it upside down. All text stays real DOM text. */
+main:has(> .corner-mode) { overflow: hidden; }
+.table-mode.corner-mode { padding: 0; min-height: 0; }
+.seats-layout.corner { --edge: min(560px, 52vh); position: fixed; inset: 0; overflow: hidden; }
+.seats-layout.corner .seat-panel {
+  position: absolute; overflow: auto; overscroll-behavior: contain; padding: 22px 28px;
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 28px; align-items: start;
+}
+.seats-layout.corner .seat-panel.seat-a {
+  top: 0; left: 0; width: 100vh; height: var(--edge);
+  transform-origin: top left; transform: translateX(var(--edge)) rotate(90deg);
+  border-top: 2px dashed rgba(168, 73, 43, 0.45);
+}
+.seats-layout.corner .seat-panel.seat-b {
+  left: var(--edge); right: 0; bottom: 0; height: var(--edge);
+  border-top: 2px dashed rgba(85, 116, 74, 0.5);
+}
+.seats-layout.corner .seat-panel.seat-open { grid-template-columns: minmax(0, 1fr); }
+.seats-layout.corner .seat-panel.seat-open .seat-dish { display: none; }
+.seats-layout.corner .seat-main { min-width: 0; }
+.seats-layout.corner .seat-open .seat-main:has(> .note-area) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
+.seats-layout.corner .encounter-heading { margin-block: 0 12px; }
+.seats-layout.corner .encounter-heading h1, .seats-layout.corner .panel-title { font-size: clamp(30px, 2.6vw, 44px); line-height: 1.12; margin: 0; }
+.seats-layout.corner .seat-waiting .panel-title { font-size: 34px; }
+.seats-layout.corner .stage-announcement { margin-top: 6px; font-size: 16px; }
+.seats-layout.corner .pre-reveal, .seats-layout.corner p { font-size: 18px; }
+.seats-layout.corner .turn-field { margin-block: 10px; }
+.seats-layout.corner .turn-field textarea { min-height: 110px; font-size: 20px; }
+.seats-layout.corner .note-area { min-height: 0; padding: 18px; }
+.seats-layout.corner .note-area h2 { font-size: 30px; }
+.seats-layout.corner .result-actions { margin-top: 16px; padding-top: 12px; }
+.seats-layout.corner .share-panel h2 { font-size: 28px; }
+.seats-layout.corner .story-trace .trace-words { font-size: 28px; }
+.seats-layout.corner .layer-controls { min-height: 0; margin-bottom: 12px; }
+.seats-layout.corner .table-scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.seats-layout.corner .table-scene > .plate-figure, .seats-layout.corner .table-scene > .moma-works,
+.seats-layout.corner .table-scene > .result-actions { grid-row: auto; grid-column: auto; }
+.seats-layout.corner .seat-panel .live-plate { max-width: 300px; }
+.corner-shared { position: absolute; left: var(--edge); top: 0; right: 0; bottom: var(--edge); }
+.corner-shared .encounter-status { position: absolute; top: 12px; right: 130px; left: 45%; border: 0; padding: 0; }
+.corner-shared .encounter-status p { font-size: 14px; }
+.corner-shared .end-controls { position: absolute; right: 28px; bottom: 16px; margin: 0; padding: 0; border: 0; }
+.corner-centre { position: absolute; left: 24px; bottom: 16px; top: 16px; display: flex; align-items: flex-end; }
+.corner-centre .candle { max-width: 110px; margin: 0 0 0 40px; }
+.corner-plate { display: flex; align-items: flex-end; gap: 24px; height: 100%; }
+.corner-plate .live-plate { transform: rotate(45deg); height: 100%; width: auto; max-width: none; }
+.table-mode .corner-plate .live-plate { max-width: none; }
+.corner-plate-side { max-width: 240px; padding-bottom: 8px; }
+.corner-plate-side figcaption { text-align: left; }
+
+/* Phones and narrow windows: one column, left seat's dish above, right seat's below, nothing rotated. */
+.seats-layout.stacked { display: flex; flex-direction: column; gap: 8px; }
+.seats-layout.stacked .seat-panel { padding-block: 16px; }
+.seats-layout.stacked .seat-panel.seat-a { border-bottom: 2px dashed rgba(168, 73, 43, 0.4); }
+.seats-layout.stacked .seat-panel.seat-b { border-top: 2px dashed rgba(85, 116, 74, 0.45); }
+.seats-layout.stacked .seat-dish { width: min(100%, 300px); margin-inline: auto; }
+.seats-layout.stacked .stacked-shared { padding-block: 8px; }
+.seats-layout.stacked .stacked-shared .candle { max-width: 72px; margin-block: 4px 12px; }
+.seats-layout.stacked .encounter-heading { margin-block: 12px 16px; }
+.stacked-mode .primary-button, .stacked-mode .secondary-button, .stacked-mode .detail-button { min-height: 52px; }
+.stacked-mode .action-row > button { flex: 1 1 140px; }
+.stacked-mode .story-trace { margin-top: 12px; }
+.stacked-mode .note-area { margin-block: 16px; }
+.seats-layout.corner .seat-panel:not(.seat-open) .seat-column { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+.seats-layout.corner .seat-actions .result-actions { margin-top: 12px; }
+.seats-layout.corner .seat-actions .share-panel { margin-block: 0 12px; padding-top: 0; }
+.seats-layout.corner .seat-actions .share-panel p, .seats-layout.corner .seat-actions .supporting-copy { font-size: 15px; }
+.seats-layout.corner .note-area p { font-size: 17px; }
+
 /* Live speech capture (speech-capture.tsx). Kept in one block so restyling elsewhere merges cleanly. */
 .encounter-status .speech-state span { display: inline; color: inherit; }
-.speech-state-recording { color: #8a2f22; }
-.speech-state-interrupted, .speech-state-unavailable { color: #8a2f22; }
-.speech-fallback { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid #8a2f22; background: #f1e6df; font-size: 16px; }
+.speech-state-recording { color: var(--seat-a, #8a2f22); }
+.speech-state-interrupted, .speech-state-unavailable { color: var(--seat-a, #8a2f22); }
+.speech-fallback { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--seat-a, #8a2f22); background: rgb(255 255 255 / 0.35); font-size: 16px; }
 .speech-setup { margin: 16px 0; padding: 16px; border: 1px solid var(--rule); }
 .speech-setup h2 { margin: 0 0 8px; font-size: 18px; }
 .speech-device { display: grid; gap: 4px; margin-bottom: 12px; font-size: 15px; }
@@ -236,10 +388,14 @@ main:has(> .table-mode) { width: 100%; max-width: none; padding: 0; min-height: 
 .speech-meter { display: block; height: 10px; border: 1px solid var(--rule); background: var(--paper); overflow: hidden; }
 .speech-meter span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
 .speech-turn { display: grid; gap: 10px; justify-items: start; }
-.speech-captions { width: 100%; min-height: 6em; padding: 12px 14px; border: 1px solid var(--rule); background: #fff; font-size: 20px; line-height: 1.45; }
+.speech-captions { width: 100%; min-height: 6em; padding: 12px 14px; border: 1px solid var(--rule); background: rgb(255 255 255 / 0.45); font-size: 20px; line-height: 1.45; }
 .speech-captions p { margin: 0; }
 .speech-final { color: var(--ink); }
 .speech-interim { color: var(--muted); font-style: italic; }
 .speech-active-meter { display: grid; grid-template-columns: max-content 160px; gap: 10px; align-items: center; font-size: 15px; }
 .speech-correction { display: grid; gap: 4px; width: 100%; font-size: 15px; }
 .speech-correction input { min-height: 44px; font: inherit; font-size: 18px; padding: 6px 10px; }
+.live-encounter .speech-captions { background: #faf6ec; border-color: #8f826d; border-radius: 4px; }
+.seats-layout.corner .speech-captions { min-height: 4.5em; font-size: 18px; }
+.corner-shared > .speech-setup { position: absolute; top: 12px; left: 24px; width: calc(45% - 48px); max-height: calc(100% - 80px); overflow-y: auto; margin: 0; z-index: 1; background: var(--paper); font-size: 15px; }
+.corner-shared > .speech-setup p { font-size: 14px; }
