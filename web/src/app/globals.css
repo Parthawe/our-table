@@ -374,3 +374,28 @@ main:has(> .corner-mode) { overflow: hidden; }
 .seats-layout.corner .seat-actions .share-panel { margin-block: 0 12px; padding-top: 0; }
 .seats-layout.corner .seat-actions .share-panel p, .seats-layout.corner .seat-actions .supporting-copy { font-size: 15px; }
 .seats-layout.corner .note-area p { font-size: 17px; }
+
+/* Live speech capture (speech-capture.tsx). Kept in one block so restyling elsewhere merges cleanly. */
+.encounter-status .speech-state span { display: inline; color: inherit; }
+.speech-state-recording { color: var(--seat-a, #8a2f22); }
+.speech-state-interrupted, .speech-state-unavailable { color: var(--seat-a, #8a2f22); }
+.speech-fallback { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--seat-a, #8a2f22); background: rgb(255 255 255 / 0.35); font-size: 16px; }
+.speech-setup { margin: 16px 0; padding: 16px; border: 1px solid var(--rule); }
+.speech-setup h2 { margin: 0 0 8px; font-size: 18px; }
+.speech-device { display: grid; gap: 4px; margin-bottom: 12px; font-size: 15px; }
+.speech-device select { min-height: 44px; font: inherit; }
+.speech-meters { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; font-size: 15px; }
+.speech-meter { display: block; height: 10px; border: 1px solid var(--rule); background: var(--paper); overflow: hidden; }
+.speech-meter span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.speech-turn { display: grid; gap: 10px; justify-items: start; }
+.speech-captions { width: 100%; min-height: 6em; padding: 12px 14px; border: 1px solid var(--rule); background: rgb(255 255 255 / 0.45); font-size: 20px; line-height: 1.45; }
+.speech-captions p { margin: 0; }
+.speech-final { color: var(--ink); }
+.speech-interim { color: var(--muted); font-style: italic; }
+.speech-active-meter { display: grid; grid-template-columns: max-content 160px; gap: 10px; align-items: center; font-size: 15px; }
+.speech-correction { display: grid; gap: 4px; width: 100%; font-size: 15px; }
+.speech-correction input { min-height: 44px; font: inherit; font-size: 18px; padding: 6px 10px; }
+.live-encounter .speech-captions { background: #faf6ec; border-color: #8f826d; border-radius: 4px; }
+.seats-layout.corner .speech-captions { min-height: 4.5em; font-size: 18px; }
+.corner-shared > .speech-setup { position: absolute; top: 12px; left: 24px; width: calc(45% - 48px); max-height: calc(100% - 80px); overflow-y: auto; margin: 0; z-index: 1; background: var(--paper); font-size: 15px; }
+.corner-shared > .speech-setup p { font-size: 14px; }

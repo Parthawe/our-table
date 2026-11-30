@@ -11,11 +11,15 @@ const nextConfig: NextConfig = {
     if (process.env.OUR_TABLE_PUBLIC_DEMO !== "1") return [];
     return ["/live", "/table-mode", "/operator"].map((source) => ({ source, destination: "/table", permanent: false }));
   },
+  // The microphone is allowed only on the two live routes, for this origin only. The camera stays
+  // blocked everywhere. Next applies the last matching entry for a header key, so order matters.
   async headers() {
-    return [{
-      source: "/:path*",
-      headers: [{ key: "Permissions-Policy", value: "microphone=(), camera=()" }],
-    }];
+    return [
+      { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "microphone=(), camera=()" }] },
+      ...["/live", "/table-mode"].map((source) => ({
+        source, headers: [{ key: "Permissions-Policy", value: "microphone=(self), camera=()" }],
+      })),
+    ];
   },
 };
 
