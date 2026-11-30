@@ -2,6 +2,8 @@
 
 Private repository: [Parthawe/our-table](https://github.com/Parthawe/our-table). See [setup status](handoffs/setup-status.md) for delivery chats and ownership.
 
+To continue in Claude, start with [the continuation handoff](handoffs/claude-continuation.md). `CLAUDE.md` points to the project rules and latest account-setup status. No provider connection or paid request is authorized by the handoff.
+
 Planning for Parth and Alfonssette's MoMA × Anthropic Creative Sprint project, responding to Create Connections.
 
 Start with the [consolidated project brief](planning/OUR-TABLE-MASTER-BRIEF.md), or use the [planning index](planning/README.md). It links the proposal, thesis, hypotheses, experience, art direction, architecture, engineering, data, installation, sprint plan, decisions, and evidence.

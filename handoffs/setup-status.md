@@ -35,4 +35,6 @@ Initial scaffold, contracts, interface handoff, and the fixture-driven complete 
 
 ## Remaining user decisions
 
+Latest user-reported progress: the Claude `Our Table Pilot` workspace has a $1.50 monthly limit and its API key is saved by Parth. Deepgram's dashboard is open, but its project/billing checks have not been confirmed. BFL setup is unconfirmed. Parth requested continuation in Anthropic Claude; `CLAUDE.md` and `handoffs/claude-continuation.md` now provide the local handoff. No Claude session was launched and no keys, account access, or Codex chat history were transferred.
+
 Venue hardware, operator transcription of the physical plate name, actual provider account access/credit balances, Deepgram's opted-out tariff, and public data/retention permissions. Parth selected Deepgram Nova-3 Multilingual, Claude Sonnet 5.5, and BFL FLUX 3 Image with a $5 total pilot usage ceiling. He explicitly requested no provider connection or paid calls yet. Account/key and spending-control guidance is in planning/26-provider-choice-and-cost.md; neither the controls nor live adapters have been configured. The suggested $40 sprint ceiling is not approved.
