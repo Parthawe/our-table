@@ -18,11 +18,20 @@ November 30, 2026.
 | Our Table — Voice and AI contracts | 01a22d3a-ce56-7c41-b0a9-7a7f97be0812 | contracts/**; handoffs/voice-ai-status.md |
 | Our Table — Table experience | 01a22d3b-1a24-75d1-b48a-b116e7202b6e | design/**; handoffs/table-experience-status.md |
 
-They were started asynchronously. Their status files, not this setup note, establish completed deliverables and checks. The scaffold is not yet claimed complete or deployed. No paid providers, subscriptions, secrets, or publication configured.
+All three initial handoffs completed. Commit cbafea8 checkpoints the initial scaffold, contracts, and design handoff. One sample-only encounter is now integrated and reviewed. No paid providers, subscriptions, secrets, or public deployment are configured.
+
+## Local sample delivered
+
+- Preview: http://127.0.0.1:3100/table. Server and restart details are in handoffs/foundation-status.md.
+- The stored fish/Maggi path includes two meal turns, two listening turns, one fixed authored food illustration, independent story traces, adjacent personal notes, physical-card naming confirmation, and one fictional earlier plate with both origin stories and return.
+- Naming gates archive access. Notes replace one another; stale selections are rejected. Pass blocks an incomplete reveal; end/reset/reload behavior is explicit.
+- The foundation chat passed lint, type checks, seven state/fixture tests, production build, browser/keyboard review, and a 390-pixel viewport check. The setup chat reviewed the code and handoff, reran all seven tests and the contract checker (seven fixtures, 47 cases), and verified HTTP 200 plus the blocked microphone/camera policy at the preview URL.
+- Only public sample rendering snapshots enter the runtime. No live capture, provider calls, hosted saving, functional QR, public approval, or authenticated operator actions are claimed.
+- Updated the partner Docs and planning index to distinguish completed sample work from the later live pipeline. Existing historical studies remain available.
 
 ## Plan
 
-Initial scaffold, contracts, and interface handoff first. Integrate one fixture-driven complete encounter next. Live voice/AI/persistence requires provider access and cost decisions. Venue validation and a short deck-led presentation follow. Full adopted experience and constraints are in planning/24-implementation-launch-plan.md.
+Initial scaffold, contracts, interface handoff, and the fixture-driven complete encounter are done. Next, use the sample to rehearse the pair's exchange, confirm venue hardware, and settle provider access/costs before live voice/AI/persistence work. Venue validation and a short deck-led presentation follow. Full adopted experience and constraints are in planning/24-implementation-launch-plan.md.
 
 ## Remaining user decisions
 

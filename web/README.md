@@ -1,10 +1,10 @@
-# Our Table local foundation
+# Our Table local sample
 
-Next.js App Router, React, and TypeScript route shells with fictional display fixtures. No provider, microphone, persistence, authentication, or publication is connected.
+A Next.js / React / TypeScript prototype with one stored sample encounter. Microphone, camera, providers, hosted storage, authentication, and publication are not connected.
 
 ## Run locally
 
-Use Node 22.14 or newer; Node 22 is selected by `.nvmrc`. With nvm installed:
+Use Node 22.14 or newer. With nvm installed, from the repository root:
 
 ```sh
 cd web
@@ -14,58 +14,61 @@ npm ci
 npm run dev
 ```
 
-Open [the local app](http://127.0.0.1:3000). The dev and production scripts bind to loopback. This machine's default shell currently selects Node 18; switch Node versions first. `.npmrc` rejects an unsupported Node during installation. No environment file or credentials are needed.
+The default URL is [http://127.0.0.1:3000/table](http://127.0.0.1:3000/table). For the reviewed preview port, use `npm run dev -- --port 3100`, then open [the sample encounter](http://127.0.0.1:3100/table). Dev and production scripts bind to loopback and disable Next telemetry. No environment file or credentials are needed. This machine defaults to Node 18, so switch Node versions first; `.npmrc` rejects unsupported installs.
 
-Use npm only. `package-lock.json` belongs with `package.json` in the repository; `npm ci` reproduces it. Do not commit `node_modules`, `.next`, or generated `next-env.d.ts`.
+Use npm and the existing `package-lock.json`. No new dependencies were added for the encounter or tests. Generated `.next`, `next-env.d.ts`, and `node_modules` stay out of Git.
 
-## Routes
+## What works
+
+At `/table`, continue from the unrecorded warm-up into the sample notice. For each of meal A, meal B, listening A, and listening B, choose Show sample turn, then Done with sample turn. These display stored public paraphrases; speaking does not enter the app.
+
+After both listening turns, inspect one authored food illustration with an independent listening layer. Hide/show the layer without changing the food. Crisp fish, Coconut–tomato sauce, and Vegetable Maggi buttons open one adjacent personal note. Selecting another detail replaces it; Close or Escape dismisses it and restores focus. No bitmap hit regions or food history retrieval are claimed.
+
+Choose Name our plate, write together on a physical card, and confirm We've named our plate. This unlocks optional browsing of one fictional soup/bread plate. Select that plate for its overview, choose Meet the two stories for both sources in the same note, and use Plate overview, Close, or Back to our plate for their distinct actions. Finish sample preserves the own result in the current mounted page.
+
+The replay uses in-memory React state only. Reload, Reset sample, or leaving and remounting the route starts over. There is no browser storage, save acknowledgment, durable record, digital title, QR link, or publication permission. Pass stops before reveal when evidence is missing; End sample has an explicit confirmation.
 
 | Route | Current content |
 | --- | --- |
-| `/` | Local sample route index |
-| `/table` | Unrecorded warm-up prompt and a description of the planned encounter |
-| `/plate/demo` | Fictional food-composition and story-layer content; no generated artwork |
-| `/operator` | Static capability list; unauthenticated and without administrative actions |
+| `/` | Sample route index |
+| `/table` | Complete local click-through described above |
+| `/plate/demo` | Independent static preview of the same public fish/Maggi rendering |
+| `/operator` | Unauthenticated static capability list with no administrative actions |
 
-All routes display the sample-data notice. The plate is an isolated fixture preview, not an earlier-plate browser unlocked during an encounter. There is no encounter state machine yet. No capture indicator claims live recording. Microphone and camera are also disabled by the current response policy; revisit that policy only when authorized capture is implemented.
+All routes display a sample notice. Microphone and camera remain disabled by the response policy. No false Recording state, generation wait, or hosted-save message is shown.
+
+## Data, assets, and contracts
+
+`src/fixtures/public/` contains exact snapshots of only the two `contracts/v1/fixtures/renderings/` files. The test checks parity against those source files; update the two snapshots deliberately when a reviewed contract changes. No private encounter, evidence map, source segment, or raw transcript is imported into the runtime graph.
+
+`src/lib/sample-data.ts` checks the supported v1/sample-only boundary and maps the public origins, listener responses, labels, and traces to the UI. This is a fixed-fixture adapter, not a general external-output validator. `encounter.ts` holds independent stage, capture-off, immutable food, story revision, physical naming, own contribution, archive selection, and note/request revision state. `notes.ts` checks request identity before resolving a note; no asynchronous note transport exists in this slice.
+
+`public/samples/` holds two project-authored flat SVG illustrations created for this sample on November 30, 2026. They explicitly resolve the contracts' placeholder asset IDs; the original fixture media/provenance fields are retained unchanged. They are not generated participant results or verified recipes. Vegetable marks are nonspecific; no particular vegetables or regional identity are asserted. The separate pan motif is an authored cooking association. No storyboard crop, QR placeholder, or new media-generation call is used.
+
+Genuine Caveat remains self-hosted in `src/assets/fonts/`, with its official source revision, checksum, and OFL 1.1 license. Short prompts, notes, and traces use Caveat; body text and controls use the existing system sans-serif. `AGENTS.md` contains Next's version-matched documentation guidance alongside the root ownership rules.
 
 ## Checks
 
 ```sh
 npm run lint
 npm run typecheck
+npm test
 npm run build
-# Or run all three in order:
+# All four in order:
 npm run check
 
-# After a successful build:
+# Serve a successful production build:
 npm start
 ```
 
-Lint uses the ESLint CLI and Next's flat config. `next build` does not replace lint. Type checking first generates Next route types, so it works before the first build. npm scripts set `NEXT_TELEMETRY_DISABLED=1` for every Next invocation. For a direct Next CLI invocation, set the same variable yourself. Shell environment assignments in the scripts target macOS/Linux.
+The dependency-free Node tests cover stage/duplicate-command gating, missing turns, one frozen food asset with independent story revisions, note replacement and stale response rejection, naming/archive/return, end/Finish/reset semantics, supported sample versions/audiences, and public fixture parity. Node 22.14 emits its experimental type-stripping warning while running these TypeScript tests.
 
-The current Next lint bundle includes three plugins whose declared peer ranges still stop at ESLint 9 (`eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react`). npm 10 prints peer warnings with ESLint 10. The clean install and lint command pass with this lockfile; no force or legacy-peer-deps option is used. This matches the caveat in Next's ESLint documentation. Recheck those plugins when upgrading dependencies.
+ESLint runs separately from build. Current Next-bundled import/JSX-a11y/React plugins still declare ESLint 9 peer ranges, so npm prints warnings with ESLint 10. The reviewed lockfile installs without force/legacy flags and lint passes; see [Next's ESLint guidance](https://nextjs.org/docs/app/api-reference/config/eslint). Scripts use POSIX environment assignments for macOS/Linux. Direct Next CLI commands need `NEXT_TELEMETRY_DISABLED=1` too.
 
-## Structure and next integration
+## Next boundary
 
-- `src/app/` contains the entry, table, fixed demo plate, and operator routes.
-- `src/components/` contains the shared page heading; the root layout supplies navigation and sample labeling.
-- `src/fixtures/demo.ts` contains invented paraphrases. These app-local display fields are provisional and do not define the shared contract.
-- `src/assets/fonts/` contains genuine Caveat, its OFL license, and source provenance. It is self-hosted via `next/font/local`.
-- `AGENTS.md` contains the documentation guidance generated by this Next.js version during the dev smoke check. It supplements the root ownership and authorization rules.
+This implements the local sample path from `../design/interface-spec.md` using public v1 renderings. It does not implement live session coordination, capture/transcription, image jobs, asynchronous error/retry transport, participant consent, persistence, a private operator service, or public access. Venue geometry and touch behavior remain untested on actual equipment. Those need separate authorization and the unresolved decisions in `../contracts/provider-readiness.md` and `../design/asset-plan.md`.
 
-Integrate the versioned models and synthetic fixtures from `../contracts/` once that handoff is reviewed. Replace the provisional display shape through an explicit adapter; do not treat these sample fields as a backend contract. Apply the states, exact participant copy, note behavior, and asset guidance from `../design/` once the design handoff is reviewed. Those directories have separate owners.
+Official guidance checked for the scaffold remains applicable: [Next installation](https://nextjs.org/docs/app/getting-started/installation), [local fonts](https://nextjs.org/docs/app/api-reference/components/font#local-fonts), [telemetry](https://nextjs.org/telemetry), and [typescript-eslint support](https://typescript-eslint.io/users/dependency-versions/). This continuation also used the installed Next 16.4.6 Server/Client Components documentation in `node_modules/next/dist/docs/`.
 
-The next slice needs session/turn ownership, frozen meal-story inputs for one food image, a listening-driven story layer, capture stopping after listening, one adjacent note, physical naming, and post-naming earlier-plate discovery. Those behaviors are not implemented here. Provider access, costs, hardware, persistence, story permissions/retention, and operator authentication remain separate dependencies. No public launch policy text is invented in this local sample.
-
-## Framework references
-
-Checked November 30, 2026 against official guidance and npm package metadata:
-
-- [Next.js installation](https://nextjs.org/docs/app/getting-started/installation): App Router, TypeScript, Node minimum, npm scripts.
-- [Next.js ESLint configuration](https://nextjs.org/docs/app/api-reference/config/eslint): standalone lint command and flat config; ESLint 10 supported by the selected Next config.
-- [typescript-eslint supported versions](https://typescript-eslint.io/users/dependency-versions/): TypeScript 6 is pinned because the current lint parser does not support TypeScript 7.
-- [Next.js telemetry opt-out](https://nextjs.org/telemetry): environment-based opt-out.
-- [Local fonts](https://nextjs.org/docs/app/api-reference/components/font#local-fonts): bundled Caveat without external font requests.
-
-Validation results and limits are recorded in `../handoffs/foundation-status.md`.
+Current validation and preview process details are in `../handoffs/foundation-status.md`.

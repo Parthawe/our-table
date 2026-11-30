@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>Authored fictional soup and bread illustration</title>
+  <circle cx="320" cy="320" r="284" fill="#E9E4D6" stroke="#48513F" stroke-width="3"/>
+  <circle cx="320" cy="320" r="263" fill="#FBF9F2" stroke="#C5C3AF" stroke-width="2"/>
+  <ellipse cx="274" cy="321" rx="177" ry="164" fill="#E7DFCB" stroke="#48513F" stroke-width="3"/>
+  <ellipse cx="274" cy="310" rx="151" ry="132" fill="#CB8C44" stroke="#A47136" stroke-width="3"/>
+  <path d="M174 286C213 243 317 238 367 279M175 348C218 381 302 384 359 341" stroke="#E8BB73" stroke-width="7" stroke-linecap="round"/>
+  <path d="M404 260C440 225 483 228 514 267L541 378C544 403 518 428 482 427C456 424 433 405 431 385Z" fill="#B4773F" stroke="#754B2F" stroke-width="3"/>
+  <path d="M418 280C443 253 480 253 500 279L526 376C523 396 504 411 482 410C465 407 446 396 446 379Z" fill="#E0B779" stroke="#B7854A" stroke-width="2"/>
+  <path d="M441 290L491 279M448 323L503 309M457 354L512 340" stroke="#BA8A50" stroke-width="6" stroke-linecap="round"/>
+</svg>

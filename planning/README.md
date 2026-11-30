@@ -1,8 +1,8 @@
 # Our Table · planning
 
-Planning snapshot: November 27, 2026. Creators: Parth and Alfonssette.
+Updated November 30, 2026. Creators: Parth and Alfonssette.
 
-This folder describes a proposed experience for the MoMA × Anthropic Creative Sprint. It contains planning documents only. No application, service configuration, database, deployment, or paid subscription has been created by this work.
+This folder holds the MoMA × Anthropic Creative Sprint plans. Initial setup and a local sample encounter are now authorized. Implementation lives in `../web/`; contracts, design specifications, and delivery evidence live in their own directories. No provider, hosted database, deployment, or paid subscription is configured.
 
 For the current decisions after kickoff, read [the kickoff decision brief](23-kickoff-decisions-and-next-steps.md) first.
 
@@ -44,42 +44,29 @@ Hardware, source permissions, generation-delay/retry details, and whether an ope
 
 Use the decision register when a direction changes, then update the relevant specification. Keep this index brief. Each subject has one main document so contradictory copies do not accumulate.
 
-## Next planning decisions
+## Decisions still needed
 
-1. Get the organizer's equipment and presentation answers.
-2. Collect and group the actual visual references; choose one coherent illustration direction.
-3. Choose a participant-controlled way to finish each spoken turn. The exact three questions and the conditional third-question trigger are recorded in [the experience](04-experience.md).
-4. Resolve whether the first image must incorporate the listening answers or whether those answers shape the accompanying interpretation.
-5. Agree on what participants may keep privately and what they may contribute to the shared table.
+1. Confirm venue equipment and the final presentation slot.
+2. Choose provider access, models, and a cost boundary before live pipeline work.
+3. Agree on story retention, sharing permissions, and private keepsake access before saving real contributions.
+4. Decide whether an operator transcribes the physical card title. No automatic digitization is promised.
+5. Measure capture and image timing before settling delay and retry behavior.
 
-Latest direction: side-by-side seating, two initial empty plate settings, one generated final shared image, and explicit post-reveal swipe guidance. A discreet contribution-specific QR is proposed; decorative integration is exploratory. Older opposite-seat storyboards are historical references.
+Explicit turn completion, two independent plate layers, physical naming, and capture stopping after listening are adopted. Extra mandatory questions are outside the reduced flow.
 
-Implementation remains outside the current scope.
+## Visual references
 
-## Current storyboard
+[Storyboard 15](../output/our-table-storyboard/15-adopted-two-layer-plate-storyboard.png) shows the adopted flow. [UI study 13](../output/our-table-storyboard/13-plate-personal-story-and-food-history.png) and [UI study 14](../output/our-table-storyboard/14-earlier-dish-two-origin-stories-ui.png) explain the adjacent personal note and earlier-origin interaction. Older storyboards are historical references. A drawn QR in a concept is not a working result link.
 
-[Storyboard 10](../output/our-table-storyboard/10-side-by-side-storyboard.png) is the current visual reference. Introductions remain unrecorded, without participant name entry. After Begin, recording starts with the meal-memory prompt. Plate naming, the proposed optional closing reflection, and the two-line closing message are specified in [the experience](04-experience.md). Capture stop timing and whether the optional closing response is saved remain open.
+## Current working documents
 
-## Latest short-flow revision
+- [Adopted sprint direction](18-recommended-sprint-direction.md): reduced scope and rationale.
+- [Kickoff decisions](23-kickoff-decisions-and-next-steps.md): organizer guidance and corrections after November 30.
+- [Implementation launch plan](24-implementation-launch-plan.md): authorized tasks and chat ownership.
+- [Local sample acceptance](25-local-sample-acceptance.md): what the fixture encounter must demonstrate.
+- [Setup status](../handoffs/setup-status.md): completed work and verification evidence.
+- [Midweek update draft](20-midweek-update-draft.md): revise before the December 2 deadline; not submitted.
 
-The [experience](04-experience.md) now starts with the unrecorded “What did you eat today?” warm-up, followed by recorded meal memories and listening responses. Extra loop-closing reflection is removed. Handwritten naming is preferred; choosing an earlier dish is a proposed ending. Voice-clip consent selection is deferred. [Storyboard 11](../output/our-table-storyboard/11-short-flow-caveat-storyboard.png) depicts the short flow; the latest motif and archive origin-story additions are described in text.
+The [concise shared Google Doc](https://docs.google.com/document/d/1oumKSAPfe8wCAhcwV93rhjckIYLBVATGjx8ppFcngDs/edit) gives the partner-facing decisions. The longer dossier retains the concept history and references.
 
-The [personal story / food history UI study](../output/our-table-storyboard/13-plate-personal-story-and-food-history.png) shows one adjacent note area. Its opening, Back, Close, and ingredient-switching behavior is specified in the experience and architecture files. It is also embedded in the partner Google Doc.
-
-## Organizer guide reviewed November 28
-
-Read the [official-guide review](17-organizer-guide-review.md) for the confirmed agenda, deadlines, judging rubric, honors, resource links, and email status. It supersedes earlier schedule unknowns. [Mockup 14](../output/our-table-storyboard/14-earlier-dish-two-origin-stories-ui.png) shows the proposed earlier-dish story interaction.
-
-## Adopted sprint direction
-
-[Adopted sprint direction](18-recommended-sprint-direction.md) records the reduced scope, two-layer plate, physical card and pen, explicit turn completion, and capture stopping after listening. The pacing budget and exact failure/recovery controls remain to test. Adoption authorizes planning only.
-
-## Kickoff-ready materials, November 29
-
-[Kickoff preparation](19-kickoff-preparation.md) contains the concept pitch, prioritized questions, and a paper-rehearsal plan. [Midweek update draft](20-midweek-update-draft.md) is prepared for revision before the December 2 deadline and is not submitted. [Storyboard 15](../output/our-table-storyboard/15-adopted-two-layer-plate-storyboard.png) is the latest adopted-flow visual.
-
-[Two-page Google Doc: decisions after kickoff](https://docs.google.com/document/d/1oumKSAPfe8wCAhcwV93rhjckIYLBVATGjx8ppFcngDs/edit) is the concise shared view. The longer dossier is retained as reference.
-
-## Implementation setup authorized November 30
-
-[Launch plan](24-implementation-launch-plan.md) defines the initial tasks, file ownership, and authorization for separate delivery chats. This supersedes the earlier planning-only limit only for those initial tasks. Deployment, purchases, paid API calls, external sends, and submissions remain outside scope.
+The November 30 launch authorization supersedes earlier planning-only limits for initial setup and local fixture integration. Deployment, purchases, paid API calls, external sends, and submissions remain outside scope.

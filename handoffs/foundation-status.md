@@ -1,45 +1,56 @@
 # App foundation status
 
-Completed November 30, 2026. Scope: `web/**` and this status file. Ready for review of the local scaffold, before the participant-flow integration.
+November 30, 2026. The authorized local fixture integration is complete and ready for review. Write scope remains `web/**` and this file. The initial scaffold was checkpointed by the setup chat in `cbafea8`; this continuation has no Git mutations.
 
-## Delivered
+## Working preview
 
-- Local Next.js App Router / React / TypeScript app under `web/`, with npm and `package-lock.json`.
-- Routes `/`, `/table`, `/plate/demo`, and `/operator`, plus a useful 404 page. All share explicit sample-data labeling and state that no live recording or generation occurs.
-- `/table` has the unrecorded warm-up and a short description of the adopted sequence. It has no Begin/Done/capture controls or simulated encounter progress.
-- `/plate/demo` separates a fictional food-composition description from fictional source and listener summaries. No image is generated; the illustration area says it is not connected. The demo is a standalone preview, not an archive bypass in a working encounter.
-- `/operator` is an unauthenticated static shell with no administrative actions. Its limits are visible on the page.
-- Genuine, self-hosted Caveat for the wordmark. Official upstream revision, SHA-256, and unmodified OFL 1.1 license are in `web/src/assets/fonts/`. Readable body text uses system sans-serif.
-- Plain responsive CSS, semantic headings, visible keyboard focus, skip navigation, and reachable links. No component library, generated media, decorative dashboard elements, or staged fake loading.
-- Loopback-bound dev/start scripts and telemetry opt-out for all scripted Next invocations. Current response headers disable microphone and camera; authorized future capture work must deliberately revise that policy.
-- Local install/run/check instructions and official framework references in `web/README.md`.
-- Next's generated version-matched documentation guidance in `web/AGENTS.md`, created during the dev smoke check. Root instructions remain in force.
+[Open the sample encounter](http://127.0.0.1:3100/table).
 
-## Versions and validation
+The verified dev server is intentionally left running on loopback:
 
-Checked official Next installation, ESLint, local-font, and telemetry guidance, plus typescript-eslint support guidance and npm metadata on November 30, 2026. Current packages selected: Next `16.4.6`, React / React DOM `19.3.1`, TypeScript `6.0.3`, ESLint `10.16.0`, and matching Next lint config. The installed parser does not support TypeScript 7; an initial lint attempt with it failed, then passed after pinning supported TypeScript 6.0.3. ESLint 10 avoids the now-EOL ESLint 9 line.
+- Command from `web/`: `PATH=/usr/local/bin:$PATH npm run dev -- --port 3100`
+- Executor session: `9172`
+- Listening Node/Next process: PID `59921`, `127.0.0.1:3100`
+- Runtime used for checks: Node `22.14.0`, npm `10.9.2`
+- Restart using Node 22 and the same npm command if the process ends. Stop the owned server with Ctrl-C in its retained session, or signal that specific PID after confirming it is still the matching process.
 
-Executed from `web/` with Node `22.14.0` and npm `10.9.2`. This machine's default shell is Node `18.20.4`, so checks used `PATH=/usr/local/bin:$PATH`; normal setup should use `nvm use` from `web/`. `.nvmrc` selects Node 22 and `engine-strict` catches incompatible installs.
+The separate executor shell currently defaults to Node 18. `web/.nvmrc` selects Node 22; `web/.npmrc` enforces the minimum. No credentials or environment file are needed. No external Site was registered or deployed.
+
+## Implemented behavior
+
+`/table` replays warm-up → sample notice → meal A/B → listening A/B → reveal → physical naming → completion → optional fictional soup/bread discovery → return. Every turn uses Show sample turn and explicit Done. A is the left seat and B the right; listening A responds to B's meal, listening B to A's.
+
+The two public v1 rendering fixtures are copied unchanged into `web/src/fixtures/public/` and checked for exact parity in tests. The adapter rejects unsupported schema versions and non-sample audiences. Private fixtures/evidence are not imported into the runtime. The initial unrelated rice/lentil fixture was removed; `/plate/demo` now previews the same public fish/Maggi example.
+
+One immutable authored food asset is selected after both meal examples. Listening A and B advance the independent story revision and select the matching source-attributed traces. The final food is revealed only after both listening turns. Hide/show listening layer changes the independent text/motif group while keeping the food file and layout fixed. Both authored SVG illustrations are clearly labeled samples; placeholder IDs are resolved explicitly in the app without rewriting contracts or claiming generated output. Genuine licensed Caveat is preserved.
+
+Food-detail buttons open one reserved note with the meal source, listener attribution, and labeled paraphrases/interpretation. New details replace the note. Escape/Close returns focus to the opener. Selection revisions and a run identity reject stale note results, including after Close, archive transitions, return, and reset. Notes resolve synchronously here; no fake network wait or history retrieval is added.
+
+Physical naming asks What would you name it? and confirms We've named our plate, with no typed title or digitization. Earlier-plate controls are absent until confirmation. The fictional plate has distinct overview, both-origin, Close, and return behavior. Own contribution identity, exact food asset, story revision, and naming completion survive browsing and Finish. Archive entry/return now move keyboard focus to the corresponding heading.
+
+Capture is always `stopped`; microphone/camera response policy stays disabled. No audio APIs, provider requests, credentials, generation delay, public publication, QR, or storage are added. State lives only in React memory in the mounted route. Reload, Reset sample, or remounting starts over, as the UI explains. No ID is presented as evidence of durable saving.
+
+Pass preserves missing evidence and prevents a finished reveal. End sample pauses progression pending Keep going / End encounter; ended runs claim no saved result. Reset remains available. No fabricated missing source is substituted.
+
+## Validation
 
 | Check | Result |
 | --- | --- |
-| `npm ci --no-fund` | Passed from the lockfile; 343 packages installed; audit reported zero known vulnerabilities at the time of the check. |
-| `npm run check` | Passed: ESLint with zero warnings, generated route types plus `tsc --noEmit`, then production build. |
-| `npm start -- --port 3100` | Started successfully on `127.0.0.1`; all four requested routes returned HTTP 200. |
-| One-off Node fetch/assert smoke checks | Verified the shared sample notice and microphone/camera policy on every route, fictional labeling on the plate, operator disclaimer, locally served font HTTP 200, and HTTP 404 for `/missing` and `/plate/unknown`. |
-| `npm run dev -- --port 3101` | Started successfully; `/table` compiled and returned HTTP 200 with the static microphone-off label. |
-| Browser review in Chrome | Inspected entry/table/plate at the desktop viewport and all four pages at 390 × 844. Narrow layouts wrap without visible horizontal overflow; the plate stacks into one column. Navigation links worked. |
-| Keyboard and recovery review | First Tab reveals Skip to content; Enter moves focus to `main`. Missing-page recovery link is present. No app console warnings/errors observed; one unrelated browser-extension warning appeared. |
-| `git diff --check` | Passed for tracked changes; new app files were also read/reviewed. No Git mutation performed. |
+| `npm run check` | Passed after the final focus fix: lint, route type generation / TypeScript, seven tests, production build. No new dependencies. |
+| Seven Node tests | Passed: stage/naming/archive/Done gates; immutable food and independent story revisions; every missing-turn case; note replacement/stale selection; overview/origins/Close/return; end/Finish/reset; exact public-fixture parity and schema/audience rejection. |
+| Browser click-through | Completed all four turns, source-attributed reveal, layer toggle, fish/noodle note switching, physical naming, fictional overview/two-source note, Close, return, and Finish. No app console errors observed. |
+| Keyboard | Enter/Space activated sample turns and naming. Notes received heading focus; Escape restored the food selector. Archive entry and return received correct heading focus after the fix. |
+| Narrow viewport | Replayed the path at 390 × 844. Food/note reflow into a single column; note text and controls remain readable. DOM content width equaled viewport width, with no horizontal overflow. Temporary viewport override was reset. |
+| Position checks | Same food source and document bounds across listening-layer toggles and personal-note changes; same archive food bounds across overview/origins note changes. |
+| Recovery | Browser-tested Pass blocking, end cancellation/confirmation, Reset, and reload returning to warm-up. No persistent browser storage is used. |
+| HTTP smoke | `/`, `/table`, `/plate/demo`, `/operator`, and both SVG assets returned 200. Every page retained `Permissions-Policy: microphone=(), camera=()`. |
+| Client boundary check | Inspected runtime import graph and scanned all 13 production JS chunks for private encounter/evidence/transcript field markers; none found. This supplements the explicit public-only import boundary. |
+| Scoped whitespace | `git diff --check` passed. Root/planning changes visible in the shared checkout belong to setup work and were not edited here. |
 
-Clean installation emits peer-range warnings from Next's bundled import, JSX accessibility, and React lint plugins, which still declare ESLint 9 ranges. Next's official documentation calls out this ESLint 10 caveat. npm 10 installs successfully without force/legacy flags, and lint runs successfully. No separate automated test framework was added for these static shells.
+Node 22.14 prints an experimental type-stripping notice for the built-in TypeScript test command. Existing ESLint 10 peer-range warnings from three bundled plugins remain documented; lint passes. The one mechanical design scan flagged the existing Arial body fallback as an overused face; it was retained to preserve the adopted readable supporting stack and keep this slice scoped. Browser inspection confirmed actual Caveat on prompts and short traces. No new design system, media-generation run, or extra feature work was introduced.
 
 ## Limits and next dependency
 
-This is an installable, runnable foundation. It does not implement session progression, recording, transcription, providers, image jobs, note interactions, physical-name completion, archive selection, QR access, persistence, permission collection, authentication, or publication. There are no credentials, live visitor stories, recordings, or transcripts. Runtime UI uses only bundled static content. No service was activated or deployed, and no paid request was made.
+This is a stored-sample click-through, not a live encounter or production installation. It has no durable save/keepsake, authenticated operator actions, public approval flow, live missing-input recovery, or asynchronous provider failure/retry handling. The authored drawings are illustrative assets, not final art direction or verified recipes/hit regions. Touch reach, glare, two seated viewing angles, and venue hardware remain untested. No public policy text is invented.
 
-The app-local fixture is explicitly provisional; it is not the shared schema. Next, review `contracts/**` and `handoffs/voice-ai-status.md` when that handoff is complete, then adapt the versioned rendering/session models and synthetic fixtures at the app boundary. Keep private session/turn fixtures out of public rendering paths. Review `design/interface-spec.md`, `design/asset-plan.md`, and `handoffs/table-experience-status.md` before replacing these plain shells with encounter states and assets. Do not overwrite either chat's work.
-
-The integration slice must preserve one food image requested after both memories, listening-driven story updates independent of that image, capture stopping after listening, one note beside the dish, physical-card naming, and earlier-plate discovery only after naming. A fixed `/plate/demo` preview is not a complete keepsake URL or access-control design. Provider access/costs, actual equipment, retention/sharing terms, and production operator authentication remain unresolved.
-
-No root files or other chats' files were edited. No branch changes, staging, commits, pushes, resets, stashes, worktrees, or messages to other chats. The setup chat can review and handle Git for the scoped files. Verification servers are stopped after review; use the documented run commands to restart.
+The local path now adopts `contracts/v1` public renderings and `design/interface-spec.md` behavior; those owners' files remain untouched. Real capture/provider/storage/publication work still requires the unresolved authorization, budget, equipment, consent/retention, and recovery decisions described in their handoffs. The setup chat can review these scoped changes and handle Git. No branch changes, stage/commit/push/reset/stash/worktree action, deployment, purchase, provider activation, or cross-chat message was performed.

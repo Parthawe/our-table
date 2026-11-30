@@ -14,7 +14,7 @@ All three chats share one local checkout with disjoint write ownership. They mus
 
 ## Phase 2: one local complete encounter
 
-After initial outputs align, integrate explicit session/turn control, source-grounded sample composition, separate story-layer rendering, personal-note interaction, physical naming handoff, saved contribution, and one earlier-origin discovery. A demo with fixtures must stay labeled and must not claim live recording or generation.
+After initial outputs align, integrate explicit session/turn control, source-grounded sample composition, separate story-layer rendering, personal-note interaction, physical naming handoff, an in-memory contribution, and one earlier-origin discovery. Reload and reset clear this sample; durable saving belongs to the real-pipeline phase. A demo with fixtures must stay labeled and must not claim live recording or generation.
 
 ## Phase 3: measured real pipeline
 

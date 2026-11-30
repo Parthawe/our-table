@@ -12,7 +12,7 @@ const caveat = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Our Table · Local sample", template: "%s · Our Table sample" },
-  description: "Local route shells for Our Table using fictional sample data.",
+  description: "A local sample encounter for Our Table using stored, labeled example content.",
   robots: { index: false, follow: false },
 };
 
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
         <main id="main" tabIndex={-1}>{children}</main>
         <footer className="site-footer">
-          Fictional examples only. Nothing entered, recorded, saved, or published here.
+          Sample content only. No audio captured; nothing saved or published.
         </footer>
       </body>
     </html>

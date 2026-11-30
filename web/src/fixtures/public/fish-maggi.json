@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0.0",
+  "record_kind": "contribution_rendering",
+  "id": "sample-contribution-fish-maggi",
+  "revision": 1,
+  "publication_state": "sample_only",
+  "sample": {
+    "kind": "source_grounded_sample",
+    "label": "Sample from supplied fish/Maggi planning summaries; synthetic paraphrases, no live recording or generation."
+  },
+  "food_image": {
+    "id": "sample-fish-maggi-placeholder",
+    "media_type": "image/png",
+    "provenance": "fixture_placeholder"
+  },
+  "origins": [
+    {
+      "slot": "A",
+      "summary": "A remembers a father's fried fish with coconut–tomato sauce. He wanted to be a chef and kept experimenting with food for his family.",
+      "wording": "paraphrase",
+      "listener": {
+        "slot": "B",
+        "text": "B noticed how the father's wish to cook stayed alive in family life.",
+        "wording": "paraphrase"
+      }
+    },
+    {
+      "slot": "B",
+      "summary": "B remembers a mother's vegetable Maggi as a way she fed him well.",
+      "wording": "paraphrase",
+      "listener": {
+        "slot": "A",
+        "text": "A noticed how that care stayed with B.",
+        "wording": "paraphrase"
+      }
+    }
+  ],
+  "combination_explanation": "The proposed plate combines vegetable Maggi, crisp fish, and coconut–tomato sauce, preserving a recognizable food contribution from each memory. It is an interpretation, not a tested family recipe.",
+  "combination_wording": "interpretation",
+  "story_traces": [
+    {
+      "id": "father-phrase",
+      "kind": "phrase",
+      "component_id": "fish",
+      "source_slot": "A",
+      "listener_slot": "B",
+      "wording": "paraphrase",
+      "text": "He kept his wish to cook alive."
+    },
+    {
+      "id": "father-explanation",
+      "kind": "explanation",
+      "component_id": "fish",
+      "source_slot": "A",
+      "listener_slot": "B",
+      "wording": "interpretation",
+      "text": "B noticed the father's continuing culinary ambition in the meals he made for his family."
+    },
+    {
+      "id": "mother-phrase",
+      "kind": "phrase",
+      "component_id": "noodles",
+      "source_slot": "B",
+      "listener_slot": "A",
+      "wording": "paraphrase",
+      "text": "Her care stayed with you."
+    },
+    {
+      "id": "mother-explanation",
+      "kind": "explanation",
+      "component_id": "noodles",
+      "source_slot": "B",
+      "listener_slot": "A",
+      "wording": "interpretation",
+      "text": "A noticed the lasting care in the mother's wish to feed B well."
+    },
+    {
+      "id": "cooking-motif",
+      "kind": "motif",
+      "component_id": "fish",
+      "source_slot": "A",
+      "listener_slot": "B",
+      "wording": "interpretation",
+      "text": "An authored cooking-pan drawing refers to the father's continued family cooking; the pan is a visual association, not a reported object.",
+      "authored_motif_key": "cooking-pan"
+    },
+    {
+      "id": "vegetables-motif",
+      "kind": "motif",
+      "component_id": "noodles",
+      "source_slot": "B",
+      "listener_slot": "A",
+      "wording": "interpretation",
+      "text": "An authored vegetable motif refers to feeding B well; no particular vegetables are asserted.",
+      "authored_motif_key": "unspecified-vegetables"
+    }
+  ],
+  "food_details": [
+    {
+      "id": "fish",
+      "label": "Crisp fish",
+      "source_slot": "A"
+    },
+    {
+      "id": "sauce",
+      "label": "Coconut–tomato sauce",
+      "source_slot": "A"
+    },
+    {
+      "id": "noodles",
+      "label": "Vegetable Maggi",
+      "source_slot": "B"
+    }
+  ]
+}

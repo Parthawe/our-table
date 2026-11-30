@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>Authored sample fish, vegetable noodles, and sauce</title>
+  <circle cx="320" cy="320" r="284" fill="#E9E4D6" stroke="#48513F" stroke-width="3"/>
+  <circle cx="320" cy="320" r="263" fill="#FBF9F2" stroke="#C5C3AF" stroke-width="2"/>
+  <circle cx="320" cy="320" r="239" stroke="#D9D4C4" stroke-width="2"/>
+  <path d="M104 315C97 262 140 224 214 227C274 228 328 260 328 330C329 397 276 451 198 438C133 428 100 372 104 315Z" fill="#E7B849" stroke="#B77C2C" stroke-width="2"/>
+  <g stroke="#A9742B" stroke-width="5" stroke-linecap="round">
+    <path d="M134 289C168 243 232 286 199 310S131 328 151 353S222 326 238 356S192 396 165 377"/>
+    <path d="M151 272C209 252 195 293 242 297S267 344 227 330S182 364 213 378S261 391 255 413"/>
+    <path d="M117 326C150 294 183 307 176 338S114 370 156 399S229 408 213 428"/>
+    <path d="M222 253C253 245 295 281 269 313S287 354 301 332"/>
+    <path d="M133 365C167 375 178 347 199 353S225 399 260 379S273 342 294 360"/>
+    <path d="M194 238C162 264 131 254 128 288M237 428C279 410 304 391 296 373"/>
+  </g>
+  <g stroke="#F5D883" stroke-width="3" stroke-linecap="round">
+    <path d="M131 297C173 272 229 309 204 329S151 348 176 371S237 346 254 370"/>
+    <path d="M162 254C206 268 224 276 217 295M121 346C163 320 156 376 189 394S251 405 277 379"/>
+    <path d="M256 272C302 304 256 319 266 343M157 414C191 389 215 413 236 401"/>
+  </g>
+  <g stroke="#6E7A3C" stroke-width="7" stroke-linecap="round">
+    <path d="M166 290L175 283M239 317L246 311M151 387L161 391M270 367L278 363M218 410L227 412"/>
+  </g>
+  <g transform="rotate(-32 410 234)">
+    <path d="M317 232L279 196L290 243L279 271L318 251" fill="#AF642F" stroke="#754B2F" stroke-width="3"/>
+    <path d="M312 244C342 172 457 167 509 235C459 299 352 308 312 244Z" fill="#CB8645" stroke="#754B2F" stroke-width="3"/>
+    <path d="M340 237C382 202 447 201 480 232C441 266 384 279 340 247" fill="#DFA663"/>
+    <path d="M446 198C430 223 430 260 449 276M360 224L378 258M393 211L409 263" stroke="#9B5D32" stroke-width="3"/>
+    <circle cx="475" cy="229" r="5" fill="#3D392C"/>
+    <path d="M365 192L388 178L411 186M378 289L404 304L430 290" stroke="#754B2F" stroke-width="3" fill="#B9773D"/>
+  </g>
+  <circle cx="424" cy="414" r="87" fill="#E7DFCB" stroke="#48513F" stroke-width="3"/>
+  <circle cx="424" cy="414" r="72" fill="#C46542" stroke="#9D513B" stroke-width="2"/>
+  <path d="M378 413C398 386 448 385 470 414M385 439C413 451 445 446 460 432" stroke="#E4A27B" stroke-width="5" stroke-linecap="round"/>
+</svg>
