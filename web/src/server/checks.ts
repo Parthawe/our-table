@@ -1,0 +1,224 @@
+import { z } from "zod";
+import { motifKeys } from "../lib/live-types.ts";
+import type { CollectionSearch, Composition, MomaWork, PlateShape, Slot, StoryLayer } from "../lib/live-types.ts";
+import type { MomaCandidate } from "./moma.ts";
+
+// Pure checks applied to Claude's structured output. No network, no ledger:
+// everything here can be tested offline.
+
+const slot = z.enum(["A", "B"]);
+
+// ---------- Exact evidence ----------
+
+// Case, curly quotes, and whitespace are normalized; nothing else.
+export const normalizeText = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+
+const wordChar = /[\p{L}\p{N}]/u;
+
+// True when the quote appears in the source as a contiguous phrase that doesn't
+// start or end in the middle of a word ("rice" is not evidence in "price").
+export function quotedIn(quote: string, source: string) {
+  if (quote.trim().length < 2) return false;
+  const needle = normalizeText(quote);
+  const haystack = normalizeText(source);
+  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
+    const end = at + needle.length;
+    const cutsStart = at > 0 && wordChar.test(needle[0]) && wordChar.test(haystack[at - 1]);
+    const cutsEnd = end < haystack.length && wordChar.test(needle[needle.length - 1]) && wordChar.test(haystack[end]);
+    if (!cutsStart && !cutsEnd) return true;
+  }
+  return false;
+}
+
+// ---------- Composition ----------
+
+export const compositionSchema = z.object({
+  status: z.enum(["ok", "needs_review"]),
+  review_reason: z.string().describe("Empty when ok. Otherwise one sentence on what's missing or contradictory."),
+  components: z.array(z.object({
+    id: z.string().describe("Short lowercase slug, e.g. crisp-fish"),
+    label: z.string().describe("The food as the speaker named it, 1–4 words"),
+    source_slot: slot,
+    evidence_quote: z.string().describe("An exact, contiguous phrase copied from that seat's meal memory that names or describes this food"),
+  })).describe("2 to 5 foods. Each seat must contribute at least one."),
+  origins: z.array(z.object({ slot, summary: z.string().describe("Third-person paraphrase of that seat's memory, at most 25 words") })),
+  combination_explanation: z.string().describe("At most 30 words: how both memories share this one plate. This is your interpretation."),
+  shapes: z.array(z.object({
+    component_id: z.string(),
+    d: z.string().describe("SVG path data using absolute or relative M L H V C S Q T A Z commands only"),
+    fill: z.string().describe("#rrggbb or none"),
+    stroke: z.string().describe("#rrggbb or none"),
+    stroke_width: z.number(),
+    opacity: z.number(),
+  })).describe("40 to 140 shapes drawn back to front"),
+  collection_search_terms: z.array(z.string()).describe("2 to 4 single English words for searching artwork titles: foods, vessels, or kitchen acts actually mentioned"),
+});
+export type RawComposition = z.infer<typeof compositionSchema>;
+
+const pathPattern = /^[MmLlHhVvCcSsQqTtAaZz0-9\s,.\-eE]+$/;
+const colorPattern = /^(#[0-9a-fA-F]{6}|none)$/;
+
+export function cleanComposition(raw: RawComposition, mealA: string, mealB: string): Composition {
+  const sources: Record<Slot, string> = { A: mealA, B: mealB };
+  const components = raw.components
+    .filter((item, index, all) => /^[a-z0-9-]{1,40}$/.test(item.id) && all.findIndex((other) => other.id === item.id) === index &&
+      item.label.trim() && quotedIn(item.evidence_quote, sources[item.source_slot]))
+    .slice(0, 5)
+    .map((item) => ({ ...item, label: item.label.trim().slice(0, 40) }));
+  const ids = new Set(components.map((item) => item.id));
+  const shapes: PlateShape[] = raw.shapes
+    .filter((shape) => ids.has(shape.component_id) && shape.d.length <= 3000 && pathPattern.test(shape.d) &&
+      colorPattern.test(shape.fill) && colorPattern.test(shape.stroke))
+    .slice(0, 160)
+    .map((shape) => ({ ...shape, stroke_width: clamp(shape.stroke_width, 0, 8), opacity: clamp(shape.opacity, 0.05, 1) }));
+
+  const bothSeats = (["A", "B"] as const).every((seat) => components.some((item) => item.source_slot === seat));
+  let status = raw.status;
+  let review = raw.review_reason.trim();
+  if (status === "ok" && !bothSeats) { status = "needs_review"; review = "The plate needs a food grounded in each person's memory."; }
+  if (status === "ok" && shapes.length < 8) { status = "needs_review"; review = "The illustration came back too sparse to show both foods."; }
+
+  return {
+    status,
+    review_reason: status === "ok" ? "" : review || "The composition needs review.",
+    components,
+    origins: (["A", "B"] as const).map((seat) => ({ slot: seat, summary: raw.origins.find((item) => item.slot === seat)?.summary.trim() ?? "" })),
+    combination_explanation: raw.combination_explanation.trim(),
+    shapes,
+    collection_search_terms: raw.collection_search_terms.map((term) => term.trim().toLowerCase()).filter((term) => /^[a-z][a-z' -]{1,24}$/.test(term)).slice(0, 4),
+  };
+}
+
+// ---------- Story layer ----------
+
+export const storySchema = z.object({
+  status: z.enum(["ok", "needs_review"]),
+  review_reason: z.string(),
+  traces: z.array(z.object({
+    id: z.string(),
+    listener_slot: slot,
+    source_slot: slot.describe("Whose meal memory the listener responded to: always the other seat"),
+    component_id: z.string().describe("The plate component this detail belongs to, or an empty string"),
+    wording: z.enum(["paraphrase", "quotation"]),
+    text: z.string().describe("A short handwritten trace, at most 12 words. If wording is quotation it must be copied exactly from the listener's words."),
+    explanation: z.string().describe("At most 30 words on why that detail mattered to the listener, as they explained it. Third person."),
+  })).describe("Exactly one trace per listener who spoke"),
+  motifs: z.array(z.object({
+    key: z.enum(motifKeys),
+    near_component_id: z.string(),
+    source_slot: slot,
+    evidence_quote: z.string().describe("Exact phrase from any memory or response that justifies this drawing"),
+    reason: z.string().describe("At most 12 words"),
+  })).describe("0 to 3 small drawings, only when something actually said supports them"),
+});
+export type RawStory = z.infer<typeof storySchema>;
+
+export type StoryInput = { mealA: string; mealB: string; listeningA: string; listeningB: string; components: { id: string; label: string; source_slot: Slot }[] };
+
+export function cleanStoryLayer(raw: RawStory, input: StoryInput): StoryLayer {
+  const ids = new Set(input.components.map((item) => item.id));
+  const seatOf = new Map(input.components.map((item) => [item.id, item.source_slot]));
+  const listening: Record<Slot, string> = { A: input.listeningA, B: input.listeningB };
+  const everything = [input.mealA, input.mealB, input.listeningA, input.listeningB].join("\n");
+  const traces = (["A", "B"] as const).flatMap((listener) => {
+    const trace = raw.traces.find((item) => item.listener_slot === listener && item.text.trim());
+    if (!trace) return [];
+    const source = listener === "A" ? "B" as const : "A" as const;
+    const quoteOk = trace.wording !== "quotation" || quotedIn(trace.text, listening[listener]);
+    return [{
+      id: `trace-${listener.toLowerCase()}`,
+      listener_slot: listener,
+      source_slot: source,
+      // A listener responds to the other seat's memory, so the trace can only sit on that seat's food.
+      component_id: seatOf.get(trace.component_id) === source ? trace.component_id : "",
+      // A failed exact-quote check is demoted to paraphrase rather than shown with quotation marks.
+      wording: quoteOk ? trace.wording : "paraphrase" as const,
+      text: trace.text.trim().slice(0, 120),
+      explanation: trace.explanation.trim().slice(0, 300),
+    }];
+  });
+  const motifs = raw.motifs
+    .filter((motif) => quotedIn(motif.evidence_quote, everything))
+    .slice(0, 3)
+    .map((motif) => ({ key: motif.key, near_component_id: ids.has(motif.near_component_id) ? motif.near_component_id : "", source_slot: motif.source_slot, reason: motif.reason.trim().slice(0, 100) }));
+  const complete = traces.length === 2;
+  return {
+    status: raw.status === "ok" && complete ? "ok" : "needs_review",
+    review_reason: raw.status === "ok" && complete ? "" : raw.review_reason.trim() || "A listening trace is missing.",
+    traces,
+    motifs,
+  };
+}
+
+// ---------- MoMA picks ----------
+
+export const pickSchema = z.object({
+  picks: z.array(z.object({
+    object_number: z.string(),
+    linked_component_id: z.string(),
+    connection: z.string().describe("At most 25 words linking the work to the plate, using only the listed metadata. Say what is shared, e.g. the same food in the title."),
+  })).describe("Up to 3 works; fewer is better than a weak link"),
+});
+export type RawPicks = z.infer<typeof pickSchema>;
+
+export type SearchResult = { search: CollectionSearch; works: MomaCandidate[] };
+
+export function cleanSearches(searches: CollectionSearch[], components: { id: string }[]): CollectionSearch[] {
+  const ids = new Set(components.map((item) => item.id));
+  return searches
+    .map((search) => ({ term: search.term.trim().toLowerCase(), component_id: ids.has(search.component_id) ? search.component_id : "" }))
+    .filter((search, index, all) => /^[a-z][a-z' -]{1,24}$/.test(search.term) && all.findIndex((other) => other.term === search.term) === index)
+    .slice(0, 5);
+}
+
+// Free, deterministic matching: one work per food in turn, preferring a mix of
+// classifications. A food with several search terms rotates through them.
+export function titlePicks(results: SearchResult[], components: { id: string; label: string }[], limit = 6): MomaWork[] {
+  const foods = new Map<string, SearchResult[]>();
+  for (const result of results) {
+    const key = result.search.component_id || `term:${result.search.term}`;
+    foods.set(key, [...(foods.get(key) ?? []), result]);
+  }
+  const picked: MomaWork[] = [];
+  const seen = new Set<string>();
+  const kinds = new Map<string, number>();
+  for (let round = 0; picked.length < limit && round < 4; round += 1) {
+    for (const group of foods.values()) {
+      if (picked.length >= limit) break;
+      for (let offset = 0; offset < group.length; offset += 1) {
+        const { search, works } = group[(round + offset) % group.length];
+        const choice = works.filter((work) => !seen.has(work.objectNumber))
+          .sort((a, b) => (kinds.get(a.classification) ?? 0) - (kinds.get(b.classification) ?? 0))[0];
+        if (!choice) continue;
+        seen.add(choice.objectNumber);
+        kinds.set(choice.classification, (kinds.get(choice.classification) ?? 0) + 1);
+        const label = components.find((item) => item.id === search.component_id)?.label;
+        picked.push({
+          ...choice, term: search.term, match: "title", linked_component_id: search.component_id,
+          connection: `Its title contains “${search.term}”${label ? `, which links it to the ${label.toLowerCase()} on your plate` : ""}.`,
+        });
+        break;
+      }
+    }
+  }
+  return picked;
+}
+
+export type PickPool = Map<string, { work: MomaCandidate; term: string }>;
+
+export function pickPool(results: SearchResult[]): PickPool {
+  const pool: PickPool = new Map();
+  for (const { search, works } of results) for (const work of works.slice(0, 6)) if (!pool.has(work.objectNumber)) pool.set(work.objectNumber, { work, term: search.term });
+  return pool;
+}
+
+// Only works Claude was actually shown survive, once each, at most three.
+export function acceptPicks(raw: RawPicks, pool: PickPool, components: { id: string }[]): MomaWork[] {
+  const ids = new Set(components.map((item) => item.id));
+  return raw.picks.flatMap((pick) => {
+    const entry = pool.get(pick.object_number);
+    return entry ? [{ ...entry.work, term: entry.term, match: "claude" as const, linked_component_id: ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
+  }).filter((work, index, all) => all.findIndex((other) => other.objectNumber === work.objectNumber) === index).slice(0, 3);
+}
+
+const clamp = (value: number, min: number, max: number) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;

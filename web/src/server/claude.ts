@@ -1,15 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
-import { BudgetError, PRICED_MODEL, reserve, settle, worstCase } from "./ledger";
+import { BudgetError, PRICED_MODEL, reserve, settle, worstCase } from "./ledger.ts";
+import { LiveError } from "./errors.ts";
+
+export { LiveError };
 
 // Parth asked for a lower-cost model for the pilot: Claude Haiku 5.5 (Sonnet 5.5 was the original pick).
 // Haiku has no server-side refusal fallback, so a refusal surfaces as an honest error.
 export const MODEL = PRICED_MODEL;
-
-export class LiveError extends Error {
-  constructor(message: string, readonly status = 502) { super(message); }
-}
 
 let client: Anthropic | null = null;
 export function claudeConfigured() { return !!process.env.ANTHROPIC_API_KEY; }

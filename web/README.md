@@ -61,7 +61,9 @@ npm run check
 npm start
 ```
 
-The dependency-free Node tests cover stage/duplicate-command gating, missing turns, one frozen food asset with independent story revisions, note replacement and stale response rejection, naming/archive/return, end/Finish/reset semantics, supported sample versions/audiences, and public fixture parity. Node 22.14 emits its experimental type-stripping warning while running these TypeScript tests.
+The dependency-free Node tests cover stage/duplicate-command gating, missing turns, one frozen food asset with independent story revisions, note replacement and stale response rejection, naming/archive/return, end/Finish/reset semantics, supported sample versions/audiences, and public fixture parity. The server tests in `src/server/*.test.ts` run offline: `fetch` is mocked for MoMA, no Claude call is made, and no API key is read. They cover the spending ledger (reserve/settle, the $1.50 cap, no reset, a corrupt file blocking calls, unbilled release), exact-evidence quotes, SVG path/colour/component filtering, the both-seats rule, quotation demotion, motif evidence, title-match ordering, MoMA normalization, and request-id deduplication. Ledger tests write to a temporary file through `OUR_TABLE_LEDGER_FILE`; leave that variable unset in real use so spending stays in `web/.data/claude-ledger.json`.
+
+`npm test` runs every `src/**/*.test.ts` file. Node 22.14 emits its experimental type-stripping warning while running these TypeScript tests.
 
 ESLint runs separately from build. Current Next-bundled import/JSX-a11y/React plugins still declare ESLint 9 peer ranges, so npm prints warnings with ESLint 10. The reviewed lockfile installs without force/legacy flags and lint passes; see [Next's ESLint guidance](https://nextjs.org/docs/app/api-reference/config/eslint). Scripts use POSIX environment assignments for macOS/Linux. Direct Next CLI commands need `NEXT_TELEMETRY_DISABLED=1` too.
 

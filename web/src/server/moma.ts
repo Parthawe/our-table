@@ -20,10 +20,12 @@ type RawObject = Record<string, unknown>;
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 
 function normalize(raw: RawObject): MomaCandidate | null {
+  if (!raw || typeof raw !== "object") return null; // one malformed entry shouldn't empty the whole search
   const objectNumber = text(raw.objectNumber);
   const title = text(raw.title);
-  const objectID = typeof raw.objectID === "number" ? raw.objectID : Number(raw.objectID);
-  if (!objectNumber || !title || !Number.isFinite(objectID)) return null;
+  // Number(null) and Number("") are 0, so require a positive integer rather than any finite number.
+  const objectID = typeof raw.objectID === "number" || typeof raw.objectID === "string" ? Number(raw.objectID) : NaN;
+  if (!objectNumber || !title || !Number.isInteger(objectID) || objectID <= 0) return null;
   // fullImage points at a host that doesn't resolve publicly; the API-hosted thumbnail does.
   const thumb = text(raw.thumbnail);
   return {

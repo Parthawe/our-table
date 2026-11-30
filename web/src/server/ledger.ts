@@ -6,7 +6,9 @@ import path from "node:path";
 // exceed the allowance. Stores costs and route names only, never story text.
 
 const HARD_CAP_USD = 1.5; // Parth's approved Claude allocation within the $5 pilot.
-const FILE = path.join(process.cwd(), ".data", "claude-ledger.json");
+// OUR_TABLE_LEDGER_FILE exists so tests can use a temporary ledger. Leave it unset in real use.
+// The ledger is runtime data, so the fs calls below tell Turbopack not to trace this path.
+const ledgerFile = () => process.env.OUR_TABLE_LEDGER_FILE || path.join(process.cwd(), ".data", "claude-ledger.json");
 
 type Entry = { id: string; route: string; at: string; model: string; reserved: number; actual: number | null; input_tokens?: number; output_tokens?: number };
 type Ledger = { version: 1; entries: Entry[] };
@@ -29,7 +31,7 @@ export function budgetLimit() {
 
 function load(): Ledger {
   try {
-    const parsed = JSON.parse(readFileSync(FILE, "utf8")) as Ledger;
+    const parsed = JSON.parse(readFileSync(/*turbopackIgnore: true*/ ledgerFile(), "utf8")) as Ledger;
     if (parsed.version === 1 && Array.isArray(parsed.entries)) return parsed;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { version: 1, entries: [] };
@@ -39,10 +41,11 @@ function load(): Ledger {
 }
 
 function save(ledger: Ledger) {
-  mkdirSync(path.dirname(FILE), { recursive: true });
-  const temp = `${FILE}.tmp`;
+  const file = ledgerFile();
+  mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.tmp`;
   writeFileSync(temp, JSON.stringify(ledger, null, 2));
-  renameSync(temp, FILE);
+  renameSync(temp, file);
 }
 
 export class BudgetError extends Error {}
