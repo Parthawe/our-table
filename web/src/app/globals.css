@@ -222,3 +222,24 @@ main:has(> .table-mode) { width: 100%; max-width: none; padding: 0; min-height: 
 @media (max-width: 760px) { .table-mode .table-scene > .plate-figure, .table-mode .table-scene > .result-actions { grid-row: auto; grid-column: auto; } }
 .table-mode .table-scene > .moma-works { grid-row: 1 / span 2; }
 .table-mode .earlier-strip { max-height: 170px; overflow-y: auto; }
+
+/* Live speech capture (speech-capture.tsx). Kept in one block so restyling elsewhere merges cleanly. */
+.encounter-status .speech-state span { display: inline; color: inherit; }
+.speech-state-recording { color: #8a2f22; }
+.speech-state-interrupted, .speech-state-unavailable { color: #8a2f22; }
+.speech-fallback { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid #8a2f22; background: #f1e6df; font-size: 16px; }
+.speech-setup { margin: 16px 0; padding: 16px; border: 1px solid var(--rule); }
+.speech-setup h2 { margin: 0 0 8px; font-size: 18px; }
+.speech-device { display: grid; gap: 4px; margin-bottom: 12px; font-size: 15px; }
+.speech-device select { min-height: 44px; font: inherit; }
+.speech-meters { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; font-size: 15px; }
+.speech-meter { display: block; height: 10px; border: 1px solid var(--rule); background: var(--paper); overflow: hidden; }
+.speech-meter span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.speech-turn { display: grid; gap: 10px; justify-items: start; }
+.speech-captions { width: 100%; min-height: 6em; padding: 12px 14px; border: 1px solid var(--rule); background: #fff; font-size: 20px; line-height: 1.45; }
+.speech-captions p { margin: 0; }
+.speech-final { color: var(--ink); }
+.speech-interim { color: var(--muted); font-style: italic; }
+.speech-active-meter { display: grid; grid-template-columns: max-content 160px; gap: 10px; align-items: center; font-size: 15px; }
+.speech-correction { display: grid; gap: 4px; width: 100%; font-size: 15px; }
+.speech-correction input { min-height: 44px; font: inherit; font-size: 18px; padding: 6px 10px; }

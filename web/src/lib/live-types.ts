@@ -76,6 +76,8 @@ export type LiveStatus = {
   moma: boolean;
   model: string;
   budget: { limit: number; spent: number; reserved: number; remaining: number };
+  // Deepgram live transcription: configured means DEEPGRAM_API_KEY is set (and not in public demo mode).
+  speech: { configured: boolean; budget: { limit: number; spent: number; reserved: number; remaining: number; rate_per_minute: number } };
 };
 
 export type ApiError = { error: string; detail?: string };

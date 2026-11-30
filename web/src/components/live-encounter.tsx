@@ -6,6 +6,8 @@ import { MomaShelf } from "./moma-shelf";
 import { FoodIllustration } from "./sample-encounter";
 import { earlierPlate } from "../lib/sample-data";
 import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
+import { CaptureStatus, MicSetup, SpeechTurn, useSpeechCapture } from "./speech-capture";
+import { captureCommand, turnText } from "../lib/speech/capture";
 
 type Turn = "meal_a" | "meal_b" | "listening_a" | "listening_b";
 type Stage = "warmup" | "notice" | Turn | "waiting" | "reveal" | "naming" | "complete" | "finished" | "incomplete" | "ended";
@@ -49,6 +51,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const [earlierList, setEarlierList] = useState<Job<SavedPlate[]>>({ state: "idle" });
   const [earlierIndex, setEarlierIndex] = useState(0);
   const [idleLeft, setIdleLeft] = useState<number | null>(null);
+  // Live speech: on when DEEPGRAM_API_KEY is set, until this encounter switches to typing.
+  const { capture, snapshot: speechSnap } = useSpeechCapture();
+  const [typedOnly, setTypedOnly] = useState(false);
+  const [fallback, setFallback] = useState("");
+  const [finishing, setFinishing] = useState(false);
   const run = useRef(0);
   const requestIds = useRef({ compose: newId("compose"), story: newId("story") });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -112,15 +119,18 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     setLayerVisible(true); setNamed(false); setEndPending(false);
     setShare("undecided"); setShareError(""); setSavedId(null);
     setEarlierList({ state: "idle" }); setEarlierIndex(0); setIdleLeft(null);
+    setTypedOnly(false); setFallback(""); setFinishing(false); void capture.reset();
   };
   const resetRef = useRef(reset);
   useEffect(() => { resetRef.current = reset; });
 
-  const done = (turn: Turn) => {
-    if (stage !== turn || texts[turn].trim().length < 3) return;
+  const done = (turn: Turn, spoken?: string) => {
+    const next = spoken === undefined ? texts : { ...texts, [turn]: spoken };
+    if (stage !== turn || next[turn].trim().length < 3) return;
     const index = turnOrder.indexOf(turn);
-    textsRef.current = texts;
-    if (turn === "meal_b") startCompose(texts.meal_a.trim(), texts.meal_b.trim());
+    textsRef.current = next;
+    if (spoken !== undefined) setTexts(next);
+    if (turn === "meal_b") startCompose(next.meal_a.trim(), next.meal_b.trim());
     setStage(index < 3 ? turnOrder[index + 1] : "waiting");
     if (turn === "listening_b") { listeningDoneRef.current = true; maybeStartStory(); }
   };
@@ -137,6 +147,48 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const result = ["reveal", "naming", "complete", "finished"].includes(stage) && plate && layer;
   const component = plate?.components.find((item) => item.id === selected) ?? null;
   const live = status?.claude ?? false;
+
+  const speechOn = !!status?.speech?.configured && !typedOnly;
+  const [speechNote, setSpeechNote] = useState("");
+  const activeSlot = info?.slot ?? null;
+  // Capture runs only during the four recorded turns (and the operator's level check on the notice
+  // screen). Every other stage, including the warm-up, stops the stream and every track.
+  useEffect(() => {
+    const command = captureCommand(stage, speechOn);
+    if (command === "start" && turn && activeSlot) void capture.startTurn(turn, activeSlot);
+    else if (command === "stop") void capture.stopAll();
+  }, [speechOn, turn, activeSlot, stage, capture]);
+  // A microphone, Deepgram or allowance failure switches this encounter to typing, keeping what was heard.
+  useEffect(() => capture.subscribe(() => {
+    const snap = capture.getSnapshot();
+    if (!snap.failure) return;
+    setTypedOnly(true);
+    setFallback(`${snap.failure.kind === "microphone" ? "Microphone unavailable" : snap.failure.kind === "budget" ? "Speech allowance used up" : "Speech-to-text stopped"}: ${snap.failure.message} Please type instead for the rest of this encounter.`);
+    const heard = turnText(snap), key = snap.turn;
+    if (key && heard) setTexts((current) => current[key] ? current : { ...current, [key]: heard });
+  }), [capture]);
+
+  // Done while recording: drain the final words, and after listening B confirm capture has stopped.
+  const speechDone = async (key: Turn) => {
+    if (finishing) return;
+    const token = run.current;
+    setFinishing(true); setSpeechNote("");
+    const words = await capture.finishTurn();
+    const enough = words.trim().length >= 3;
+    if (key === "listening_b" && enough) await capture.stopAll();
+    setFinishing(false);
+    if (token !== run.current) return;
+    if (!enough) { setSpeechNote("Nothing was heard for this turn yet. Resume recording, or type instead."); return; }
+    done(key, words);
+  };
+  const typeInstead = async () => {
+    const key = turn;
+    setTypedOnly(true); setSpeechNote("");
+    setFallback("Typing for the rest of this encounter. The microphone is off.");
+    const words = key ? await capture.finishTurn() : "";
+    await capture.stopAll();
+    if (key && words) setTexts((current) => current[key] ? current : { ...current, [key]: words });
+  };
 
   // Only the public fields leave the page; the server rebuilds the record from an allowlist.
   const savePlate = () => {
@@ -200,19 +252,20 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     if (event.key === "Escape" && (selected || earlierNote !== "closed")) { event.preventDefault(); closeNote(); }
   }}>
     <div className="encounter-status">
-      <p><strong>Microphone off · typed mode</strong>
-        <span>{status ? live ? `Typed words go to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.` :
+      <p>{speechOn ? <CaptureStatus snapshot={speechSnap} /> : <strong>Microphone off · typed mode</strong>}
+        <span>{status ? live ? `${speechOn ? "Deepgram turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
           "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span></p>
       {!tableMode && <button className="quiet-button" onClick={reset}>Start over</button>}
     </div>
     {tableMode && <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
       saved={share === "saved"} onConfirm={reset} />}
+    {fallback && <p className="speech-fallback" role="alert">{fallback}</p>}
     {idleEligible && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
 
     <header className="encounter-heading">
       <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
       <p className="stage-announcement" role="status">
-        {info ? `${info.kind === "meal" ? "Meal memory" : `Listening response to the ${seat(other(info.slot)).toLowerCase()}`} · ${seat(info.slot)}'s turn · typed` :
+        {info ? `${info.kind === "meal" ? "Meal memory" : `Listening response to the ${seat(other(info.slot)).toLowerCase()}`} · ${seat(info.slot)}'s turn · ${speechOn ? "spoken" : "typed"}` :
           view === "moma" ? "Works from MoMA's collection whose titles share a food with your plate." :
           view === "earlier" ? showFictional ? "Fictional earlier-pair example. No actual visitor records." :
             earlierList.state === "ready" ? "Earlier pairs at this table, newest first. Each pair chose to leave their plate here." : "" :
@@ -231,24 +284,35 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       </>}
 
       {stage === "notice" && <>
+        {speechOn ? <>
+          <p>Next, take turns sharing a meal memory, then tell each other what stayed with you.</p>
+          <p>Recording starts when you begin and stops after both listening responses. During each turn, only that person&apos;s microphone is sent to Deepgram, a speech-to-text service, with its model-improvement program turned off. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs.</p>
+          <MicSetup capture={capture} snapshot={speechSnap} />
+        </> : <>
         <p>Next, take turns typing a meal memory, then tell each other what stayed with you and type that too.</p>
         <p>When you press Done, your typed words are sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. The microphone stays off. Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs.</p>
+        </>}
         <p>You can pass or end at any point. A missing turn means no plate is made.</p>
         {!live && <p className="config-note" role="note">Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>. The stored sample at <a href="/table">/table</a> works without it.</p>}
         <button className="primary-button" disabled={!live} onClick={() => setStage("meal_a")}>Begin</button>
       </>}
 
       {turn && info && <>
-        <p>{info.kind === "meal" ? "Who were you with? What do you still remember? A smell, a texture, something somebody said." : "Say it to your partner first, then type it here."}</p>
+        <p>{info.kind === "meal" ? "Who were you with? What do you still remember? A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly." : "Say it to your partner first, then type it here."}</p>
+        {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
         <label className="turn-field">
           <span>{seat(info.slot)} · {info.kind === "meal" ? "your meal memory" : "what stayed with you, and why"}</span>
           <textarea key={turn} value={texts[turn]} rows={6} maxLength={2500} autoFocus
             onChange={(event) => setTexts((current) => ({ ...current, [turn]: event.target.value }))}
             onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) done(turn); }} />
-        </label>
+        </label>}
+        {speechNote && <p role="status">{speechNote}</p>}
         <div className="action-row">
-          <button className="primary-button" disabled={texts[turn].trim().length < 3} onClick={() => done(turn)}>Done</button>
+          {speechOn ? <button className="primary-button" disabled={finishing || speechSnap.state === "starting"} onClick={() => speechDone(turn)}>
+            {finishing ? turn === "listening_b" ? "Stopping recording…" : "Finishing…" : "Done"}</button> :
+            <button className="primary-button" disabled={texts[turn].trim().length < 3} onClick={() => done(turn)}>Done</button>}
           <button className="secondary-button" onClick={() => { setMissing(turn); setStage("incomplete"); }}>Pass</button>
+          {speechOn && <button className="quiet-button" onClick={typeInstead}>Type instead</button>}
         </div>
         {info.kind === "listening" && <p className="supporting-copy job-line">
           {composition.state === "pending" ? "Claude is drawing your plate from both meal memories while you listen to each other." :
