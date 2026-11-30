@@ -36,15 +36,15 @@ test("reserve holds the worst case and settle records the actual cost", async ()
   const file = freshLedger();
   const id = await reserve("compose", 0.2);
   assert.deepEqual(budgetStatus(), { limit: 1.5, spent: 0, reserved: 0.2, remaining: 1.3 });
-  // Sonnet 5.5 at $2 in / $10 out per million tokens.
-  await settle(id, { model: "claude-sonnet-5-5", input_tokens: 10_000, output_tokens: 5_000 });
-  assert.deepEqual(budgetStatus(), { limit: 1.5, spent: 0.07, reserved: 0, remaining: 1.43 });
+  // Haiku 5.5 at $0.10 in / $0.50 out per million tokens.
+  await settle(id, { model: "claude-haiku-5-5", input_tokens: 10_000, output_tokens: 5_000 });
+  assert.deepEqual(budgetStatus(), { limit: 1.5, spent: 0.0035, reserved: 0, remaining: 1.4965 });
   const stored = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(stored.entries.length, 1);
-  assert.deepEqual(Object.keys(stored.entries[0]).sort(), ["actual", "at", "id", "input_tokens", "model", "output_tokens", "reserved", "route"]);
+  assert.deepEqual(Object.keys(stored.entries[0]).sort(), ["actual", "at", "attempts", "id", "input_tokens", "model", "output_tokens", "reserved", "route"]);
   // Settling twice changes nothing.
   await settle(id, "unknown");
-  assert.equal(budgetStatus().spent, 0.07);
+  assert.equal(budgetStatus().spent, 0.0035);
 });
 
 test("an unpriced model or missing usage is charged the full reservation", async () => {
@@ -52,10 +52,62 @@ test("an unpriced model or missing usage is charged the full reservation", async
   const a = await reserve("story", 0.1);
   await settle(a, { model: "some-other-model", input_tokens: 1, output_tokens: 1 });
   const b = await reserve("story", 0.05);
-  await settle(b, { model: "claude-sonnet-5-5" });
+  await settle(b, { model: "claude-haiku-5-5" });
   const c = await reserve("story", 0.02);
   await settle(c, "unknown");
   assert.equal(budgetStatus().spent, 0.17);
+});
+
+test("an unknown model is charged at the highest listed rate when that beats the reservation, and is recorded", async () => {
+  const file = freshLedger();
+  const id = await reserve("compose", 0.05);
+  // Highest listed rate is $15 in / $75 out: 10,000 in + 5,000 out = $0.525.
+  await settle(id, { model: "claude-newmodel-9", input_tokens: 10_000, output_tokens: 5_000 });
+  assert.equal(budgetStatus().spent, 0.525);
+  const [entry] = JSON.parse(readFileSync(file, "utf8")).entries;
+  assert.deepEqual(entry.unpriced_models, ["claude-newmodel-9"]);
+  assert.equal(entry.model, "claude-newmodel-9");
+});
+
+test("every attempt listed in usage.iterations is charged at its own model's price", async () => {
+  const file = freshLedger();
+  const id = await reserve("story", 0.3);
+  await settle(id, {
+    // Top-level usage may cover only the last attempt; iterations list both.
+    model: "claude-sonnet-5", input_tokens: 4_000, output_tokens: 2_000,
+    iterations: [
+      { model: "claude-haiku-5-5", input_tokens: 4_000, output_tokens: 100 },
+      { model: "claude-sonnet-5-20260101", input_tokens: 4_000, output_tokens: 2_000 }, // dated id still priced
+    ],
+  });
+  // (4000*0.1 + 100*0.5 + 4000*2 + 2000*10) / 1e6 = 0.02845
+  assert.equal(budgetStatus().spent, 0.0285);
+  const [entry] = JSON.parse(readFileSync(file, "utf8")).entries;
+  assert.deepEqual([entry.attempts, entry.input_tokens, entry.output_tokens, entry.unpriced_models], [2, 8_000, 2_100, undefined]);
+});
+
+test("Haiku 5.5 prompts over 100,000 tokens use the higher long-prompt rate", async () => {
+  freshLedger();
+  const short = await reserve("compose", 0.1);
+  await settle(short, { model: "claude-haiku-5-5", input_tokens: 100_000, output_tokens: 1_000 });
+  assert.equal(budgetStatus().spent, 0.0105); // 100000*0.1 + 1000*0.5
+  const long = await reserve("compose", 0.1);
+  await settle(long, { model: "claude-haiku-5-5", input_tokens: 100_001, output_tokens: 1_000 });
+  assert.equal(budgetStatus().spent, 0.0105 + 0.0525); // 100001*0.5 + 1000*2.5, rounded
+});
+
+test("an attempt on an unpriced model never charges less than the reservation", async () => {
+  const file = freshLedger();
+  const id = await reserve("story", 0.2);
+  await settle(id, {
+    model: "claude-mystery",
+    iterations: [
+      { model: "claude-haiku-5-5", input_tokens: 1_000, output_tokens: 10 },
+      { model: null, input_tokens: 1_000, output_tokens: 500 }, // falls back to the response model
+    ],
+  });
+  assert.equal(budgetStatus().spent, 0.2);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).entries[0].unpriced_models, ["claude-mystery"]);
 });
 
 test("a request whose worst case exceeds the remaining allowance is refused", async () => {
@@ -100,5 +152,5 @@ test("a corrupt or unexpected ledger blocks live calls instead of resetting to z
 });
 
 test("worst case counts input characters plus margin and the full output allowance", () => {
-  assert.equal(worstCase(3000, 16000), ((1000 + 2000) * 2 + 16000 * 10) / 1_000_000);
+  assert.equal(worstCase(3000, 16000), ((1000 + 2000) * 0.1 + 16000 * 0.5) / 1_000_000);
 });

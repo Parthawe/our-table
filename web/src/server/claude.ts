@@ -57,7 +57,11 @@ export async function structuredCall<Schema extends z.ZodType>(options: {
     throw new LiveError("Claude couldn't be reached.");
   }
 
-  await settle(reservation, { model: response.model, input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens });
+  // No fallbacks are requested, but if usage.iterations is ever present it lists every billed attempt.
+  const iterations = response.usage.iterations?.map((item) => ({
+    model: "model" in item ? item.model : null, input_tokens: item.input_tokens, output_tokens: item.output_tokens,
+  }));
+  await settle(reservation, { model: response.model, input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens, iterations });
   if (response.stop_reason === "refusal") throw new LiveError("Claude declined this request. Nothing was invented in its place.", 422);
   if (response.stop_reason === "max_tokens") throw new LiveError("Claude's answer was cut off before it finished.", 502);
   if (!response.parsed_output) throw new LiveError("Claude's answer didn't match the expected structure.", 502);
