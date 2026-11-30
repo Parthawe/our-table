@@ -24,3 +24,7 @@ output/**
 
 # Internal organizer source snapshot is a local reference, not repo material.
 planning/references/official-guide-readable-snapshot.md
+
+# Python checks
+__pycache__/
+*.py[cod]

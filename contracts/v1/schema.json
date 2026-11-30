@@ -1,0 +1,1123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Our Table v1 contracts",
+  "description": "Private evidence and approved renderings are distinct records. Cross-record rules are specified in README.md and checked by checks/validate.py.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/PrivateEncounter"
+    },
+    {
+      "$ref": "#/$defs/PublicRendering"
+    },
+    {
+      "$ref": "#/$defs/TableSelection"
+    },
+    {
+      "$ref": "#/$defs/CompletionCommand"
+    }
+  ],
+  "$defs": {
+    "Sample": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "source_grounded_sample",
+            "fictional_sample"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "EvidenceRef": {
+      "type": "object",
+      "properties": {
+        "segment_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        }
+      },
+      "required": [
+        "segment_id",
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "MealInput": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "turn_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2,
+          "uniqueItems": true,
+          "maxItems": 2
+        },
+        "segment_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "revision",
+        "turn_ids",
+        "segment_ids"
+      ],
+      "additionalProperties": false
+    },
+    "Session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stage": {
+          "enum": [
+            "icebreaker",
+            "meal_memory",
+            "listening",
+            "waiting_for_plate",
+            "reveal",
+            "naming",
+            "archive",
+            "completed",
+            "ended"
+          ]
+        },
+        "active_turn_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "capture_state": {
+          "enum": [
+            "stopped",
+            "starting",
+            "active",
+            "stopping",
+            "interrupted",
+            "failed"
+          ]
+        },
+        "physical_naming": {
+          "enum": [
+            "not_yet",
+            "completed"
+          ]
+        },
+        "active_contribution_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "capture_permission": {
+          "enum": [
+            "not_requested",
+            "granted",
+            "declined"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "stage",
+        "active_turn_id",
+        "capture_state",
+        "physical_naming",
+        "active_contribution_id",
+        "capture_permission"
+      ],
+      "additionalProperties": false
+    },
+    "Turn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "meal_memory",
+            "listening"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "completed"
+          ]
+        },
+        "completion": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "action": {
+              "enum": [
+                "done",
+                "pass"
+              ]
+            },
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "session_revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "action",
+            "request_id",
+            "session_revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "slot",
+        "kind",
+        "order",
+        "status",
+        "completion"
+      ],
+      "additionalProperties": false
+    },
+    "TranscriptSegment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "turn_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text_basis": {
+          "enum": [
+            "verbatim_transcript",
+            "synthetic_paraphrase"
+          ]
+        },
+        "uncertainty": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "turn_id",
+        "sequence",
+        "text",
+        "text_basis",
+        "uncertainty"
+      ],
+      "additionalProperties": false
+    },
+    "Component": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "source_slot",
+        "evidence_refs"
+      ],
+      "additionalProperties": false
+    },
+    "Asset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "media_type": {
+          "const": "image/png"
+        },
+        "provenance": {
+          "enum": [
+            "generated",
+            "fixture_placeholder"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "media_type",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "ImageJob": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meal_input": {
+          "$ref": "#/$defs/MealInput"
+        },
+        "request_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "superseded"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "provider_reference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "composition": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string",
+              "minLength": 1
+            },
+            "basis": {
+              "const": "interpretation"
+            },
+            "components": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Component"
+              },
+              "minItems": 2
+            },
+            "uncertainty": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "description",
+            "basis",
+            "components",
+            "uncertainty"
+          ],
+          "additionalProperties": false
+        },
+        "asset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Asset"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failure_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "session_id",
+        "meal_input",
+        "request_key",
+        "status",
+        "attempt",
+        "provider_reference",
+        "composition",
+        "asset",
+        "failure_code"
+      ],
+      "additionalProperties": false
+    },
+    "StoryInput": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "meal_input_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "listening_turn_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2,
+          "uniqueItems": true,
+          "maxItems": 2
+        },
+        "segment_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "revision",
+        "meal_input_revision",
+        "listening_turn_ids",
+        "segment_ids"
+      ],
+      "additionalProperties": false
+    },
+    "StoryEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "phrase",
+            "explanation",
+            "motif"
+          ]
+        },
+        "component_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "listener_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "wording": {
+          "enum": [
+            "paraphrase",
+            "interpretation",
+            "quotation"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 2
+        },
+        "authored_motif_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quoted_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "component_id",
+        "source_slot",
+        "listener_slot",
+        "wording",
+        "text",
+        "evidence_refs"
+      ],
+      "additionalProperties": false
+    },
+    "StoryLayer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "$ref": "#/$defs/StoryInput"
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "needs_review"
+          ]
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StoryEntry"
+          },
+          "minItems": 0
+        },
+        "review_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "session_id",
+        "input",
+        "status",
+        "entries",
+        "review_reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Approval": {
+      "type": "object",
+      "properties": {
+        "contribution_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rendering_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scope": {
+          "enum": [
+            "fixture_only",
+            "public_rendering"
+          ]
+        },
+        "decisions": {
+          "type": "object",
+          "properties": {
+            "A": {
+              "enum": [
+                "pending",
+                "approved",
+                "declined"
+              ]
+            },
+            "B": {
+              "enum": [
+                "pending",
+                "approved",
+                "declined"
+              ]
+            }
+          },
+          "required": [
+            "A",
+            "B"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "contribution_id",
+        "rendering_revision",
+        "scope",
+        "decisions"
+      ],
+      "additionalProperties": false
+    },
+    "OriginStory": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wording": {
+          "enum": [
+            "paraphrase",
+            "interpretation",
+            "quotation"
+          ]
+        },
+        "listener": {
+          "type": "object",
+          "properties": {
+            "slot": {
+              "enum": [
+                "A",
+                "B"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "wording": {
+              "enum": [
+                "paraphrase",
+                "interpretation",
+                "quotation"
+              ]
+            }
+          },
+          "required": [
+            "slot",
+            "text",
+            "wording"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "slot",
+        "summary",
+        "wording"
+      ],
+      "additionalProperties": false
+    },
+    "RenderingTrace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "component_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "phrase",
+            "explanation",
+            "motif"
+          ]
+        },
+        "source_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "listener_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "wording": {
+          "enum": [
+            "paraphrase",
+            "interpretation",
+            "quotation"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authored_motif_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quoted_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "component_id",
+        "kind",
+        "source_slot",
+        "listener_slot",
+        "wording",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "PublicRendering": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "record_kind": {
+          "const": "contribution_rendering"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "publication_state": {
+          "enum": [
+            "sample_only",
+            "approved",
+            "withdrawn"
+          ]
+        },
+        "sample": {
+          "$ref": "#/$defs/Sample"
+        },
+        "food_image": {
+          "$ref": "#/$defs/Asset"
+        },
+        "origins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OriginStory"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "combination_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "combination_wording": {
+          "const": "interpretation"
+        },
+        "story_traces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RenderingTrace"
+          },
+          "minItems": 0
+        },
+        "digital_title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "food_details": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FoodDetail"
+          },
+          "minItems": 2
+        }
+      },
+      "required": [
+        "schema_version",
+        "record_kind",
+        "id",
+        "revision",
+        "publication_state",
+        "food_image",
+        "origins",
+        "combination_explanation",
+        "combination_wording",
+        "story_traces",
+        "food_details"
+      ],
+      "additionalProperties": false
+    },
+    "RenderEvidence": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "field",
+        "evidence_refs"
+      ],
+      "additionalProperties": false
+    },
+    "PrivateEncounter": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "record_kind": {
+          "const": "private_encounter"
+        },
+        "sample": {
+          "$ref": "#/$defs/Sample"
+        },
+        "session": {
+          "$ref": "#/$defs/Session"
+        },
+        "turns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Turn"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TranscriptSegment"
+          },
+          "minItems": 0
+        },
+        "image_job": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImageJob"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "story_layer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StoryLayer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "approval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Approval"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rendering_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RenderEvidence"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "schema_version",
+        "record_kind",
+        "session",
+        "turns",
+        "segments",
+        "image_job",
+        "story_layer",
+        "approval",
+        "rendering_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "Note": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "view": {
+              "enum": [
+                "personal",
+                "history"
+              ]
+            },
+            "contribution_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "component_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "view",
+            "contribution_id",
+            "component_id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "view": {
+              "enum": [
+                "archive_overview",
+                "archive_origins"
+              ]
+            },
+            "contribution_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "view",
+            "contribution_id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TableSelection": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "record_kind": {
+          "const": "table_selection"
+        },
+        "active_contribution_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selected_archive_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "view": {
+          "enum": [
+            "our_plate",
+            "archive"
+          ]
+        },
+        "request_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {
+          "$ref": "#/$defs/Note"
+        },
+        "keepsake_target_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "record_kind",
+        "active_contribution_id",
+        "selected_archive_id",
+        "view",
+        "request_revision",
+        "note",
+        "keepsake_target_id"
+      ],
+      "additionalProperties": false
+    },
+    "CompletionCommand": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "record_kind": {
+          "const": "complete_turn"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "turn_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_session_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "enum": [
+            "done",
+            "pass"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "record_kind",
+        "session_id",
+        "turn_id",
+        "request_id",
+        "expected_session_revision",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "FoodDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_slot": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "source_slot"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

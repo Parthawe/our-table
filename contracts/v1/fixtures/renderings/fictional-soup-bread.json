@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "record_kind": "contribution_rendering",
+  "id": "sample-contribution-soup-bread",
+  "revision": 1,
+  "publication_state": "sample_only",
+  "sample": {
+    "kind": "fictional_sample",
+    "label": "Fictional earlier-pair example. These are not records of actual visitors."
+  },
+  "food_image": {
+    "id": "sample-soup-bread-placeholder",
+    "media_type": "image/png",
+    "provenance": "fixture_placeholder"
+  },
+  "origins": [
+    {
+      "slot": "A",
+      "summary": "A grandfather's Sunday soup.",
+      "wording": "paraphrase"
+    },
+    {
+      "slot": "B",
+      "summary": "A sister's bread after school.",
+      "wording": "paraphrase"
+    }
+  ],
+  "combination_explanation": "Two fictional memories became soup served with bread.",
+  "combination_wording": "interpretation",
+  "story_traces": [],
+  "food_details": [
+    {
+      "id": "soup",
+      "label": "Soup",
+      "source_slot": "A"
+    },
+    {
+      "id": "bread",
+      "label": "Bread",
+      "source_slot": "B"
+    }
+  ]
+}

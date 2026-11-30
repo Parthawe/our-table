@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "record_kind": "table_selection",
+  "active_contribution_id": "sample-contribution-fish-maggi",
+  "selected_archive_id": "sample-contribution-soup-bread",
+  "view": "archive",
+  "request_revision": 1,
+  "note": null,
+  "keepsake_target_id": null
+}

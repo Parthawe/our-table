@@ -1,0 +1,456 @@
+{
+  "schema_version": "1.0.0",
+  "record_kind": "private_encounter",
+  "sample": {
+    "kind": "source_grounded_sample",
+    "label": "Sample from supplied fish/Maggi planning summaries; synthetic paraphrases, no live recording or generation."
+  },
+  "session": {
+    "id": "sample-session-fish-maggi",
+    "revision": 6,
+    "stage": "archive",
+    "active_turn_id": null,
+    "capture_state": "stopped",
+    "physical_naming": "completed",
+    "active_contribution_id": "sample-contribution-fish-maggi",
+    "capture_permission": "not_requested"
+  },
+  "turns": [
+    {
+      "id": "sample-turn-meal-a",
+      "slot": "A",
+      "kind": "meal_memory",
+      "order": 1,
+      "status": "completed",
+      "completion": {
+        "action": "done",
+        "request_id": "sample-done-1",
+        "session_revision": 2
+      }
+    },
+    {
+      "id": "sample-turn-meal-b",
+      "slot": "B",
+      "kind": "meal_memory",
+      "order": 2,
+      "status": "completed",
+      "completion": {
+        "action": "done",
+        "request_id": "sample-done-2",
+        "session_revision": 3
+      }
+    },
+    {
+      "id": "sample-turn-listening-a",
+      "slot": "A",
+      "kind": "listening",
+      "order": 3,
+      "status": "completed",
+      "completion": {
+        "action": "done",
+        "request_id": "sample-done-3",
+        "session_revision": 4
+      }
+    },
+    {
+      "id": "sample-turn-listening-b",
+      "slot": "B",
+      "kind": "listening",
+      "order": 4,
+      "status": "completed",
+      "completion": {
+        "action": "done",
+        "request_id": "sample-done-4",
+        "session_revision": 5
+      }
+    }
+  ],
+  "segments": [
+    {
+      "id": "sample-segment-meal-a",
+      "turn_id": "sample-turn-meal-a",
+      "sequence": 1,
+      "text": "A remembers a father's fried fish with coconut–tomato sauce. He went into business while wishing to be a chef and kept experimenting with food for his family.",
+      "text_basis": "synthetic_paraphrase",
+      "uncertainty": []
+    },
+    {
+      "id": "sample-segment-meal-b",
+      "turn_id": "sample-turn-meal-b",
+      "sequence": 1,
+      "text": "B remembers a mother's vegetable Maggi as a way she fed him well and showed care. The particular vegetables were not supplied.",
+      "text_basis": "synthetic_paraphrase",
+      "uncertainty": [
+        "Particular vegetables unspecified."
+      ]
+    },
+    {
+      "id": "sample-segment-listening-a",
+      "turn_id": "sample-turn-listening-a",
+      "sequence": 1,
+      "text": "A noticed how the mother's care stayed with B.",
+      "text_basis": "synthetic_paraphrase",
+      "uncertainty": []
+    },
+    {
+      "id": "sample-segment-listening-b",
+      "turn_id": "sample-turn-listening-b",
+      "sequence": 1,
+      "text": "B noticed how the father's wish to cook stayed alive through cooking for his family.",
+      "text_basis": "synthetic_paraphrase",
+      "uncertainty": []
+    }
+  ],
+  "image_job": {
+    "id": "sample-image-job",
+    "session_id": "sample-session-fish-maggi",
+    "meal_input": {
+      "revision": 1,
+      "turn_ids": [
+        "sample-turn-meal-a",
+        "sample-turn-meal-b"
+      ],
+      "segment_ids": [
+        "sample-segment-meal-a",
+        "sample-segment-meal-b"
+      ]
+    },
+    "request_key": "sample-session-fish-maggi:food-image:meal-1",
+    "status": "succeeded",
+    "attempt": 1,
+    "provider_reference": null,
+    "composition": {
+      "description": "Vegetable Maggi, crisp fish, and coconut–tomato sauce on one shared plate. This is a proposed composition, not a reconstructed family recipe.",
+      "basis": "interpretation",
+      "components": [
+        {
+          "id": "fish",
+          "label": "Crisp fish",
+          "source_slot": "A",
+          "evidence_refs": [
+            {
+              "segment_id": "sample-segment-meal-a",
+              "slot": "A"
+            }
+          ]
+        },
+        {
+          "id": "sauce",
+          "label": "Coconut–tomato sauce",
+          "source_slot": "A",
+          "evidence_refs": [
+            {
+              "segment_id": "sample-segment-meal-a",
+              "slot": "A"
+            }
+          ]
+        },
+        {
+          "id": "noodles",
+          "label": "Vegetable Maggi",
+          "source_slot": "B",
+          "evidence_refs": [
+            {
+              "segment_id": "sample-segment-meal-b",
+              "slot": "B"
+            }
+          ]
+        }
+      ],
+      "uncertainty": [
+        "Particular vegetables unspecified.",
+        "No tested recipe or regional identity is asserted."
+      ]
+    },
+    "asset": {
+      "id": "sample-fish-maggi-placeholder",
+      "media_type": "image/png",
+      "provenance": "fixture_placeholder"
+    },
+    "failure_code": null
+  },
+  "story_layer": {
+    "id": "sample-story-layer",
+    "session_id": "sample-session-fish-maggi",
+    "input": {
+      "revision": 1,
+      "meal_input_revision": 1,
+      "listening_turn_ids": [
+        "sample-turn-listening-a",
+        "sample-turn-listening-b"
+      ],
+      "segment_ids": [
+        "sample-segment-meal-a",
+        "sample-segment-meal-b",
+        "sample-segment-listening-a",
+        "sample-segment-listening-b"
+      ]
+    },
+    "status": "ready",
+    "entries": [
+      {
+        "id": "father-phrase",
+        "kind": "phrase",
+        "component_id": "fish",
+        "source_slot": "A",
+        "listener_slot": "B",
+        "wording": "paraphrase",
+        "text": "He kept his wish to cook alive.",
+        "evidence_refs": [
+          {
+            "segment_id": "sample-segment-meal-a",
+            "slot": "A"
+          },
+          {
+            "segment_id": "sample-segment-listening-b",
+            "slot": "B"
+          }
+        ]
+      },
+      {
+        "id": "father-explanation",
+        "kind": "explanation",
+        "component_id": "fish",
+        "source_slot": "A",
+        "listener_slot": "B",
+        "wording": "interpretation",
+        "text": "B noticed the father's continuing culinary ambition in the meals he made for his family.",
+        "evidence_refs": [
+          {
+            "segment_id": "sample-segment-meal-a",
+            "slot": "A"
+          },
+          {
+            "segment_id": "sample-segment-listening-b",
+            "slot": "B"
+          }
+        ]
+      },
+      {
+        "id": "mother-phrase",
+        "kind": "phrase",
+        "component_id": "noodles",
+        "source_slot": "B",
+        "listener_slot": "A",
+        "wording": "paraphrase",
+        "text": "Her care stayed with you.",
+        "evidence_refs": [
+          {
+            "segment_id": "sample-segment-meal-b",
+            "slot": "B"
+          },
+          {
+            "segment_id": "sample-segment-listening-a",
+            "slot": "A"
+          }
+        ]
+      },
+      {
+        "id": "mother-explanation",
+        "kind": "explanation",
+        "component_id": "noodles",
+        "source_slot": "B",
+        "listener_slot": "A",
+        "wording": "interpretation",
+        "text": "A noticed the lasting care in the mother's wish to feed B well.",
+        "evidence_refs": [
+          {
+            "segment_id": "sample-segment-meal-b",
+            "slot": "B"
+          },
+          {
+            "segment_id": "sample-segment-listening-a",
+            "slot": "A"
+          }
+        ]
+      },
+      {
+        "id": "cooking-motif",
+        "kind": "motif",
+        "component_id": "fish",
+        "source_slot": "A",
+        "listener_slot": "B",
+        "wording": "interpretation",
+        "text": "An authored cooking-pan drawing refers to the father's continued family cooking; the pan is a visual association, not a reported object.",
+        "authored_motif_key": "cooking-pan",
+        "evidence_refs": [
+          {
+            "segment_id": "sample-segment-meal-a",
+            "slot": "A"
+          },
+          {
+            "segment_id": "sample-segment-listening-b",
+            "slot": "B"
+          }
+        ]
+      },
+      {
+        "id": "vegetables-motif",
+        "kind": "motif",
+        "component_id": "noodles",
+        "source_slot": "B",
+        "listener_slot": "A",
+        "wording": "interpretation",
+        "text": "An authored vegetable motif refers to feeding B well; no particular vegetables are asserted.",
+        "authored_motif_key": "unspecified-vegetables",
+        "evidence_refs": [
+          {
+            "segment_id": "sample-segment-meal-b",
+            "slot": "B"
+          },
+          {
+            "segment_id": "sample-segment-listening-a",
+            "slot": "A"
+          }
+        ]
+      }
+    ],
+    "review_reasons": []
+  },
+  "approval": {
+    "contribution_id": "sample-contribution-fish-maggi",
+    "rendering_revision": 1,
+    "scope": "fixture_only",
+    "decisions": {
+      "A": "approved",
+      "B": "approved"
+    }
+  },
+  "rendering_evidence": [
+    {
+      "field": "origins.A.summary",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-a",
+          "slot": "A"
+        }
+      ]
+    },
+    {
+      "field": "origins.A.listener",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-a",
+          "slot": "A"
+        },
+        {
+          "segment_id": "sample-segment-listening-b",
+          "slot": "B"
+        }
+      ]
+    },
+    {
+      "field": "origins.B.summary",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-b",
+          "slot": "B"
+        }
+      ]
+    },
+    {
+      "field": "origins.B.listener",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-b",
+          "slot": "B"
+        },
+        {
+          "segment_id": "sample-segment-listening-a",
+          "slot": "A"
+        }
+      ]
+    },
+    {
+      "field": "combination_explanation",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-a",
+          "slot": "A"
+        },
+        {
+          "segment_id": "sample-segment-meal-b",
+          "slot": "B"
+        }
+      ]
+    },
+    {
+      "field": "story_traces.father-phrase",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-a",
+          "slot": "A"
+        },
+        {
+          "segment_id": "sample-segment-listening-b",
+          "slot": "B"
+        }
+      ]
+    },
+    {
+      "field": "story_traces.father-explanation",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-a",
+          "slot": "A"
+        },
+        {
+          "segment_id": "sample-segment-listening-b",
+          "slot": "B"
+        }
+      ]
+    },
+    {
+      "field": "story_traces.mother-phrase",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-b",
+          "slot": "B"
+        },
+        {
+          "segment_id": "sample-segment-listening-a",
+          "slot": "A"
+        }
+      ]
+    },
+    {
+      "field": "story_traces.mother-explanation",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-b",
+          "slot": "B"
+        },
+        {
+          "segment_id": "sample-segment-listening-a",
+          "slot": "A"
+        }
+      ]
+    },
+    {
+      "field": "story_traces.cooking-motif",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-a",
+          "slot": "A"
+        },
+        {
+          "segment_id": "sample-segment-listening-b",
+          "slot": "B"
+        }
+      ]
+    },
+    {
+      "field": "story_traces.vegetables-motif",
+      "evidence_refs": [
+        {
+          "segment_id": "sample-segment-meal-b",
+          "slot": "B"
+        },
+        {
+          "segment_id": "sample-segment-listening-a",
+          "slot": "A"
+        }
+      ]
+    }
+  ]
+}

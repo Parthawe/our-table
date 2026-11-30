@@ -22,7 +22,7 @@ Two people sit side by side. Unrecorded warm-up; deliberate capture of meal memo
 
 User-owned chats use this same local checkout. Do not change branches, reset, clean, stash, broadly stage, commit, push, or create worktrees from a delivery chat unless Parth later asks. Coordinate through files in your owned directory. Do not edit another chat's files or replace its incomplete work.
 
-- App foundation chat owns web/**, including web/package.json and its lockfile. It may scaffold and verify a local app with explicit sample data only.
+- App foundation chat owns web/**, including web/package.json and its lockfile. It may scaffold and verify a local app with explicit sample data only, then integrate the completed contracts and design into one local sample encounter under the continuation in planning/24-implementation-launch-plan.md. No live provider, microphone, hosted storage, or publication work is included.
 - Voice and AI contracts chat owns contracts/** and handoffs/voice-ai-status.md. Initial task is contracts, schemas, synthetic examples, and a provider-readiness plan, with no provider connection or new paid requests.
 - Table experience chat owns design/** and handoffs/table-experience-status.md. Initial task is the interface specification and design handoff, not application code or generated-media runs.
 - The originating setup chat owns root setup files, planning launch notes, and handoffs/setup-status.md. Repository setup/push occurs before delivery chats are started.

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0.0",
+  "record_kind": "complete_turn",
+  "session_id": "sample-session-fish-maggi",
+  "turn_id": "sample-turn-meal-a",
+  "request_id": "sample-done-1",
+  "expected_session_revision": 1,
+  "action": "done"
+}

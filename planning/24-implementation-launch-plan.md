@@ -38,3 +38,9 @@ Private GitHub repository exists and is connected; scoped project instructions a
 ## Still open
 
 Display availability, exact provider/model selection and costs, final latency/recovery policy, visitor-story permission/retention, and operator transcription of the physical plate name. These do not prevent the fixture-only scaffold and written contracts from starting.
+
+## Continuation: local fixture integration
+
+The initial app, contract, and design outputs are now available. In response to Parth's request to work through the setup, the next task is one local, explicitly sample-only encounter that connects those outputs. The app foundation chat retains web/** ownership and records progress in handoffs/foundation-status.md. No microphone acquisition, provider traffic, accounts, public deployment, payments, or external sends are authorized. Real sessions and durable hosted storage remain a later phase.
+
+The sample should progress through both stored meal stories, both stored listening responses, a static illustrative food asset with a separately changing story layer, physical-card naming confirmation, and one clearly fictional earlier contribution with return navigation. Any browser-only save must say exactly what it stores and must not claim hosted persistence or publication. QR is secondary and may remain absent.
