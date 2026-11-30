@@ -1,4 +1,4 @@
-import { LiveError } from "./claude";
+import { LiveError } from "./errors.ts";
 
 // Route handler wrapper: JSON in, JSON out, no story text in logs.
 export async function handle(request: Request, work: (body: Record<string, unknown>) => Promise<unknown>) {
@@ -21,7 +21,8 @@ export function once<T>(key: unknown, work: () => Promise<T>): Promise<T> {
   if (existing) return existing as Promise<T>;
   const promise = work();
   inflight.set(key, promise);
-  promise.catch(() => inflight.delete(key)); // failures may be retried deliberately
+  // Failures may be retried deliberately. Only forget this promise, never a newer one under the same id.
+  promise.catch(() => { if (inflight.get(key) === promise) inflight.delete(key); });
   if (inflight.size > 200) inflight.delete(inflight.keys().next().value!);
   return promise;
 }
