@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { BudgetError, PRICED_MODEL, reserve, settle, worstCase } from "./ledger.ts";
 import { LiveError } from "./errors.ts";
+import { publicDemo } from "./public-mode.ts";
 
 export { LiveError };
 
@@ -11,7 +12,8 @@ export { LiveError };
 export const MODEL = PRICED_MODEL;
 
 let client: Anthropic | null = null;
-export function claudeConfigured() { return !!process.env.ANTHROPIC_API_KEY; }
+// In public demo mode Claude is off even if a key is present, so visitors can't spend the pilot budget.
+export function claudeConfigured() { return !!process.env.ANTHROPIC_API_KEY && !publicDemo(); }
 function getClient() {
   if (!claudeConfigured()) throw new LiveError("Add ANTHROPIC_API_KEY to web/.env.local to use live mode.", 503);
   client ??= new Anthropic({ maxRetries: 1, timeout: 180_000 });
