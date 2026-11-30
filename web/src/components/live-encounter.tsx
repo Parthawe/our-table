@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
+import { TableSettings, type SeatProgress } from "./table-settings";
 import { FoodIllustration } from "./sample-encounter";
 import { earlierPlate } from "../lib/sample-data";
 import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
@@ -194,6 +195,16 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       complete: share === "saved" ? "Your plate is on the table now" : "Your plate is named", finished: share === "saved" ? "Your plate is on the table now" : "Your plate is named",
       incomplete: "This plate needs both voices", ended: "Encounter ended" } as Record<string, string>)[stage];
 
+  // Turns completed so far, for the stitched settings. Colour arrives one turn at a time.
+  const flow: Stage[] = ["warmup", "notice", ...turnOrder, "waiting"];
+  const position = flow.indexOf(stage);
+  const settingsShown = position >= 0 && view === "plate";
+  const turnDone = (item: Turn) => position > flow.indexOf(item);
+  const progress: SeatProgress = {
+    A: { meal: turnDone("meal_a"), listening: turnDone("listening_a") },
+    B: { meal: turnDone("meal_b"), listening: turnDone("listening_b") },
+  };
+
   const closeNote = () => { setSelected(null); setEarlierNote((note) => note === "closed" ? note : "closed"); };
 
   return <div className={tableMode ? "encounter live-encounter table-mode" : "encounter live-encounter"} onKeyDown={(event) => {
@@ -221,14 +232,12 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       </p>
     </header>
 
-    {!result && view === "plate" && <div className="pre-reveal">
+    {!result && view === "plate" && <div className={settingsShown && stage !== "warmup" ? "pre-reveal with-settings" : "pre-reveal"}>
       {stage === "warmup" && <>
-        <div className="empty-settings" aria-label="Two empty place settings">
-          <div><span className="empty-plate" /><span>Left seat · A</span></div>
-          <div><span className="empty-plate" /><span>Right seat · B</span></div>
-        </div>
+        <TableSettings progress={progress} />
         <button className="primary-button" onClick={() => setStage("notice")}>Continue</button>
       </>}
+      {stage !== "warmup" && <div className="pre-reveal-main">
 
       {stage === "notice" && <>
         <p>Next, take turns typing a meal memory, then tell each other what stayed with you and type that too.</p>
@@ -266,22 +275,24 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
         <p>No plate is claimed. Start over to try again.</p>
       </>}
       {stage === "ended" && <p>The encounter has stopped. Nothing was saved. Start over to begin again.</p>}
+      </div>}
+      {settingsShown && stage !== "warmup" && <TableSettings progress={progress} compact />}
     </div>}
 
     {result && plate && layer && view === "plate" && <>
       <div className="table-scene">
         <figure className="plate-figure">
-          <LivePlate shapes={plate.shapes} selected={selected} label={`Shared plate drawn by Claude: ${plate.components.map((item) => item.label).join(", ")}`} />
+          <LivePlate stitchIn shapes={plate.shapes} selected={selected} label={`Shared plate drawn by Claude: ${plate.components.map((item) => item.label).join(", ")}`} />
           <figcaption>Drawn by Claude from your two meal memories · an artwork, not a recipe</figcaption>
           <div className="story-layer" aria-label="Listening-driven story layer">
-            {layerVisible ? layer.traces.map((trace) => <div className="story-trace" key={trace.id}>
+            {layerVisible ? layer.traces.map((trace) => <div className={`story-trace seat-${trace.source_slot.toLowerCase()}`} key={trace.id}>
               <p className="trace-words">{trace.wording === "quotation" ? `“${trace.text}”` : trace.text}</p>
-              <p>{seat(trace.source_slot)}&apos;s story<br />Noticed by the {seat(trace.listener_slot).toLowerCase()} · {trace.wording}</p>
+              <p><span className="seat-name">{seat(trace.source_slot)}&apos;s story</span><br />Noticed by the {seat(trace.listener_slot).toLowerCase()} · {trace.wording}</p>
             </div>) : <p className="layer-off">The listening layer is hidden. The food illustration is unchanged.</p>}
           </div>
           <div className="layer-controls">
             <button className="quiet-button" aria-pressed={layerVisible} onClick={() => setLayerVisible(!layerVisible)}>{layerVisible ? "Hide listening layer" : "Show listening layer"}</button>
-            {layerVisible && layer.motifs.map((motif, index) => <span className="motif-caption" key={index}><Motif motif={motif.key} />{motif.reason}</span>)}
+            {layerVisible && layer.motifs.map((motif, index) => <span className="motif-caption" key={index}><Motif motif={motif.key} slot={motif.source_slot} />{motif.reason}</span>)}
           </div>
           <div className="food-details" aria-label="Choose a food detail to explore">
             {plate.components.map((item) => <button className="detail-button" key={item.id} aria-pressed={selected === item.id}
@@ -385,10 +396,10 @@ function PersonalNote({ component, plate, layer, headingRef, onClose }: {
   return <div className="open-note">
     <div className="note-toolbar"><p>Personal note · typed live</p><button className="quiet-button" onClick={onClose}>Close</button></div>
     <h2 ref={headingRef} tabIndex={-1}>{component.label}</h2>
-    <section><h3>From the {seat(component.source_slot).toLowerCase()}&apos;s story</h3>
+    <section><h3 className={`seat-name seat-${component.source_slot.toLowerCase()}`}>From the {seat(component.source_slot).toLowerCase()}&apos;s story</h3>
       {origin?.summary && <p>{origin.summary} <span className="wording-tag">paraphrase</span></p>}
       <p className="typed-words">In their words: “{component.evidence_quote}”</p></section>
-    {trace && <section><h3>What the {seat(listener).toLowerCase()} noticed</h3>
+    {trace && <section><h3 className={`seat-name seat-${listener.toLowerCase()}`}>What the {seat(listener).toLowerCase()} noticed</h3>
       <p>{trace.text} <span className="wording-tag">{trace.wording}</span></p>
       <p>{trace.explanation}</p></section>}
     <p className="note-interpretation">Interpretation: {plate.combination_explanation}</p>
@@ -454,7 +465,7 @@ function EarlierPlate({ plate, plates, index, note, headingRef, onSelect, onNote
           {plate.origins.map((origin) => {
             const foods = plate.components.filter((item) => item.source_slot === origin.slot).map((item) => item.label).join(", ");
             const noticed = plate.traces.find((trace) => trace.source_slot === origin.slot);
-            return <section key={origin.slot}><h3>Story {origin.slot} · {foods}</h3>
+            return <section key={origin.slot}><h3 className={`seat-name seat-${origin.slot.toLowerCase()}`}>Story {origin.slot} · {foods}</h3>
               <p>{origin.summary} <span className="wording-tag">paraphrase</span></p>
               {noticed && <p className="supporting-copy">Their partner noticed: {noticed.text ? `${noticed.text} ` : ""}{noticed.explanation}</p>}
             </section>;

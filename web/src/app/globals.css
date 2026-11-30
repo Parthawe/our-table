@@ -222,3 +222,75 @@ main:has(> .table-mode) { width: 100%; max-width: none; padding: 0; min-height: 
 @media (max-width: 760px) { .table-mode .table-scene > .plate-figure, .table-mode .table-scene > .result-actions { grid-row: auto; grid-column: auto; } }
 .table-mode .table-scene > .moma-works { grid-row: 1 / span 2; }
 .table-mode .earlier-strip { max-height: 170px; overflow-y: auto; }
+
+/* Embroidered linen: the live table and table mode only. A visual layer; no data changes.
+   Undyed linen is drawn in CSS (two noise layers for slubs, two fine gradients for the weave). */
+body:has(.live-encounter) {
+  --paper: #ece6d9;
+  --ink: #2a231d;
+  --muted: #54493e;
+  --rule: #a99c86;
+  --accent: #3d2e22;
+  --seat-a: #8a3520;
+  --seat-b: #3f5a34;
+  --stitch-a: #a8492b;
+  --stitch-b: #55744a;
+  background-color: #d8d0c0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='h'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .33 0 0 0 0 .28 0 0 0 0 .21 .34 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23h)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .015' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .98 0 0 0 0 .93 .3 0 0 0 -.09'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg, rgba(255, 252, 244, 0.09) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(74, 60, 44, 0.05) 0 1px, transparent 1px 3px);
+}
+body:has(.live-encounter) ::selection { background: #e7cf9b; }
+.live-encounter .primary-button:hover { background: #1f1711; }
+.live-encounter .secondary-button, .live-encounter .detail-button { background: rgba(251, 247, 238, 0.35); }
+.live-encounter .secondary-button:hover, .live-encounter .detail-button:hover,
+.live-encounter .detail-button[aria-pressed="true"] { background: rgba(251, 247, 238, 0.75); }
+.live-encounter .turn-field textarea { background: #faf6ec; border-color: #8f826d; }
+.live-encounter .note-area { background: rgba(244, 239, 228, 0.78); border: 2px dashed rgba(107, 74, 51, 0.45); border-radius: 6px; }
+.live-encounter .config-note, .live-encounter code { background: rgba(244, 239, 228, 0.8); }
+.live-encounter .work-card, .live-encounter .earlier-thumb { background: rgba(250, 246, 236, 0.7); }
+.live-encounter .encounter-status, .live-encounter .end-controls, .live-encounter .result-actions { border-color: rgba(107, 74, 51, 0.35); }
+.live-encounter .next-pair { background: rgba(236, 230, 217, 0.6); }
+
+/* Seat threads. Every coloured label also names its seat in words. */
+.seat-a .seat-name, .seat-name.seat-a { color: var(--seat-a); }
+.seat-b .seat-name, .seat-name.seat-b { color: var(--seat-b); }
+.live-encounter .story-trace { padding-left: 14px; border-left: 3px dashed var(--rule); }
+.live-encounter .story-trace.seat-a { border-left-color: var(--stitch-a); }
+.live-encounter .story-trace.seat-b { border-left-color: var(--stitch-b); }
+.live-encounter .story-trace .seat-name { font-weight: 600; }
+.live-encounter .note-area h3.seat-name { font-size: 17px; }
+.live-encounter .motif { width: 58px; height: 58px; }
+
+/* Stitched place settings and candle */
+.table-settings { width: min(100%, 980px); margin-block: 8px 28px; }
+.table-settings svg { display: block; width: 100%; height: auto; }
+.settings-labels { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: -4px; }
+.settings-labels p { margin: 0; display: flex; flex-direction: column; font-size: 16px; line-height: 1.4; }
+.settings-labels .seat-name { font-weight: 600; }
+.settings-labels .seat-progress { font-size: 14px; color: var(--muted); }
+.settings-thread { transition: stroke 900ms ease, fill 900ms ease; }
+.settings-add { transition: opacity 900ms ease; }
+.pre-reveal.with-settings { max-width: none; display: grid; grid-template-columns: minmax(0, 860px) minmax(0, 1fr); gap: 24px clamp(32px, 4vw, 80px); align-items: start; }
+.pre-reveal-main { min-width: 0; }
+.table-settings.compact { margin-top: 24px; }
+.live-encounter:not(.table-mode) .pre-reveal.with-settings { display: block; max-width: 740px; }
+.live-encounter:not(.table-mode) .table-settings.compact { max-width: 560px; }
+@media (max-width: 1100px) {
+  .pre-reveal.with-settings { display: block; }
+  .table-settings.compact { max-width: 560px; }
+}
+@media (max-width: 520px) {
+  .settings-labels p { font-size: 14px; }
+  .settings-labels .seat-progress { font-size: 13px; }
+}
+
+/* The reveal: the plate's stitches arrive in drawing order. */
+.live-plate.stitch-in .stitch { animation: stitch-in 420ms ease-out both; animation-delay: calc(var(--i, 0) * 25ms); }
+@keyframes stitch-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .live-plate.stitch-in .stitch { animation: none; }
+  .settings-thread, .settings-add { transition: none; }
+}
