@@ -294,3 +294,83 @@ body:has(.live-encounter) ::selection { background: #e7cf9b; }
   .live-plate.stitch-in .stitch { animation: none; }
   .settings-thread, .settings-add { transition: none; }
 }
+
+/* Seating layouts. Status-bar extras first. */
+.status-actions { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; justify-content: flex-end; }
+.quiet-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+.table-settings.single { width: 100%; margin: 0; }
+.table-settings.single .settings-labels { grid-template-columns: 1fr; }
+.candle { display: block; width: 100%; max-width: 120px; height: auto; margin-inline: auto; }
+.panel-title { font-family: var(--font-caveat), cursive; font-weight: 600; letter-spacing: 0; }
+
+/* Corner seating: the 24-inch touchscreen lies flat at a table corner (bottom-left of the screen).
+   The left seat sits along the screen's left edge; its panel is rotated 90° so it reads upright from that chair.
+   The right seat sits along the bottom edge and reads the screen as it is. The plate sits where the two panels
+   meet, turned 45° so neither seat gets it upside down. All text stays real DOM text. */
+main:has(> .corner-mode) { overflow: hidden; }
+.table-mode.corner-mode { padding: 0; min-height: 0; }
+.seats-layout.corner { --edge: min(560px, 52vh); position: fixed; inset: 0; overflow: hidden; }
+.seats-layout.corner .seat-panel {
+  position: absolute; overflow: auto; overscroll-behavior: contain; padding: 22px 28px;
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 28px; align-items: start;
+}
+.seats-layout.corner .seat-panel.seat-a {
+  top: 0; left: 0; width: 100vh; height: var(--edge);
+  transform-origin: top left; transform: translateX(var(--edge)) rotate(90deg);
+  border-top: 2px dashed rgba(168, 73, 43, 0.45);
+}
+.seats-layout.corner .seat-panel.seat-b {
+  left: var(--edge); right: 0; bottom: 0; height: var(--edge);
+  border-top: 2px dashed rgba(85, 116, 74, 0.5);
+}
+.seats-layout.corner .seat-panel.seat-open { grid-template-columns: minmax(0, 1fr); }
+.seats-layout.corner .seat-panel.seat-open .seat-dish { display: none; }
+.seats-layout.corner .seat-main { min-width: 0; }
+.seats-layout.corner .seat-open .seat-main:has(> .note-area) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
+.seats-layout.corner .encounter-heading { margin-block: 0 12px; }
+.seats-layout.corner .encounter-heading h1, .seats-layout.corner .panel-title { font-size: clamp(30px, 2.6vw, 44px); line-height: 1.12; margin: 0; }
+.seats-layout.corner .seat-waiting .panel-title { font-size: 34px; }
+.seats-layout.corner .stage-announcement { margin-top: 6px; font-size: 16px; }
+.seats-layout.corner .pre-reveal, .seats-layout.corner p { font-size: 18px; }
+.seats-layout.corner .turn-field { margin-block: 10px; }
+.seats-layout.corner .turn-field textarea { min-height: 110px; font-size: 20px; }
+.seats-layout.corner .note-area { min-height: 0; padding: 18px; }
+.seats-layout.corner .note-area h2 { font-size: 30px; }
+.seats-layout.corner .result-actions { margin-top: 16px; padding-top: 12px; }
+.seats-layout.corner .share-panel h2 { font-size: 28px; }
+.seats-layout.corner .story-trace .trace-words { font-size: 28px; }
+.seats-layout.corner .layer-controls { min-height: 0; margin-bottom: 12px; }
+.seats-layout.corner .table-scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.seats-layout.corner .table-scene > .plate-figure, .seats-layout.corner .table-scene > .moma-works,
+.seats-layout.corner .table-scene > .result-actions { grid-row: auto; grid-column: auto; }
+.seats-layout.corner .seat-panel .live-plate { max-width: 300px; }
+.corner-shared { position: absolute; left: var(--edge); top: 0; right: 0; bottom: var(--edge); }
+.corner-shared .encounter-status { position: absolute; top: 12px; right: 130px; left: 45%; border: 0; padding: 0; }
+.corner-shared .encounter-status p { font-size: 14px; }
+.corner-shared .end-controls { position: absolute; right: 28px; bottom: 16px; margin: 0; padding: 0; border: 0; }
+.corner-centre { position: absolute; left: 24px; bottom: 16px; top: 16px; display: flex; align-items: flex-end; }
+.corner-centre .candle { max-width: 110px; margin: 0 0 0 40px; }
+.corner-plate { display: flex; align-items: flex-end; gap: 24px; height: 100%; }
+.corner-plate .live-plate { transform: rotate(45deg); height: 100%; width: auto; max-width: none; }
+.table-mode .corner-plate .live-plate { max-width: none; }
+.corner-plate-side { max-width: 240px; padding-bottom: 8px; }
+.corner-plate-side figcaption { text-align: left; }
+
+/* Phones and narrow windows: one column, left seat's dish above, right seat's below, nothing rotated. */
+.seats-layout.stacked { display: flex; flex-direction: column; gap: 8px; }
+.seats-layout.stacked .seat-panel { padding-block: 16px; }
+.seats-layout.stacked .seat-panel.seat-a { border-bottom: 2px dashed rgba(168, 73, 43, 0.4); }
+.seats-layout.stacked .seat-panel.seat-b { border-top: 2px dashed rgba(85, 116, 74, 0.45); }
+.seats-layout.stacked .seat-dish { width: min(100%, 300px); margin-inline: auto; }
+.seats-layout.stacked .stacked-shared { padding-block: 8px; }
+.seats-layout.stacked .stacked-shared .candle { max-width: 72px; margin-block: 4px 12px; }
+.seats-layout.stacked .encounter-heading { margin-block: 12px 16px; }
+.stacked-mode .primary-button, .stacked-mode .secondary-button, .stacked-mode .detail-button { min-height: 52px; }
+.stacked-mode .action-row > button { flex: 1 1 140px; }
+.stacked-mode .story-trace { margin-top: 12px; }
+.stacked-mode .note-area { margin-block: 16px; }
+.seats-layout.corner .seat-panel:not(.seat-open) .seat-column { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+.seats-layout.corner .seat-actions .result-actions { margin-top: 12px; }
+.seats-layout.corner .seat-actions .share-panel { margin-block: 0 12px; padding-top: 0; }
+.seats-layout.corner .seat-actions .share-panel p, .seats-layout.corner .seat-actions .supporting-copy { font-size: 15px; }
+.seats-layout.corner .note-area p { font-size: 17px; }

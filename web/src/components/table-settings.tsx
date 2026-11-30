@@ -39,19 +39,32 @@ function Setting({ slot, progress }: { slot: Slot; progress: SeatProgress[Slot] 
 
 // The two empty place settings and a candle, stitched on linen. Colour arrives turn by turn;
 // the labels underneath say the same thing in words, so colour is never the only cue.
-export function TableSettings({ progress, compact = false }: { progress: SeatProgress; compact?: boolean }) {
+// With \`only\`, it draws just that seat's dish (corner and phone layouts give each seat its own side).
+export function TableSettings({ progress, compact = false, only }: { progress: SeatProgress; compact?: boolean; only?: Slot }) {
   const lit = progress.A.meal && progress.B.meal && progress.A.listening && progress.B.listening;
   const status = (slot: Slot) => {
     const parts = [progress[slot].meal && "meal memory shared", progress[slot].listening && "listening shared"].filter(Boolean);
     return parts.length ? parts.join(" · ") : null;
   };
-  return <div className={compact ? "table-settings compact" : "table-settings"}>
-    <svg viewBox="0 0 960 300" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+  const slots: Slot[] = only ? [only] : ["A", "B"];
+  return <div className={`table-settings${compact ? " compact" : ""}${only ? " single" : ""}`}>
+    <svg viewBox={only ? `${centres[only] - 178} 28 356 244` : "0 0 960 300"} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
       <rect x="0" y="28" width="960" height="244" fill="#fbf6ea" fillOpacity="0.2" />
       <path className="settings-thread" d="M0 40H960M0 260H960" stroke={lit ? "#5d7fb8" : quietThread} strokeWidth="2.4" strokeDasharray="9 6" />
-      <Setting slot="A" progress={progress.A} />
-      <Setting slot="B" progress={progress.B} />
-      {/* Candle between the seats */}
+      {slots.map((slot) => <Setting key={slot} slot={slot} progress={progress[slot]} />)}
+      {!only && <CandleShape lit={lit} />}
+    </svg>
+    <div className="settings-labels">
+      {slots.map((slot) => <p key={slot} className={`seat-${slot.toLowerCase()}`}>
+        <span className="seat-name">{seatName(slot)}</span>
+        {status(slot) && <span className="seat-progress">{status(slot)}</span>}
+      </p>)}
+    </div>
+  </div>;
+}
+
+function CandleShape({ lit }: { lit: boolean }) {
+  return <g>
       <ellipse cx="480" cy="224" rx="40" ry="10" stroke={quietThread} strokeWidth="2.8" strokeDasharray={stitch} />
       <path d="M464 220V124q16-6 32 0V220" stroke={quietThread} strokeWidth="2.8" strokeDasharray={stitch} />
       <path className="settings-thread" d="M480 118v-10" stroke={lit ? "#6b4a33" : quietThread} strokeWidth="2.4" />
@@ -61,12 +74,12 @@ export function TableSettings({ progress, compact = false }: { progress: SeatPro
         <path d="M480 84c5 6 5 11 0 16c-5-5-5-10 0-16z" fill="#b8434e" fillOpacity="0.35" />
         <path d="M452 66l-10-8M508 66l10-8M480 50v-12" />
       </g>
-    </svg>
-    <div className="settings-labels">
-      {(["A", "B"] as Slot[]).map((slot) => <p key={slot} className={`seat-${slot.toLowerCase()}`}>
-        <span className="seat-name">{seatName(slot)}</span>
-        {status(slot) && <span className="seat-progress">{status(slot)}</span>}
-      </p>)}
-    </div>
-  </div>;
+  </g>;
+}
+
+// The candle on its own, for the shared middle of the corner and phone layouts.
+export function Candle({ lit }: { lit: boolean }) {
+  return <svg className="candle" viewBox="420 30 120 220" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <CandleShape lit={lit} />
+  </svg>;
 }

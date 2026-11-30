@@ -17,3 +17,12 @@ Screenshots of `/table-mode` at 1920 × 1080 and `/live` at 390 px wide, before 
 | Reveal: the plate stitched in thread colours | `06-reveal` |
 | A food detail's note open | `07-note-open` |
 | Earlier plate view | `10-earlier` |
+
+## Corner seating and phone layout (D18)
+
+Same mock data and script as above.
+
+- `corner-1920-*`: `/table-mode?seating=corner` at 1920 × 1080. The screen lies flat with the shared corner at its bottom-left. The left seat sits along the screen's left edge, and its panel is rotated 90° so it reads upright from that chair. The right seat sits along the bottom edge. Each panel holds that seat's dish, its turn, its own listening trace and its own food buttons, so a note or the MoMA shelf opens on the side that tapped (`07-note-left`, `08-note-right`, `11-moma-right`). Shared steps (notice, waiting, naming, the save question) appear on both sides, and either side's button works.
+- The plate sits where the two panels meet, turned 45° so its top points away from the corner and neither seat sees it upside down. The candle stands there before the reveal.
+- `side-1920-06-reveal`: side-by-side seating after the change, to check it still matches the earlier layout.
+- `phone-390x844-*`: `/live` at 390 × 844, full-page. One column: the left seat's dish and turn above, the shared middle (candle, prompt, plate, actions), then the right seat's dish and turn below. Nothing is rotated, and buttons are at least 52 px tall.
