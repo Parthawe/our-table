@@ -6,5 +6,6 @@ Each delivery chat writes only its named status file. Read planning/24-implement
 - voice-ai-status.md: session and provider contracts
 - table-experience-status.md: interface specification
 - setup-status.md: repo and chat dispatch
+- live-mode-status.md: typed live mode, Claude ledger, MoMA matching
 
 A missing status file means that chat has not reported an output yet. Do not fabricate progress or dependencies from its absence.
