@@ -1,26 +1,44 @@
 import type { NextConfig } from "next";
 
+// GitHub Pages build (npm run build:static). It exports the stored sample as plain files
+// under /our-table. scripts/static-build.sh moves the server-only routes aside first.
+const staticExport = process.env.OUR_TABLE_STATIC === "1";
+const basePath = "/our-table";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // This checkout is shared; keep Next's tracing and bundler rooted in web/.
   outputFileTracingRoot: process.cwd(),
   turbopack: { root: process.cwd() },
-  // Public demo: the live, table-mode and operator views need Claude or local files,
-  // so a hosted copy sends visitors to the stored sample instead.
-  async redirects() {
-    if (process.env.OUR_TABLE_PUBLIC_DEMO !== "1") return [];
-    return ["/live", "/table-mode", "/operator"].map((source) => ({ source, destination: "/table", permanent: false }));
-  },
-  // The microphone is allowed only on the two live routes, for this origin only. The camera stays
-  // blocked everywhere. Next applies the last matching entry for a header key, so order matters.
-  async headers() {
-    return [
-      { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "microphone=(), camera=()" }] },
-      ...["/live", "/table-mode"].map((source) => ({
-        source, headers: [{ key: "Permissions-Policy", value: "microphone=(self), camera=()" }],
-      })),
-    ];
-  },
+  ...(staticExport ? {
+    output: "export",
+    basePath,
+    assetPrefix: basePath,
+    // table/index.html rather than table.html, so any static host serves /table/.
+    trailingSlash: true,
+    images: { unoptimized: true },
+    // Tests import the route handlers that static-build.sh moves aside; npm run check still types them.
+    typescript: { tsconfigPath: "tsconfig.static.json" },
+    // Not secrets: the client reads these to use the sample snapshot and prefix image paths.
+    env: { NEXT_PUBLIC_STATIC_DEMO: "1", NEXT_PUBLIC_BASE_PATH: basePath },
+  } satisfies NextConfig : {
+    // Public demo: the live, table-mode and operator views need Claude or local files,
+    // so a hosted copy sends visitors to the stored sample instead.
+    async redirects() {
+      if (process.env.OUR_TABLE_PUBLIC_DEMO !== "1") return [];
+      return ["/live", "/table-mode", "/operator"].map((source) => ({ source, destination: "/table", permanent: false }));
+    },
+    // The microphone is allowed only on the two live routes, for this origin only. The camera stays
+    // blocked everywhere. Next applies the last matching entry for a header key, so order matters.
+    async headers() {
+      return [
+        { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "microphone=(), camera=()" }] },
+        ...["/live", "/table-mode"].map((source) => ({
+          source, headers: [{ key: "Permissions-Policy", value: "microphone=(self), camera=()" }],
+        })),
+      ];
+    },
+  } satisfies NextConfig),
 };
 
 export default nextConfig;

@@ -31,14 +31,24 @@ export function checkSample(rendering: Rendering): Rendering {
 export const ownPlate = checkSample(own);
 export const earlierPlate = checkSample(earlier);
 
+// Set only by the GitHub Pages build (next.config.ts), where the site lives under /our-table.
+// next/image doesn't add basePath to src, so the sample SVGs carry it here.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+// Title searches for the sample plate's foods. "Maggi" is searched as noodles, the food it names.
+export const sampleSearches = [
+  { term: "fish", component_id: "fish" }, { term: "noodles", component_id: "noodles" },
+  { term: "tomato", component_id: "sauce" }, { term: "coconut", component_id: "sauce" },
+];
+
 export const ownFood = Object.freeze({
   fixtureAssetId: ownPlate.food_image.id,
-  src: "/samples/fish-maggi.svg",
+  src: `${basePath}/samples/fish-maggi.svg`,
   alt: "Authored sample illustration of crisp fish, vegetable Maggi, and coconut–tomato sauce. Portions are illustrative.",
 });
 export const earlierFood = Object.freeze({
   fixtureAssetId: earlierPlate.food_image.id,
-  src: "/samples/soup-bread.svg",
+  src: `${basePath}/samples/soup-bread.svg`,
   alt: "Authored illustration of soup beside bread for the fictional earlier-pair example.",
 });
 

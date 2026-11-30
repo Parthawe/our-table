@@ -4,7 +4,10 @@ import Image from "next/image";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { MomaShelf } from "./moma-shelf";
 import { canBrowse, currentNoteRequest, hasResult, initialState, isTurn, reduceEncounter, visibleTraces } from "../lib/encounter";
-import { earlierFood, earlierPlate, ownFood, ownPlate, seat, turns } from "../lib/sample-data";
+import { earlierFood, earlierPlate, ownFood, ownPlate, sampleSearches, seat, turns } from "../lib/sample-data";
+import { staticDemo } from "../lib/static-demo";
+import momaSnapshot from "../fixtures/public/moma-snapshot.json";
+import type { MomaSnapshot } from "../lib/live-types";
 import { readSampleNote } from "../lib/notes";
 import type { Stage } from "../lib/encounter";
 
@@ -15,11 +18,8 @@ const headings: Partial<Record<Stage, string>> = {
   incomplete: "This sample needs both voices", ended: "Sample encounter ended",
 };
 
-// Title searches for the sample plate's foods. "Maggi" is searched as noodles, the food it names.
-const sampleSearches = [
-  { term: "fish", component_id: "fish" }, { term: "noodles", component_id: "noodles" },
-  { term: "tomato", component_id: "sauce" }, { term: "coconut", component_id: "sauce" },
-];
+// The GitHub Pages copy has no server, so its shelf shows a dated capture (scripts/moma-snapshot.ts).
+const snapshot = staticDemo ? momaSnapshot as MomaSnapshot : undefined;
 
 export function FoodIllustration({ earlier = false }: { earlier?: boolean }) {
   const asset = earlier ? earlierFood : ownFood;
@@ -116,7 +116,7 @@ export default function SampleEncounter() {
     </div>}
 
     {result && momaOpen && <MomaShelf searches={sampleSearches} components={ownPlate.food_details.map(({ id, label }) => ({ id, label }))}
-      combination={ownPlate.combination_explanation} thumbnail={<FoodIllustration />} onBack={() => setMomaRun(null)} />}
+      combination={ownPlate.combination_explanation} snapshot={snapshot} thumbnail={<FoodIllustration />} onBack={() => setMomaRun(null)} />}
 
     {result && !momaOpen && <>
       <div className="table-scene">

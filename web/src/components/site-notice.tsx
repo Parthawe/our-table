@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { repoUrl, staticDemo } from "../lib/static-demo";
 
 // Table mode is the installation view: no site header, notice or footer.
 // Its own status line inside the encounter stays visible.
@@ -10,6 +11,14 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
 // The live route sends typed words to Claude; every other route stays sample-only.
 export function SiteNotice() {
+  if (staticDemo) return <div className="sample-notice">
+    <strong>Stored sample</strong>
+    <span>Public copy of the stored sample encounter. The live typed mode runs only on the installation computer. <a href={repoUrl}>Source on GitHub</a></span>
+  </div>;
+  return <LocalNotice />;
+}
+
+function LocalNotice() {
   const live = usePathname()?.startsWith("/live");
   return <div className="sample-notice">
     <strong>{live ? "Live typed mode" : "Sample data"}</strong>
@@ -21,6 +30,9 @@ export function SiteFooter() {
   const pathname = usePathname();
   const live = pathname?.startsWith("/live");
   if (pathname?.startsWith("/table-mode")) return null;
+  if (staticDemo) return <footer className="site-footer">
+    Stored sample content only. No audio captured, nothing generated or saved. <a href={repoUrl}>github.com/Parthawe/our-table</a>
+  </footer>;
   return <footer className="site-footer">
     {live ? "Typed live mode. No audio captured. A plate is saved on this computer only when both people agree; nothing is published." : "Sample content only. No audio captured; nothing published."}
   </footer>;
