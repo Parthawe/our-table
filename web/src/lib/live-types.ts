@@ -79,3 +79,17 @@ export type LiveStatus = {
 };
 
 export type ApiError = { error: string; detail?: string };
+
+// A plate a pair chose to leave on the table. Public fields only: no typed
+// words, no evidence quotes. Stored on this computer in web/.data/plates.json.
+export type SavedPlate = {
+  id: string;
+  saved_at: string;
+  consent: "both_seats_agreed_on_screen";
+  components: { id: string; label: string; source_slot: Slot }[];
+  shapes: PlateShape[];
+  origins: { slot: Slot; summary: string }[];
+  combination_explanation: string;
+  traces: (Omit<Trace, "wording"> & { wording: "paraphrase" })[];
+  motifs: Motif[];
+};

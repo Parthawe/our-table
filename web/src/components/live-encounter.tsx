@@ -5,12 +5,13 @@ import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
 import { FoodIllustration } from "./sample-encounter";
 import { earlierPlate } from "../lib/sample-data";
-import type { Composition, LiveStatus, Slot, StoryLayer } from "../lib/live-types";
+import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
 
 type Turn = "meal_a" | "meal_b" | "listening_a" | "listening_b";
 type Stage = "warmup" | "notice" | Turn | "waiting" | "reveal" | "naming" | "complete" | "finished" | "incomplete" | "ended";
 type View = "plate" | "moma" | "earlier";
 type Job<T> = { state: "idle" | "pending" | "ready" | "error"; data?: T; error?: string };
+type Share = "undecided" | "saving" | "saved" | "error" | "private";
 
 const turnOrder: Turn[] = ["meal_a", "meal_b", "listening_a", "listening_b"];
 const turnInfo: Record<Turn, { slot: Slot; kind: "meal" | "listening" }> = {
@@ -29,7 +30,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return json as T;
 }
 
-export default function LiveEncounter() {
+export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: { tableMode?: boolean; idleSeconds?: number }) {
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const [stage, setStage] = useState<Stage>("warmup");
   const [texts, setTexts] = useState(emptyTexts);
@@ -42,6 +43,12 @@ export default function LiveEncounter() {
   const [layerVisible, setLayerVisible] = useState(true);
   const [named, setNamed] = useState(false);
   const [endPending, setEndPending] = useState(false);
+  const [share, setShare] = useState<Share>("undecided");
+  const [shareError, setShareError] = useState("");
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [earlierList, setEarlierList] = useState<Job<SavedPlate[]>>({ state: "idle" });
+  const [earlierIndex, setEarlierIndex] = useState(0);
+  const [idleLeft, setIdleLeft] = useState<number | null>(null);
   const run = useRef(0);
   const requestIds = useRef({ compose: newId("compose"), story: newId("story") });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -103,7 +110,11 @@ export default function LiveEncounter() {
     setStage("warmup"); setTexts(emptyTexts); setMissing(null);
     setView("plate"); setSelected(null); setEarlierNote("closed");
     setLayerVisible(true); setNamed(false); setEndPending(false);
+    setShare("undecided"); setShareError(""); setSavedId(null);
+    setEarlierList({ state: "idle" }); setEarlierIndex(0); setIdleLeft(null);
   };
+  const resetRef = useRef(reset);
+  useEffect(() => { resetRef.current = reset; });
 
   const done = (turn: Turn) => {
     if (stage !== turn || texts[turn].trim().length < 3) return;
@@ -127,30 +138,84 @@ export default function LiveEncounter() {
   const component = plate?.components.find((item) => item.id === selected) ?? null;
   const live = status?.claude ?? false;
 
+  // Only the public fields leave the page; the server rebuilds the record from an allowlist.
+  const savePlate = () => {
+    if (!plate || !layer || share === "saving" || share === "saved") return;
+    const token = run.current;
+    setShare("saving"); setShareError("");
+    post<{ plate: SavedPlate }>("/api/live/plates", {
+      agreement: "both_seats",
+      plate: {
+        components: plate.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
+        shapes: plate.shapes, origins: plate.origins, combination_explanation: plate.combination_explanation,
+        traces: layer.traces.map((trace) => trace.wording === "quotation" ? { ...trace, text: "" } : trace), motifs: layer.motifs,
+      },
+    }).then(({ plate: saved }) => { if (token === run.current) { setSavedId(saved.id); setShare("saved"); } })
+      .catch((error: Error) => { if (token === run.current) { setShareError(error.message); setShare("error"); } });
+  };
+
+  const loadEarlier = () => {
+    const token = run.current;
+    setEarlierList({ state: "pending" }); setEarlierIndex(0);
+    fetch("/api/live/plates", { cache: "no-store" }).then(async (response) => {
+      const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
+      if (token !== run.current) return;
+      if (!response.ok) setEarlierList({ state: "error", error: json.error ?? "The plates couldn't be loaded." });
+      else setEarlierList({ state: "ready", data: json.plates });
+    }).catch(() => { if (token === run.current) setEarlierList({ state: "error", error: "The local server couldn't be reached." }); });
+  };
+
+  // Table mode: once an encounter is over (or hasn't started), a few quiet minutes return the table to the warm-up.
+  // Typing, waiting, the reveal, naming and an unanswered save question never time out.
+  const idleEligible = tableMode && (["notice", "finished", "ended", "incomplete"].includes(stage) ||
+    (stage === "complete" && (share === "saved" || share === "private")));
+  useEffect(() => {
+    if (!idleEligible) return;
+    let last = Date.now();
+    const touch = () => { last = Date.now(); setIdleLeft((left) => left === null ? left : null); };
+    const events = ["pointerdown", "keydown", "input", "wheel", "touchstart"] as const;
+    events.forEach((name) => window.addEventListener(name, touch, { passive: true }));
+    const timer = window.setInterval(() => {
+      const left = Math.ceil(idleSeconds - (Date.now() - last) / 1000);
+      if (left <= 0) resetRef.current();
+      else setIdleLeft(left <= 30 ? left : null);
+    }, 1000);
+    return () => { window.clearInterval(timer); setIdleLeft(null); events.forEach((name) => window.removeEventListener(name, touch)); };
+  }, [idleEligible, idleSeconds]);
+
+  const others = (earlierList.data ?? []).filter((item) => item.id !== savedId);
+  const earlierPick = earlierList.state === "ready" && others.length ? others[Math.min(earlierIndex, others.length - 1)] : null;
+  const showFictional = earlierList.state === "ready" && !others.length;
+
   const title = view === "moma" ? "From MoMA's collection" : view === "earlier" ? "Explore earlier plates" :
     info ? info.kind === "meal" ? "What's a meal that reminds you of someone?" : "What's one detail from their story that stayed with you? And why that one?" :
     ({ warmup: "What did you eat today?", notice: "Two memories, then a moment to listen", waiting: ready ? "Your plate is ready" : "Your plate is being made",
-      reveal: "Your shared plate", naming: "What would you name it?", complete: "Your plate is on the table now", finished: "Your plate is on the table now",
+      reveal: "Your shared plate", naming: "What would you name it?",
+      complete: share === "saved" ? "Your plate is on the table now" : "Your plate is named", finished: share === "saved" ? "Your plate is on the table now" : "Your plate is named",
       incomplete: "This plate needs both voices", ended: "Encounter ended" } as Record<string, string>)[stage];
 
   const closeNote = () => { setSelected(null); setEarlierNote((note) => note === "closed" ? note : "closed"); };
 
-  return <div className="encounter live-encounter" onKeyDown={(event) => {
+  return <div className={tableMode ? "encounter live-encounter table-mode" : "encounter live-encounter"} onKeyDown={(event) => {
     if (event.key === "Escape" && (selected || earlierNote !== "closed")) { event.preventDefault(); closeNote(); }
   }}>
     <div className="encounter-status">
       <p><strong>Microphone off · typed mode</strong>
         <span>{status ? live ? `Typed words go to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.` :
           "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span></p>
-      <button className="quiet-button" onClick={reset}>Start over</button>
+      {!tableMode && <button className="quiet-button" onClick={reset}>Start over</button>}
     </div>
+    {tableMode && <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
+      saved={share === "saved"} onConfirm={reset} />}
+    {idleEligible && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
 
     <header className="encounter-heading">
       <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
       <p className="stage-announcement" role="status">
         {info ? `${info.kind === "meal" ? "Meal memory" : `Listening response to the ${seat(other(info.slot)).toLowerCase()}`} · ${seat(info.slot)}'s turn · typed` :
           view === "moma" ? "Works from MoMA's collection whose titles share a food with your plate." :
-          view === "earlier" ? "Fictional earlier-pair example. No actual visitor records." :
+          view === "earlier" ? showFictional ? "Fictional earlier-pair example. No actual visitor records." :
+            earlierList.state === "ready" ? "Earlier pairs at this table, newest first. Each pair chose to leave their plate here." : "" :
           stage === "warmup" ? "Sit side by side. Each answer briefly. This warm-up isn't typed or sent anywhere." :
           result ? "It began with both your stories." : ""}
       </p>
@@ -167,7 +232,7 @@ export default function LiveEncounter() {
 
       {stage === "notice" && <>
         <p>Next, take turns typing a meal memory, then tell each other what stayed with you and type that too.</p>
-        <p>When you press Done, your typed words are sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. The microphone stays off. Nothing is saved: reloading or starting over clears it.</p>
+        <p>When you press Done, your typed words are sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. The microphone stays off. Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs.</p>
         <p>You can pass or end at any point. A missing turn means no plate is made.</p>
         {!live && <p className="config-note" role="note">Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>. The stored sample at <a href="/table">/table</a> works without it.</p>}
         <button className="primary-button" disabled={!live} onClick={() => setStage("meal_a")}>Begin</button>
@@ -227,18 +292,19 @@ export default function LiveEncounter() {
           {component ? <PersonalNote component={component} plate={plate} layer={layer} headingRef={noteHeadingRef} onClose={closeNote} /> :
             <div className="note-invitation"><h2>Choose a food detail to explore.</h2><p>Its meal memory and the detail the partner noticed will open here, beside the plate.</p></div>}
         </section>
-      </div>
       <div className="result-actions">
         {stage === "reveal" && <button className="primary-button" onClick={() => { setSelected(null); setStage("naming"); }}>Name our plate</button>}
         {stage === "naming" && <><p>Write it together on the paper card. The handwritten name stays on your card.</p>
           <button className="primary-button" onClick={() => { setNamed(true); setStage("complete"); }}>We&apos;ve named our plate</button></>}
-        {named && <div className="action-row">
+        {named && <SharePanel share={share} error={shareError} onAgree={savePlate} onPrivate={() => setShare("private")} />}
+        {named && share !== "undecided" && share !== "saving" && <div className="action-row">
           <button className="primary-button" disabled={!status?.moma} onClick={() => { setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>
-          <button className="secondary-button" onClick={() => { setView("earlier"); setSelected(null); }}>Meet an earlier plate</button>
+          <button className="secondary-button" onClick={() => { setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
           {stage === "complete" && <button className="secondary-button" onClick={() => setStage("finished")}>Finish</button>}
         </div>}
-        {named && !status?.moma && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
-        <p className="supporting-copy">{named ? "Naming confirmed. " : ""}This plate lives only in this tab. Nothing is saved or published, and no digital title or keepsake link is created.</p>
+        {named && share !== "undecided" && share !== "saving" && !status?.moma && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
+        {(!named || share === "undecided") && <p className="supporting-copy">{named ? "Naming confirmed. " : ""}This plate lives only on this screen for now. Nothing is saved or published, and no digital title or keepsake link is created.</p>}
+      </div>
       </div>
     </>}
 
@@ -248,10 +314,17 @@ export default function LiveEncounter() {
       thumbnail={<LivePlate shapes={plate.shapes} label="Your plate" />} onBack={() => setView("plate")} />}
 
     {result && plate && view === "earlier" && <>
-      <div className="table-scene">
+      {earlierList.state === "pending" && <p className="supporting-copy" role="status">Loading earlier plates…</p>}
+      {earlierList.state === "error" && <div className="result-actions"><p role="alert">This table&apos;s earlier plates couldn&apos;t be loaded. {earlierList.error}</p>
+        <button className="secondary-button" onClick={loadEarlier}>Try again</button></div>}
+      {earlierPick && <EarlierPlate plate={earlierPick} index={Math.min(earlierIndex, others.length - 1)} plates={others}
+        note={earlierNote} headingRef={noteHeadingRef} onSelect={(index) => { setEarlierIndex(index); setEarlierNote("closed"); }}
+        onNote={setEarlierNote} onClose={closeNote} footer={<BackToPlate plate={plate} onBack={() => { setView("plate"); setEarlierNote("closed"); }} />} />}
+      {showFictional && <div className="table-scene">
         <figure className="plate-figure">
           <FoodIllustration earlier />
           <figcaption>Fictional example · authored soup/bread illustration</figcaption>
+          <p className="supporting-copy">No pair has left a plate at this table yet, so this fictional plate shows how it works.</p>
           <button className="secondary-button earlier-selector" onClick={() => setEarlierNote("overview")}>Select this earlier plate</button>
         </figure>
         <section className="note-area" aria-label="Earlier plate note">
@@ -267,8 +340,9 @@ export default function LiveEncounter() {
             </>}
           </div> : <div className="note-invitation"><h2>Choose a plate to discover its stories.</h2><p>This preview includes one fictional earlier plate.</p></div>}
         </section>
-      </div>
-      <BackToPlate plate={plate} onBack={() => { setView("plate"); setEarlierNote("closed"); }} />
+        <BackToPlate plate={plate} onBack={() => { setView("plate"); setEarlierNote("closed"); }} />
+      </div>}
+      {!earlierPick && !showFictional && <BackToPlate plate={plate} onBack={() => { setView("plate"); setEarlierNote("closed"); }} />}
     </>}
 
     {!result && stage !== "ended" && <div className="end-controls">
@@ -327,4 +401,93 @@ function BackToPlate({ plate, onBack }: { plate: Composition; onBack: () => void
     <span className="return-thumbnail"><LivePlate shapes={plate.shapes} label="Your plate" /></span>
     <button className="primary-button" onClick={onBack}>Back to our plate</button>
   </div></div>;
+}
+
+function SharePanel({ share, error, onAgree, onPrivate }: { share: Share; error: string; onAgree: () => void; onPrivate: () => void }) {
+  if (share === "saved") return <p className="share-result" role="status">Saved. Later pairs at this table can open your plate. It&apos;s kept on this computer only; ask a member of staff if you&apos;d like it removed.</p>;
+  if (share === "private") return <p className="share-result" role="status">Kept just for you. Nothing was saved, and your plate leaves this screen when the table is cleared.</p>;
+  return <section className="share-panel" aria-labelledby="share-heading">
+    <h2 id="share-heading">Leave our plate on the table for the next pairs?</h2>
+    <p>If you both agree, this computer keeps the drawing, the food names, a short paraphrase of each memory, how they were combined, the paraphrased details you noticed in each other&apos;s stories, the drawings beside them, and the time it was saved.</p>
+    <p>It doesn&apos;t keep your typed words, any exact quotes, or anything that names you. The plate stays on this computer. It isn&apos;t published or sent anywhere.</p>
+    {share === "error" && <p role="alert">Your plate hasn&apos;t been saved yet. {error}</p>}
+    <div className="action-row">
+      <button className="primary-button" disabled={share === "saving"} onClick={onAgree}>{share === "saving" ? "Saving your plate…" : share === "error" ? "Try saving again" : "Both of us agree"}</button>
+      <button className="secondary-button" disabled={share === "saving"} onClick={onPrivate}>Keep it just for us</button>
+    </div>
+  </section>;
+}
+
+const savedTime = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+const foodsLine = (plate: SavedPlate) => plate.components.map((item) => item.label).join(" · ");
+
+function EarlierPlate({ plate, plates, index, note, headingRef, onSelect, onNote, onClose, footer }: {
+  plate: SavedPlate; plates: SavedPlate[]; index: number; note: "closed" | "overview" | "origins";
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  onSelect: (index: number) => void; onNote: (note: "overview" | "origins") => void; onClose: () => void; footer: React.ReactNode;
+}) {
+  const label = `Earlier pair at this table · saved ${savedTime(plate.saved_at)}`;
+  return <div className="table-scene">
+    <figure className="plate-figure">
+      <LivePlate shapes={plate.shapes} label={`Earlier plate drawn by Claude: ${plate.components.map((item) => item.label).join(", ")}`} />
+      <figcaption>{label} · drawn by Claude from their two meal memories</figcaption>
+      <div className="action-row earlier-nav">
+        <button className="secondary-button" disabled={index === 0} onClick={() => onSelect(index - 1)}>Newer plate</button>
+        <span className="supporting-copy" aria-live="polite">Plate {index + 1} of {plates.length}</span>
+        <button className="secondary-button" disabled={index === plates.length - 1} onClick={() => onSelect(index + 1)}>Older plate</button>
+      </div>
+      <button className="secondary-button earlier-selector" aria-pressed={note !== "closed"} onClick={() => onNote("overview")}>Select this earlier plate</button>
+      <div className="earlier-strip" aria-label="Earlier plates, newest first">
+        {plates.map((item, i) => <button key={item.id} className="earlier-thumb" aria-pressed={i === index} onClick={() => onSelect(i)}
+          aria-label={`Earlier plate ${i + 1}: ${foodsLine(item)}`}><LivePlate shapes={item.shapes} label="" /></button>)}
+      </div>
+    </figure>
+    <section className="note-area" aria-label="Earlier plate note">
+      {note !== "closed" ? <div className="open-note">
+        <div className="note-toolbar"><p>{label}</p><button className="quiet-button" onClick={onClose}>Close</button></div>
+        <h2 ref={headingRef} tabIndex={-1}>{note === "overview" ? "An earlier plate" : "How this plate began"}</h2>
+        {note === "overview" ? <>
+          <p className="typed-words">{foodsLine(plate)}</p>
+          <p>{plate.combination_explanation}</p>
+          <button className="secondary-button" onClick={() => onNote("origins")}>Meet the two stories</button>
+        </> : <>
+          {plate.origins.map((origin) => {
+            const foods = plate.components.filter((item) => item.source_slot === origin.slot).map((item) => item.label).join(", ");
+            const noticed = plate.traces.find((trace) => trace.source_slot === origin.slot);
+            return <section key={origin.slot}><h3>Story {origin.slot} · {foods}</h3>
+              <p>{origin.summary} <span className="wording-tag">paraphrase</span></p>
+              {noticed && <p className="supporting-copy">Their partner noticed: {noticed.text ? `${noticed.text} ` : ""}{noticed.explanation}</p>}
+            </section>;
+          })}
+          <p className="note-interpretation">Interpretation: {plate.combination_explanation}</p>
+          <button className="secondary-button" onClick={() => onNote("overview")}>Plate overview</button>
+        </>}
+      </div> : <div className="note-invitation"><h2>Choose a plate to discover its stories.</h2><p>Each plate here was left by an earlier pair who both agreed to share it.</p></div>}
+    </section>
+    {footer}
+  </div>;
+}
+
+// Operator-only reset. Hold for 1.5 seconds (or press Enter/Space with a keyboard), then confirm.
+function NextPair({ inProgress, saved, onConfirm }: { inProgress: boolean; saved: boolean; onConfirm: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const timer = useRef<number | null>(null);
+  const stop = () => { if (timer.current) window.clearTimeout(timer.current); timer.current = null; setHolding(false); };
+  const start = () => { stop(); setHolding(true); timer.current = window.setTimeout(() => { setHolding(false); setConfirming(true); }, 1500); };
+  useEffect(() => stop, []);
+  if (confirming) return <div className="next-pair next-pair-confirm" role="alertdialog" aria-label="Clear the table for the next pair">
+    <p><strong>Clear the table for the next pair?</strong></p>
+    <p>{inProgress ? "This pair hasn't finished. Their typed words and plate will be cleared and nothing will be saved." :
+      saved ? "Their plate stays saved for later pairs." : "Their plate leaves the screen. It wasn't saved."}</p>
+    <div className="action-row">
+      <button className="secondary-button" autoFocus onClick={() => setConfirming(false)}>Keep this pair</button>
+      <button className="secondary-button" onClick={() => { setConfirming(false); onConfirm(); }}>Clear the table</button>
+    </div>
+  </div>;
+  return <button className={holding ? "next-pair next-pair-holding" : "next-pair"} aria-label="Next pair (operator): hold to clear the table"
+    onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(event) => event.preventDefault()}
+    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setConfirming(true); } }}>
+    Next pair
+  </button>;
 }
