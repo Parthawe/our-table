@@ -1,3 +1,40 @@
+# Prompt for Claude: read this first
+
+```text
+Continue our MoMA × Anthropic Creative Sprint project, Our Table, from the attached handoff. Read the entire file before responding.
+
+The handoff is also saved locally at:
+/Users/parth/Documents/ChatGPT/Claude X MoMA/handoffs/claude-continuation.md
+
+The existing project repository is:
+/Users/parth/Documents/ChatGPT/Claude X MoMA
+
+Private GitHub repository:
+https://github.com/Parthawe/our-table
+
+If you have local file access, read CLAUDE.md and AGENTS.md at the repository root, then inspect the supporting files referenced in the handoff. If you only have the attachment, use it as context and clearly state that you cannot inspect the local repository. Don’t claim access you haven’t verified.
+
+Preserve the existing work. A working sample encounter, contracts, design specifications, and storyboards already exist. Don’t rebuild them or revive discarded ideas. Distinguish adopted decisions, proposed work, historical notes, user-reported progress, and verified results.
+
+Current status:
+- Claude workspace “Our Table Pilot” is created.
+- Its $1.50 monthly spending limit is set.
+- Its API key is saved privately by me.
+- I am on the Deepgram dashboard. Project selection, balance, and automatic-reload status have not yet been confirmed.
+- Black Forest Labs account setup is not confirmed.
+- Selected providers are Deepgram Nova-3 Multilingual, Claude Sonnet 5.5, and BFL FLUX 3 Image.
+- The approved pilot budget is $5 total across all providers. The proposed $40 sprint budget is not approved.
+
+For now, help me prepare the accounts one step at a time. Do not connect providers, retrieve or request secret keys, configure credentials, capture audio, run provider tests or playgrounds, make paid calls, purchase credits, enable automatic top-ups, deploy, publish, or send messages. Do not begin live integration merely because providers and a budget are selected.
+
+In your first response:
+1. Briefly explain what Our Table does and what already works.
+2. Confirm the current restrictions and exact resume point.
+3. Ask what my Deepgram Billing screen shows for the credit balance and auto-load/auto-reload status.
+
+Then wait for my answer before advancing. Keep the detailed delivery plan available for later; don’t give me the entire plan again or ask me to repeat decisions already documented.
+```
+
 # Our Table: complete project handoff and delivery plan
 
 Prepared November 30, 2026, America/New_York. This file consolidates the project's origin, decisions, experience, current implementation, provider preparation, open questions, and proposed path through the sprint. It is a project record, not a verbatim transcript export or a claim that Claude has received the files. No Claude session or provider connection was started by preparing it.
