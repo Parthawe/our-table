@@ -1,0 +1,61 @@
+{
+  "captured_on": "2026-11-30",
+  "source": "MoMA Collection API title search through the local /api/live/moma route; Claude chose the works and wrote the reasons from catalogue entries",
+  "matcher": "claude",
+  "searched": [
+    "fish",
+    "noodles",
+    "tomato",
+    "coconut"
+  ],
+  "works": [
+    {
+      "objectNumber": "7.2024.13",
+      "title": "Made With Love: Noodles",
+      "artist": "Olalekan Jeyifous",
+      "date": "2019",
+      "medium": "Digital drawing",
+      "classification": "Architecture",
+      "creditLine": "Committee on Architecture and Design Funds",
+      "onView": false,
+      "thumbnail": "https://api.moma.org/Images/Size1/Images/7.2024.13_Jeyifous.jpg",
+      "url": "https://www.moma.org/collection/works/435662",
+      "term": "noodles",
+      "match": "claude",
+      "linked_component_id": "noodles",
+      "connection": "Both the work title \"Made With Love: Noodles\" and the plate name noodles as the shared food."
+    },
+    {
+      "objectNumber": "527.1998",
+      "title": "Heinz Tomato Ketchup Box [Prototype]",
+      "artist": "Andy Warhol",
+      "date": "1963-64",
+      "medium": "Synthetic polymer paint and silkscreen ink on wood",
+      "classification": "Sculpture",
+      "creditLine": "Gift of Jasper Johns",
+      "onView": false,
+      "thumbnail": "https://api.moma.org/Images/Size1/Images/527_1998_CR.jpg",
+      "url": "https://www.moma.org/collection/works/81559",
+      "term": "tomato",
+      "match": "claude",
+      "linked_component_id": "sauce",
+      "connection": "The title \"Heinz Tomato Ketchup Box\" names a tomato-based sauce, which shares tomato with the coconut–tomato sauce on the plate."
+    },
+    {
+      "objectNumber": "1772.2001",
+      "title": "Mouth of a Fish",
+      "artist": "Jean Painlevé",
+      "date": "1930",
+      "medium": "Gelatin silver print",
+      "classification": "Photograph",
+      "creditLine": "Thomas Walther Collection. Gift of James Johnson Sweeney, by exchange",
+      "onView": false,
+      "thumbnail": "https://api.moma.org/Images/Size1/Images/1772_2001_fullcrop_CCCR.jpg",
+      "url": "https://www.moma.org/collection/works/83840",
+      "term": "fish",
+      "match": "claude",
+      "linked_component_id": "fish",
+      "connection": "The title \"Mouth of a Fish\" names fish, the same food as the crisp fish on the plate."
+    }
+  ]
+}

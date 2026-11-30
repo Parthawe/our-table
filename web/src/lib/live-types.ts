@@ -70,6 +70,8 @@ export type MomaWork = {
 
 export type CollectionSearch = { term: string; component_id: string };
 export type CollectionResult = { works: MomaWork[]; searched: string[]; matcher: "title" | "claude"; note?: string };
+// Dated title-match results for the static GitHub Pages copy, written by scripts/moma-snapshot.ts.
+export type MomaSnapshot = CollectionResult & { captured_on: string; source: string };
 
 export type LiveStatus = {
   claude: boolean;

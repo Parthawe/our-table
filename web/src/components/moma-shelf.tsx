@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CollectionResult, CollectionSearch } from "../lib/live-types";
+import type { CollectionResult, CollectionSearch, MomaSnapshot } from "../lib/live-types";
 
 type Props = {
   searches: CollectionSearch[];
@@ -9,13 +9,19 @@ type Props = {
   combination: string;
   thumbnail: React.ReactNode;
   onBack: () => void;
+  // Static copy only: show these stored results instead of calling the server.
+  snapshot?: MomaSnapshot;
 };
+
+const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// "2026-11-30" → "November 30, 2026", without a time zone shifting the day.
+const capturedDate = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return `${months[m - 1]} ${d}, ${y}`; };
 
 const newId = () => `moma-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 // Works from MoMA's collection that share a food with the plate. One note at a time, beside the list.
-export function MomaShelf({ searches, components, combination, thumbnail, onBack }: Props) {
-  const [result, setResult] = useState<{ state: "pending" | "ready" | "error"; data?: CollectionResult; error?: string }>({ state: "pending" });
+export function MomaShelf({ searches, components, combination, thumbnail, onBack, snapshot }: Props) {
+  const [result, setResult] = useState<{ state: "pending" | "ready" | "error"; data?: CollectionResult; error?: string }>(snapshot ? { state: "ready", data: snapshot } : { state: "pending" });
   const [selected, setSelected] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const noteHeading = useRef<HTMLHeadingElement>(null);
@@ -24,6 +30,7 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
 
   const searchKey = JSON.stringify([searches, attempt]);
   useEffect(() => {
+    if (snapshot) return;
     if (request.current.key !== searchKey) request.current = { key: searchKey, id: newId() };
     let current = true;
     fetch("/api/live/moma", {
@@ -47,7 +54,10 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
 
   return <div onKeyDown={(event) => { if (event.key === "Escape" && selected) { event.preventDefault(); close(); } }}>
     <p className="supporting-copy moma-source" role="status">
-      {result.state === "pending" ? `Searching MoMA's collection titles for ${terms}…` :
+      {snapshot ? `Collection results captured on ${capturedDate(snapshot.captured_on)} from the MoMA Collection API. ${snapshot.matcher === "claude" ?
+          "Claude chose these from MoMA catalogue entries. Its reasons are interpretation, not curatorial statements." :
+          `Plain title matches for ${terms}; no AI was used to choose them.`}` :
+        result.state === "pending" ? `Searching MoMA's collection titles for ${terms}…` :
         result.data?.matcher === "claude" ? "Claude chose these from MoMA catalogue entries. Its reasons are interpretation, not curatorial statements." :
         result.state === "ready" ? `Plain title matches for ${terms}, from the MoMA Collection API. No AI was used to choose them.` : ""}
     </p>
@@ -71,7 +81,7 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
           <p>{[work.artist, work.date].filter(Boolean).join(", ")}</p>
           {work.medium && <p className="supporting-copy">{work.medium}</p>}
           <section><h3>Why it&apos;s at your table</h3><p>{work.connection}</p></section>
-          <p className="note-interpretation">{work.match === "claude" ? "Interpretation: Claude linked this work from its catalogue entry only." : "This is a title match only. It says nothing about what the work shows or means."}{work.onView ? " Listed as on view at MoMA." : ""}</p>
+          <p className="note-interpretation">{work.match === "claude" ? "Interpretation: Claude linked this work from its catalogue entry only." : "This is a title match only. It says nothing about what the work shows or means."}{work.onView && !snapshot ? " Listed as on view at MoMA." : ""}</p>
           {work.creditLine && <p className="supporting-copy">{work.creditLine}</p>}
           <p><a href={work.url} target="_blank" rel="noreferrer">See it on moma.org</a></p>
         </div> : <div className="note-invitation"><h2>Choose a work to see why it&apos;s here.</h2><p>Each title shares a word with a food on your plate.</p></div>}
