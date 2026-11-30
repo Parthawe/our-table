@@ -13,7 +13,7 @@
     "start": "NEXT_TELEMETRY_DISABLED=1 next start --hostname 127.0.0.1",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/encounter.test.ts",
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {

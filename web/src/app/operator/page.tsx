@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import { PageHeading } from "../../components/page-heading";
+import { SavedPlatesAdmin } from "../../components/saved-plates-admin";
 
 export const metadata: Metadata = { title: "Operator" };
 
 export default function OperatorPage() {
   return (
     <>
-      <PageHeading eyebrow="Operator shell · sample data" title="Local setup">
-        <p>This page is a development placeholder with no authentication or administrative actions. It must not be used as a production operator interface.</p>
+      <PageHeading eyebrow="Operator · local only" title="Local setup">
+        <p>This page has no sign-in. It works only on the computer running the app (the server listens on 127.0.0.1), and must not be exposed on a network.</p>
       </PageHeading>
       <dl className="capability-list">
-        <div><dt>Content</dt><dd>Static, fictional sample data</dd></div>
-        <div><dt>Microphone and transcription</dt><dd>Not connected</dd></div>
-        <div><dt>Interpretation and image generation</dt><dd>Not connected</dd></div>
-        <div><dt>Sessions, storage, and publication</dt><dd>Not connected</dd></div>
+        <div><dt>Installation view</dt><dd><a href="/table-mode">/table-mode</a>: full-screen, no site navigation. Hold &ldquo;Next pair&rdquo; in the top-right corner, then confirm, to clear the table. Finished encounters return to the warm-up after three quiet minutes.</dd></div>
+        <div><dt>Microphone and transcription</dt><dd>Not connected. Turns are typed.</dd></div>
+        <div><dt>Interpretation and drawing</dt><dd>Claude, from typed words, on <a href="/live">/live</a> and <a href="/table-mode">/table-mode</a></dd></div>
+        <div><dt>Saved plates</dt><dd>Only when both seats agree. Public fields only, in a local git-ignored file. Nothing is published.</dd></div>
         <div><dt>Operator authentication</dt><dd>Not implemented</dd></div>
       </dl>
+      <SavedPlatesAdmin />
     </>
   );
 }

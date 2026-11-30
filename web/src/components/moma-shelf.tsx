@@ -76,10 +76,10 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
           <p><a href={work.url} target="_blank" rel="noreferrer">See it on moma.org</a></p>
         </div> : <div className="note-invitation"><h2>Choose a work to see why it&apos;s here.</h2><p>Each title shares a word with a food on your plate.</p></div>}
       </section>
+      <div className="result-actions"><div className="own-return">
+        <span className="return-thumbnail">{thumbnail}</span>
+        <button className="primary-button" onClick={onBack}>Back to our plate</button>
+      </div></div>
     </div>
-    <div className="result-actions"><div className="own-return">
-      <span className="return-thumbnail">{thumbnail}</span>
-      <button className="primary-button" onClick={onBack}>Back to our plate</button>
-    </div></div>
   </div>;
 }
