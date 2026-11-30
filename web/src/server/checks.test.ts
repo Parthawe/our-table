@@ -135,6 +135,18 @@ test("component ids must be slugs and appear once", () => {
   assert.deepEqual(plate.components.map((item) => `${item.id}:${item.label}`), ["fried-fish:Fried fish", "maggi:Maggi"]);
 });
 
+test("capping at five foods never pushes out the only food from one seat", () => {
+  const seatA = ["fried", "small", "fish", "mustard", "oil", "sundays"].map((word, index) => (
+    { id: `a-${index}`, label: word, source_slot: "A" as const, evidence_quote: word }));
+  const plate = cleanComposition(composition({
+    components: [...seatA, { id: "maggi", label: "Maggi", source_slot: "B", evidence_quote: "Maggi" }],
+    shapes: [...Array.from({ length: 8 }, () => shape("a-0")), shape("maggi")],
+  }), mealA, mealB);
+  assert.deepEqual(plate.components.map((item) => item.id), ["a-0", "a-1", "a-2", "a-3", "maggi"]);
+  assert.equal(plate.status, "ok");
+  assert.equal(plate.shapes.length, 9);
+});
+
 // ---------- Story layer ----------
 
 const components = [

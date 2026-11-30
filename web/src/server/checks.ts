@@ -58,13 +58,25 @@ export type RawComposition = z.infer<typeof compositionSchema>;
 const pathPattern = /^[MmLlHhVvCcSsQqTtAaZz0-9\s,.\-eE]+$/;
 const colorPattern = /^(#[0-9a-fA-F]{6}|none)$/;
 
+// Keep at most `limit` foods in their original order, but never drop a seat's
+// first grounded food to make room: the both-seats check runs after this.
+export function capPerSeat<T extends { source_slot: Slot }>(items: T[], limit: number): T[] {
+  if (items.length <= limit) return items;
+  const keep = new Set<T>();
+  for (const seat of ["A", "B"] as const) {
+    const first = items.find((item) => item.source_slot === seat);
+    if (first) keep.add(first);
+  }
+  for (const item of items) if (keep.size < limit) keep.add(item);
+  return items.filter((item) => keep.has(item));
+}
+
 export function cleanComposition(raw: RawComposition, mealA: string, mealB: string): Composition {
   const sources: Record<Slot, string> = { A: mealA, B: mealB };
-  const components = raw.components
+  const grounded = raw.components
     .filter((item, index, all) => /^[a-z0-9-]{1,40}$/.test(item.id) && all.findIndex((other) => other.id === item.id) === index &&
-      item.label.trim() && quotedIn(item.evidence_quote, sources[item.source_slot]))
-    .slice(0, 5)
-    .map((item) => ({ ...item, label: item.label.trim().slice(0, 40) }));
+      item.label.trim() && quotedIn(item.evidence_quote, sources[item.source_slot]));
+  const components = capPerSeat(grounded, 5).map((item) => ({ ...item, label: item.label.trim().slice(0, 40) }));
   const ids = new Set(components.map((item) => item.id));
   const shapes: PlateShape[] = raw.shapes
     .filter((shape) => ids.has(shape.component_id) && shape.d.length <= 3000 && pathPattern.test(shape.d) &&
