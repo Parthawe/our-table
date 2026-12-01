@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { PlateShape, Slot } from "../lib/live-types";
+import { PaintFilters, PaintedFood } from "./painted-food";
 
 export type SeatProgress = Record<Slot, { meal: boolean; listening: boolean }>;
 
@@ -25,6 +26,7 @@ const polar = (cx: number, radius: number, angle: number) => [r2(cx + Math.cos(a
 // Gouache: slightly wobbly edges and a dry, grainy surface. Pencil: a finer, scratchier wobble.
 function Filters({ id }: { id: string }) {
   return <defs>
+    <PaintFilters id={`${id}-food`} />
     <filter id={`${id}-gouache`} x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="warp" />
       <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="wobble" />
@@ -155,15 +157,7 @@ function OliveRim({ cx, on, id }: { cx: number; on: boolean; id: string }) {
 function Food({ cx, shapes, selected, id }: { cx: number; shapes: PlateShape[]; selected?: string | null; id: string }) {
   const s = 70 / 152;
   return <g className="setting-food" transform={`translate(${r2(cx - 200 * s)} ${r2(CY - 200 * s)}) scale(${r2(s)})`}>
-    {shapes.map((shape, index) => {
-      const opacity = selected && shape.component_id !== selected ? shape.opacity * 0.3 : shape.opacity;
-      const filled = shape.fill !== "none";
-      return <g key={index} className="stitch" style={{ "--i": Math.min(index, 40) } as React.CSSProperties} opacity={opacity}>
-        {filled && <path d={shape.d} fill={shape.fill} filter={`url(#${id}-gouache)`} />}
-        {shape.stroke !== "none" && shape.stroke_width > 0 && <path d={shape.d} fill="none" stroke={filled ? ink : shape.stroke} strokeOpacity={filled ? 0.7 : 1}
-          strokeWidth={filled ? Math.min(2.4, Math.max(1.2, shape.stroke_width * 0.9)) : Math.min(3, Math.max(1.3, shape.stroke_width))} strokeLinejoin="round" strokeLinecap="round" filter={`url(#${id}-pencil)`} />}
-      </g>;
-    })}
+    <PaintedFood shapes={shapes} selected={selected} id={`${id}-food`} />
   </g>;
 }
 

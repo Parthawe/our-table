@@ -95,29 +95,19 @@ function smoothClosed(pts: Pt[]) {
   }
   return `${d}Z`;
 }
-// Running stitch along a polyline (local coordinates): short dashes with gaps, as embroidered.
-function stitches(f: Frame, line: Pt[], dash = 5, gap = 3.5) {
-  const out: string[] = [];
-  let carry = 0;
-  let drawing = true;
-  for (let i = 0; i < line.length - 1 && out.length < 60; i += 1) {
-    const [x0, y0] = line[i], [x1, y1] = line[i + 1];
-    const segment = Math.hypot(x1 - x0, y1 - y0) * f.s;
-    if (!segment) continue;
-    let at = 0;
-    while (at < segment && out.length < 60) {
-      const step = Math.min((drawing ? dash : gap) - carry, segment - at);
-      if (drawing) {
-        const a = place(f, [x0 + ((x1 - x0) * at) / segment, y0 + ((y1 - y0) * at) / segment]);
-        const b = place(f, [x0 + ((x1 - x0) * (at + step)) / segment, y0 + ((y1 - y0) * (at + step)) / segment]);
-        out.push(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`);
-      }
-      at += step;
-      carry += step;
-      if (carry >= (drawing ? dash : gap) - 1e-6) { carry = 0; drawing = !drawing; }
-    }
+// A coloured-pencil stroke along a polyline (local coordinates): one continuous line with a slight,
+// regular waver, like a hand pulling the pencil. Short lines become single marks (rice grains).
+function pencil(f: Frame, line: Pt[]) {
+  const pts: Pt[] = [];
+  for (let i = 0; i < line.length; i += 1) {
+    const [x, y] = line[i];
+    const [nx, ny] = line[Math.min(i + 1, line.length - 1)];
+    const [px, py] = line[Math.max(i - 1, 0)];
+    const len = Math.hypot(nx - px, ny - py) || 1;
+    const waver = Math.sin(i * 2.3) * 0.7;
+    pts.push(place(f, [x + (-(ny - py) / len) * waver, y + ((nx - px) / len) * waver]));
   }
-  return out.join("");
+  return pts.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
 }
 const wave = (x0: number, x1: number, y: number, amp: number, waves: number, phase = 0): Pt[] =>
   Array.from({ length: 25 }, (_, i) => {
@@ -131,8 +121,14 @@ const arc = (rx: number, ry: number, from: number, to: number, ox = 0, oy = 0): 
   });
 
 type Paint = { main: string; accent: string; id: string; rand: () => number };
+// A darker (amount < 0) or lighter (amount > 0) version of a #rrggbb colour.
+function shade(hex: string, amount: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round(amount < 0 ? c * (1 + amount) : c + (255 - c) * amount);
+  return `#${[n >> 16, (n >> 8) & 255, n & 255].map((c) => mix(c).toString(16).padStart(2, "0")).join("")}`;
+}
 const solid = (p: Paint, d: string, fill: string, width = 2.2, opacity = 1): PlateShape =>
-  ({ component_id: p.id, d, fill, stroke: INK, stroke_width: width, opacity });
+  ({ component_id: p.id, d, fill, stroke: shade(fill, -0.42), stroke_width: Math.min(width, 1.8), opacity });
 const thread = (p: Paint, d: string, colour: string, width = 1.6, opacity = 0.95): PlateShape =>
   ({ component_id: p.id, d, fill: "none", stroke: colour, stroke_width: width, opacity });
 const spot = (p: Paint, d: string, colour: string, opacity = 0.9): PlateShape =>
@@ -145,7 +141,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     for (let i = 0; i < 9; i += 1) {
       const y = -BASE * 0.72 + (i * BASE * 1.44) / 8;
       const half = Math.sqrt(Math.max(0, 1 - (y / (BASE * 0.95)) ** 2)) * BASE * 0.82;
-      shapes.push(thread(p, stitches(f, wave(-half, half, y + (p.rand() - 0.5) * 4, 5 + p.rand() * 3, 1.5 + p.rand() * 1.5, p.rand() * 6), 10, 1.5), i % 3 ? p.accent : "#fbf3e3", 2.4, 0.95));
+      shapes.push(thread(p, pencil(f, wave(-half, half, y + (p.rand() - 0.5) * 4, 5 + p.rand() * 3, 1.5 + p.rand() * 1.5, p.rand() * 6)), i % 3 ? p.accent : "#fbf3e3", 2.4, 0.95));
     }
     return shapes;
   },
@@ -154,13 +150,13 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     for (let i = 0; i < 22; i += 1) {
       const a = p.rand() * Math.PI * 2, r = Math.sqrt(p.rand()) * BASE * 0.75;
       const c: Pt = [Math.cos(a) * r, Math.sin(a) * r], t = p.rand() * Math.PI;
-      shapes.push(thread(p, stitches(f, [[c[0] - Math.cos(t) * 3, c[1] - Math.sin(t) * 3], [c[0] + Math.cos(t) * 3, c[1] + Math.sin(t) * 3]], 7, 1), p.accent, 1.4, 0.8));
+      shapes.push(thread(p, pencil(f, [[c[0] - Math.cos(t) * 3, c[1] - Math.sin(t) * 3], [c[0] + Math.cos(t) * 3, c[1] + Math.sin(t) * 3]]), p.accent, 1.4, 0.8));
     }
     return shapes;
   },
   curry(f, p) {
     const shapes = [solid(p, blobPath(f, 0, 0, BASE * 1.05, BASE * 0.85, 0.3, p.rand, 11), p.main, 2)];
-    shapes.push(thread(p, stitches(f, arc(BASE * 0.6, BASE * 0.45, 0.4, 4.6), 5, 3), p.accent, 1.8));
+    shapes.push(thread(p, pencil(f, arc(BASE * 0.6, BASE * 0.45, 0.4, 4.6)), p.accent, 1.8));
     for (let i = 0; i < 6; i += 1) {
       const a = p.rand() * Math.PI * 2, r = BASE * (0.2 + p.rand() * 0.55);
       shapes.push(spot(p, blobPath(f, Math.cos(a) * r, Math.sin(a) * r, 3.2, 3.2, 0.2, p.rand, 6), p.accent, 0.75));
@@ -170,7 +166,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
   soup(f, p) {
     const shapes = [solid(p, blobPath(f, 0, 0, BASE, BASE, 0.05, p.rand, 14), "#f6f1e4", 2.4)];
     shapes.push(solid(p, blobPath(f, 0, 0, BASE * 0.78, BASE * 0.78, 0.08, p.rand, 12), p.main, 1.4));
-    shapes.push(thread(p, stitches(f, arc(BASE * 0.89, BASE * 0.89, 0, Math.PI * 2), 4, 3), "#c98e2b", 1.4, 0.8));
+    shapes.push(thread(p, pencil(f, arc(BASE * 0.89, BASE * 0.89, 0, Math.PI * 2)), "#c98e2b", 1.4, 0.8));
     for (let i = 0; i < 5; i += 1) {
       const a = p.rand() * Math.PI * 2, r = BASE * p.rand() * 0.5;
       shapes.push(solid(p, blobPath(f, Math.cos(a) * r, Math.sin(a) * r, 5, 4, 0.3, p.rand, 7), p.accent, 1));
@@ -181,8 +177,8 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     const body = solid(p, blobPath(f, -4, 0, BASE * 0.95, BASE * 0.48, 0.08, p.rand, 12), p.main, 2.4);
     const tail = solid(p, `M${place(f, [BASE * 0.78, 0]).join(" ")}L${place(f, [BASE * 1.25, -BASE * 0.38]).join(" ")}Q${place(f, [BASE * 1.08, 0]).join(" ")} ${place(f, [BASE * 1.25, BASE * 0.38]).join(" ")}Z`, p.main, 2.2);
     const shapes = [tail, body];
-    shapes.push(thread(p, stitches(f, arc(BASE * 0.42, BASE * 0.42, -1.2, 1.2, -BASE * 0.42, 0), 4, 2.5), p.accent, 1.8));
-    for (let row = -1; row <= 1; row += 1) shapes.push(thread(p, stitches(f, wave(-BASE * 0.25, BASE * 0.6, row * BASE * 0.16, 3, 3), 4, 3), p.accent, 1.5, 0.85));
+    shapes.push(thread(p, pencil(f, arc(BASE * 0.42, BASE * 0.42, -1.2, 1.2, -BASE * 0.42, 0)), p.accent, 1.8));
+    for (let row = -1; row <= 1; row += 1) shapes.push(thread(p, pencil(f, wave(-BASE * 0.25, BASE * 0.6, row * BASE * 0.16, 3, 3)), p.accent, 1.5, 0.85));
     shapes.push(spot(p, blobPath(f, -BASE * 0.68, -BASE * 0.1, 3.4, 3.4, 0, p.rand, 6), INK, 1));
     return shapes;
   },
@@ -190,7 +186,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     const shapes = [solid(p, blobPath(f, 0, 0, BASE, BASE * 0.62, 0.2, p.rand, 10), p.main, 2.4)];
     for (let i = -2; i <= 2; i += 1) {
       const reach = BASE * 0.42 * Math.sqrt(Math.max(0.15, 1 - (i / 2.6) ** 2));
-      shapes.push(thread(p, stitches(f, [[i * 15 - 9, -reach], [i * 15 + 9, reach]], 6, 3), p.accent, 2.4, 0.85));
+      shapes.push(thread(p, pencil(f, [[i * 15 - 9, -reach], [i * 15 + 9, reach]]), p.accent, 2.4, 0.85));
     }
     return shapes;
   },
@@ -198,12 +194,12 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     return [
       solid(p, blobPath(f, 0, 0, BASE, BASE * 0.8, 0.35, p.rand, 9), "#fbf7ee", 2),
       solid(p, blobPath(f, BASE * 0.08, -BASE * 0.05, BASE * 0.34, BASE * 0.32, 0.06, p.rand, 8), p.main, 1.8),
-      thread(p, stitches(f, arc(BASE * 0.2, BASE * 0.18, 3.6, 4.7, BASE * 0.08, -BASE * 0.05), 3, 2), "#fbf3e3", 1.6),
+      thread(p, pencil(f, arc(BASE * 0.2, BASE * 0.18, 3.6, 4.7, BASE * 0.08, -BASE * 0.05)), "#fbf3e3", 1.6),
     ];
   },
   flatbread(f, p) {
     const shapes = [solid(p, blobPath(f, 0, 0, BASE * 1.1, BASE * 1.05, 0.08, p.rand, 14), p.main, 2)];
-    shapes.push(thread(p, stitches(f, arc(BASE * 0.92, BASE * 0.88, 0, Math.PI * 2), 6, 4), p.accent, 1.4, 0.7));
+    shapes.push(thread(p, pencil(f, arc(BASE * 0.92, BASE * 0.88, 0, Math.PI * 2)), p.accent, 1.4, 0.7));
     for (let i = 0; i < 9; i += 1) {
       const a = p.rand() * Math.PI * 2, r = Math.sqrt(p.rand()) * BASE * 0.8;
       shapes.push(spot(p, blobPath(f, Math.cos(a) * r, Math.sin(a) * r, 4 + p.rand() * 4, 3 + p.rand() * 3, 0.4, p.rand, 6), p.accent, 0.7));
@@ -223,7 +219,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     const spots = all.slice(0, 3 + Math.round(p.rand()));
     for (const [x, y] of spots) {
       shapes.push(solid(p, blobPath(f, x, y, BASE * 0.42, BASE * 0.32, 0.12, p.rand, 9), p.main, 2));
-      shapes.push(thread(p, stitches(f, arc(BASE * 0.28, BASE * 0.2, 3.5, 5.9, x, y + BASE * 0.12), 3, 2.5), "#8a6a45", 1.6));
+      shapes.push(thread(p, pencil(f, arc(BASE * 0.28, BASE * 0.2, 3.5, 5.9, x, y + BASE * 0.12)), "#8a6a45", 1.6));
     }
     return shapes;
   },
@@ -235,7 +231,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
       const leaf: Frame = { cx: place(f, [Math.cos(a) * BASE * 0.35, Math.sin(a) * BASE * 0.35])[0], cy: place(f, [Math.cos(a) * BASE * 0.35, Math.sin(a) * BASE * 0.35])[1], s: f.s, rot: f.rot + (a * 180) / Math.PI };
       const d = `M${place(leaf, [-BASE * 0.5, 0]).join(" ")}Q${place(leaf, [0, -BASE * 0.38]).join(" ")} ${place(leaf, [BASE * 0.55, 0]).join(" ")}Q${place(leaf, [0, BASE * 0.38]).join(" ")} ${place(leaf, [-BASE * 0.5, 0]).join(" ")}Z`;
       shapes.push(solid(p, d, i % 2 ? p.accent : p.main, 1.8));
-      shapes.push(thread(p, stitches(leaf, [[-BASE * 0.42, 0], [BASE * 0.45, 0]], 4, 2.5), "#3f6b30", 1.3));
+      shapes.push(thread(p, pencil(leaf, [[-BASE * 0.42, 0], [BASE * 0.45, 0]]), "#3f6b30", 1.3));
     }
     return shapes;
   },
@@ -255,7 +251,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     for (let i = 0; i < count; i += 1) {
       const x = (i - (count - 1) / 2) * BASE * 0.55, y = (i % 2 ? 1 : -1) * BASE * 0.12;
       shapes.push(solid(p, blobPath(f, x, y, BASE * 0.38, BASE * 0.38, 0.05, p.rand, 10), p.main, 2));
-      shapes.push(thread(p, stitches(f, arc(BASE * 0.26, BASE * 0.26, 0, Math.PI * 2, x, y), 3, 2.5), p.accent, 1.4));
+      shapes.push(thread(p, pencil(f, arc(BASE * 0.26, BASE * 0.26, 0, Math.PI * 2, x, y)), p.accent, 1.4));
       for (let k = 0; k < 3; k += 1) {
         const a = (k / 3) * Math.PI * 2 + 0.5;
         shapes.push(spot(p, blobPath(f, x + Math.cos(a) * BASE * 0.13, y + Math.sin(a) * BASE * 0.13, 2.2, 3.2, 0.1, p.rand, 6), p.accent, 0.9));
@@ -278,7 +274,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     // The slice spans y from -0.85 (tip) to 0.6 (base); its half-width grows linearly towards the base.
     for (const y of [0.1, 0.38]) {
       const half = BASE * 0.9 * ((y + 0.85) / 1.45) - BASE * 0.12;
-      shapes.push(thread(p, stitches(f, [[-half, BASE * y], [half, BASE * y]], 5, 3), p.accent, 2.4));
+      shapes.push(thread(p, pencil(f, [[-half, BASE * y], [half, BASE * y]]), p.accent, 2.4));
     }
     shapes.push(solid(p, blobPath(f, 0, -BASE * 0.55, BASE * 0.14, BASE * 0.14, 0.1, p.rand, 7), p.accent, 1.4));
     return shapes;
@@ -286,13 +282,13 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
   fruit(f, p) {
     return [
       solid(p, blobPath(f, 0, 0, BASE * 0.72, BASE * 0.7, 0.1, p.rand, 11), p.main, 2.4),
-      thread(p, stitches(f, arc(BASE * 0.45, BASE * 0.42, 3.6, 4.6), 4, 2.5), "#fbf3e3", 2, 0.9),
+      thread(p, pencil(f, arc(BASE * 0.45, BASE * 0.42, 3.6, 4.6)), "#fbf3e3", 2, 0.9),
       solid(p, `M${place(f, [0, -BASE * 0.66]).join(" ")}Q${place(f, [BASE * 0.3, -BASE * 1.0]).join(" ")} ${place(f, [BASE * 0.48, -BASE * 0.78]).join(" ")}Q${place(f, [BASE * 0.2, -BASE * 0.62]).join(" ")} ${place(f, [0, -BASE * 0.66]).join(" ")}Z`, p.accent, 1.6),
     ];
   },
   mound(f, p) {
     const shapes = [solid(p, blobPath(f, 0, 0, BASE, BASE * 0.8, 0.25, p.rand, 11), p.main, 2.2)];
-    for (let i = 0; i < 3; i += 1) shapes.push(thread(p, stitches(f, arc(BASE * (0.25 + i * 0.2), BASE * (0.2 + i * 0.16), 3.4 + i * 0.2, 5.6 + i * 0.3), 5, 3), i === 1 ? "#fbf3e3" : p.accent, 1.8, 0.9));
+    for (let i = 0; i < 3; i += 1) shapes.push(thread(p, pencil(f, arc(BASE * (0.25 + i * 0.2), BASE * (0.2 + i * 0.16), 3.4 + i * 0.2, 5.6 + i * 0.3)), i === 1 ? "#fbf3e3" : p.accent, 1.8, 0.9));
     return shapes;
   },
 };

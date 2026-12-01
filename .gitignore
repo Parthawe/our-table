@@ -28,3 +28,6 @@ planning/references/official-guide-readable-snapshot.md
 # Python checks
 __pycache__/
 *.py[cod]
+
+# Third-party visual references (internal only, never published). The CC0 fabric used by the app lives in web/public/textures/.
+references/
