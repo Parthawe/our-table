@@ -7,7 +7,7 @@ GitHub Pages (https://parthawe.github.io/our-table/) stays the stored sample. Pa
 ## What the hosted copy does
 
 - **Live mode works:** `/table-mode` (side-by-side or corner) and `/live`, with Claude Haiku 5.5 composing the plate and listening layer, and MoMA matching.
-- **Listening:** each turn is heard by the browser's own speech recognition (Web Speech API). It needs no key and costs nothing. In Chrome the audio goes to Google to be turned into text, and the consent text on the notice screen says so. It uses the computer's default microphone, so it can't separate the two seats' channels; whoever speaks during a turn is transcribed. People can still type instead. If `DEEPGRAM_API_KEY` is ever set, Deepgram is used instead.
+- **Listening:** each turn is heard by the browser's own speech recognition (Web Speech API). It needs no key and costs nothing. In Chrome the audio goes to Google to be turned into text, and the consent text on the notice screen says so. It uses the computer's default microphone, so it can't separate the two seats' channels; whoever speaks during a turn is transcribed. People can still type instead. If `DEEPGRAM_API_KEY` is ever set, Deepgram is used instead. In that case keep only a small prepaid balance in the Deepgram project with automatic reload off: the browser holds the stream open with a short-lived token, so the server can't enforce the 4-minute turn cap, and the prepaid balance is the only real limit.
 - **Passcode:** every page and request needs the shared passcode, through the browser's sign-in prompt (any user name). Without `OUR_TABLE_PASSCODE` the host refuses everything (503).
 - **Nothing is kept:** plates are never saved on the host. The save question is skipped, and "Meet an earlier plate" shows the fictional example.
 
@@ -28,4 +28,4 @@ The free service sleeps after 15 idle minutes, and the first visit after that ta
 
 ## Local use is unchanged
 
-On the installation Mac, `npm run dev -- --port 3100` still runs local-only with saved plates. Browser speech is on there too unless `OUR_TABLE_BROWSER_SPEECH=0`, and Deepgram takes over if its key is set.
+On the installation Mac, `npm run table` runs the production build with saved plates and keepsake QR codes (see the root README). Browser speech is on there too unless `OUR_TABLE_BROWSER_SPEECH=0`, and Deepgram takes over if its key is set.

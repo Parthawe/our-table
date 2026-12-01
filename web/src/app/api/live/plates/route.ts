@@ -45,8 +45,10 @@ export async function POST(request: Request) {
   } catch (error) { return failure(error); }
 }
 
-// Operator removal. The app listens on 127.0.0.1 only; this also refuses
-// requests that arrive under another host name or from another site.
+// Operator removal, from /operator on the table computer. Other devices never reach this handler:
+// server.mjs refuses non-loopback sockets (npm run table), and dev and start listen on 127.0.0.1.
+// The Host and Sec-Fetch-Site checks below only refuse pages in the table's own browser that reach
+// the server under another name or from another site; a client can set both headers.
 export async function DELETE(request: Request) {
   try {
     if (publicDemo() || hostedLive()) throw new PlateStoreError("Saved plates can only be removed from this computer.", 403);

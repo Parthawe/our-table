@@ -125,3 +125,35 @@ test("a host header without a port matches its origin even when the app listens 
     if (previous.pass === undefined) delete process.env.OUR_TABLE_PASSCODE; else process.env.OUR_TABLE_PASSCODE = previous.pass;
   }
 });
+
+test("on the public demo, MoMA search needs the passcode and is off without one", async () => {
+  const { POST: moma } = await import("../app/api/live/moma/route.ts");
+  const keys = ["OUR_TABLE_PUBLIC_DEMO", "OUR_TABLE_PASSCODE", "MOMA_API_TOKEN", "OUR_TABLE_HOSTED"] as const;
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  const realFetch = globalThis.fetch;
+  let fetched = 0;
+  globalThis.fetch = (async () => { fetched += 1; throw new Error("no network in tests"); }) as typeof fetch;
+  const body = JSON.stringify({ requestId: "moma-test-1", searches: [{ term: "bread", component_id: "a" }], components: [{ id: "a", label: "bread" }] });
+  const request = (authorization?: string) => new Request("https://preview.example/api/live/moma", {
+    method: "POST", body, headers: { "content-type": "application/json", ...(authorization ? { authorization } : {}) },
+  });
+  const basic = (secret: string) => `Basic ${btoa(`guest:${secret}`)}`;
+  try {
+    process.env.OUR_TABLE_PUBLIC_DEMO = "1";
+    delete process.env.OUR_TABLE_HOSTED;
+    delete process.env.MOMA_API_TOKEN;
+    delete process.env.OUR_TABLE_PASSCODE;
+    assert.equal((await moma(request())).status, 403);
+    process.env.OUR_TABLE_PASSCODE = "test-passcode";
+    assert.equal((await moma(request())).status, 401);
+    assert.equal((await moma(request(basic("wrong")))).status, 401);
+    // With the passcode the request reaches the route, which then stops at the missing token.
+    const allowed = await moma(request(basic("test-passcode")));
+    assert.equal(allowed.status, 503);
+    assert.match((await allowed.json()).error, /MOMA_API_TOKEN/);
+    assert.equal(fetched, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const key of keys) if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
+  }
+});

@@ -1,7 +1,8 @@
 // Public demo mode for a hosted link. Set OUR_TABLE_PUBLIC_DEMO=1 on the host.
 // It locks everything that spends money or writes files: live Claude calls,
-// saving plates, and operator removal. The stored sample (/table) and MoMA
-// title matching stay available.
+// saving plates, and operator removal. The stored sample stays available.
+// MoMA title matching works only when OUR_TABLE_PASSCODE is also set, since it
+// uses the organizer's MOMA_API_TOKEN.
 export function publicDemo() {
   return process.env.OUR_TABLE_PUBLIC_DEMO === "1";
 }

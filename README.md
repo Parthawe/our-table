@@ -26,11 +26,15 @@ npm ci
 npm run table
 ```
 
-Then open http://127.0.0.1:3100/table-mode in Chrome, full screen. `npm run table` also listens on the local network so a phone on the same Wi-Fi can open the keepsake QR code; the table's API answers only the computer it runs on.
+`npm run table` makes a production build (about a minute), then starts the table server on port 3100. Open http://127.0.0.1:3100/table-mode in Chrome on the same computer, full screen. To restart without rebuilding, run `npm run table:start`. `npm run table:dev` runs the same server in development mode, for working on the code; don't use it at the venue.
+
+The table server listens on the local network so a phone on the same Wi-Fi can open the keepsake QR code. It checks each connection's real address: the computer running it gets everything, and any other device gets only keepsake pages (`/k/<code>`, the dish image, and the page's font and texture) and a 403 for everything else, whatever headers it sends. `/operator` shows the address the QR codes use.
 
 Without any keys, open http://127.0.0.1:3100/table-mode?replay=1 to play a test encounter offline (about 1 minute 40 seconds).
 
 For live encounters, copy `web/.env.example` to `web/.env.local` and fill in your own keys there. Keys are read only on the server and never sent to the browser. Claude calls are capped by a spending ledger in `web/.data/` (git-ignored). Speech uses Chrome's built-in recognition unless a Deepgram key is set.
+
+If `DEEPGRAM_API_KEY` is ever set, keep only a small prepaid balance in that Deepgram project and turn automatic reload off. The browser opens the Deepgram stream itself with a short-lived token, so the server can't close a stream at the 4-minute turn limit or see how long it really ran. The speech ledger records what the table reports, not what Deepgram bills; the prepaid balance is the real cap.
 
 `npm run check` in `web/` runs lint, type checks, tests and a production build.
 

@@ -34,10 +34,11 @@ Written December 1, 2026, after PRs #16–#24 were merged into `main`. One page:
 
 ## Running the table at the venue
 
-From `web/`: `PATH=/usr/local/bin:$PATH npm run table`, then open `http://127.0.0.1:3100/table-mode` in Chrome, fullscreen.
+From `web/`: `PATH=/usr/local/bin:$PATH npm run table`. It makes a production build, then starts the table server on port 3100. When it prints `Our Table (production build) on http://127.0.0.1:3100/table-mode`, open that address in Chrome on the Mac, fullscreen. To restart later without rebuilding: `PATH=/usr/local/bin:$PATH npm run table:start`. Don't use `npm run dev` or `npm run table:dev` at the venue: development mode compiles each page on first use and shows error overlays.
 
-- `npm run table` also listens on the local network, so phones on the same Wi-Fi can open the keepsake QR code. The table's own API still accepts requests only from the Mac itself; other devices can open only `/k/<code>` links, which show the painted dish image and nothing else.
-- If the QR address is wrong (for example, a second network adapter), set `OUR_TABLE_KEEP_ORIGIN=http://<mac-address>:3100` in `web/.env.local`.
+- The table server listens on the local network, so phones on the same Wi-Fi can open the keepsake QR code. It decides by each connection's real address, not by headers: the Mac itself gets everything, and other devices get only `/k/<code>` pages, the dish image, and the font and texture that page loads. Everything else, including every `/api/live/*` route and `/operator`, answers 403. (Until the December 1 code review fix, the table ran `next dev` on `0.0.0.0` and trusted the `Host` header, so any device on the Wi-Fi could call the API by sending `Host: localhost`.)
+- Open the table at `127.0.0.1`, not at the Mac's Wi-Fi address: from that address the Mac counts as another device and gets 403.
+- `/operator` shows the address the QR codes use and the Mac's other network addresses. If the QR address is wrong (for example, a VPN or second network adapter), set `OUR_TABLE_KEEP_ORIGIN=http://<mac-address>:3100` in `web/.env.local` and restart.
 - The live table on the public page: once Render is set up (`handoffs/hosted-live.md`), add a GitHub repository variable `OUR_TABLE_LIVE_URL` with the Render address (Settings → Secrets and variables → Actions → Variables). The next deploy shows "Sit at the live table" on the public home page. The hosted copy keeps no plates, so it shows no QR codes.
 
 ## Left to do (updated December 1, evening)
