@@ -18,6 +18,7 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "test:keepsake": "node --experimental-strip-types scripts/check-keepsake.mjs",
     "record:backup": "npm run build && node scripts/record-backup.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
