@@ -1,0 +1,136 @@
+import { drawElements, type FoodElement } from "../server/food-art.ts";
+import type { Composition, LiveStatus, MotifKey, SavedPlate, Slot, StoryLayer } from "./live-types.ts";
+import type { TableBackend } from "./table-backend.ts";
+
+// The demo replay at /table-mode?replay=1: one complete test encounter played from authored data, as a
+// backup if the live table fails. Nothing here calls Claude, MoMA, speech or the local server, and
+// nothing is saved. The memories are the fish/Maggi test memories used in plates.test.ts; the plates
+// are drawn with the same food forms the live table uses (drawElements), placed by hand, not by Claude.
+
+export const replayLabel = "Replay of a test encounter";
+
+export const replayTexts = {
+  meal_a: "My dad fried the fish whole on Sundays and let me pick the crispy tail. He always wanted to be a chef, so every week the sauce was a little different. Coconut, tomato, whatever was left.",
+  meal_b: "Mum made vegetable Maggi when I was sick and stirred in peas. She'd sit on the edge of the bed until I finished the bowl.",
+  listening_a: "The peas. That she made something so ordinary and still stayed until you finished it. That's what looking after someone is.",
+  listening_b: "That he never stopped trying new sauces. He didn't get to be a chef, but you were his restaurant every Sunday.",
+} as const;
+
+const element = (component_id: string, form: FoodElement["form"], x: number, y: number, size: number, rotation: number,
+  main: FoodElement["main"], accent: FoodElement["accent"]): FoodElement => ({ component_id, form, x, y, size, rotation, main, accent });
+
+export const replayComposition: Composition = {
+  status: "ok",
+  review_reason: "",
+  components: [
+    { id: "crisp-fish", label: "Crisp fish", source_slot: "A", evidence_quote: "fried the fish whole" },
+    { id: "sauce", label: "Coconut–tomato sauce", source_slot: "A", evidence_quote: "Coconut, tomato" },
+    { id: "maggi", label: "Vegetable Maggi", source_slot: "B", evidence_quote: "vegetable Maggi" },
+    { id: "peas", label: "Peas", source_slot: "B", evidence_quote: "stirred in peas" },
+  ],
+  origins: [
+    { slot: "A", summary: "The left seat remembers a father who fried fish whole on Sundays and changed the sauce every week, still cooking like the chef he wanted to be." },
+    { slot: "B", summary: "The right seat remembers a mother's vegetable Maggi with peas, made on sick days, and her staying until the bowl was empty." },
+  ],
+  combination_explanation: "Vegetable Maggi sits beside crisp fish in a coconut–tomato sauce, with peas scattered between them: two ways a parent fed someone well. It is an interpretation, not a recipe.",
+  shapes: drawElements([
+    element("sauce", "curry", 245, 235, 1.25, 10, "tomato_red", "coconut"),
+    element("maggi", "noodles", 140, 175, 1.2, -15, "noodle_yellow", "golden_fried"),
+    element("crisp-fish", "fish", 255, 205, 1.15, -25, "golden_fried", "toast_brown"),
+    element("peas", "diced", 150, 285, 0.8, 0, "pea_green", "herb_dark_green"),
+  ]),
+  collection_search_terms: ["fish", "noodles"],
+};
+
+export const replayStory: StoryLayer = {
+  status: "ok",
+  review_reason: "",
+  traces: [
+    { id: "trace-b", listener_slot: "A", source_slot: "B", component_id: "peas", wording: "paraphrase", text: "Something ordinary, and she stayed until it was finished.",
+      explanation: "The left seat noticed that the care was in the staying as much as in the food." },
+    { id: "trace-a", listener_slot: "B", source_slot: "A", component_id: "crisp-fish", wording: "paraphrase", text: "Every Sunday, his own small restaurant.",
+      explanation: "The right seat noticed how the father's wish to cook stayed alive in the meals he made for his family." },
+  ],
+  motifs: [
+    { key: "pan", near_component_id: "crisp-fish", source_slot: "A", reason: "A frying pan for the Sunday fish." },
+    { key: "spoon", near_component_id: "maggi", source_slot: "B", reason: "A spoon for the bowl finished on a sick day." },
+    { key: "steam", near_component_id: "sauce", source_slot: "A", reason: "Steam from a sauce that changed every week." },
+  ],
+};
+
+// Earlier test plates for the lanes on the open table. Fictional pairs, drawn the same way.
+type EarlierSeed = {
+  id: string; saved_at: string; foods: [string, string, Slot, FoodElement][]; origins: [string, string];
+  combination: string; noticed: [string, string]; motifs: [MotifKey, MotifKey];
+};
+const earlierSeeds: EarlierSeed[] = [
+  { id: "replay-dal-rice", saved_at: "2026-12-01T14:05:00.000Z", origins: ["A grandmother's dal on school nights.", "Rice cooked by a flatmate during a first winter away."],
+    foods: [["dal", "Yellow dal", "A", element("dal", "curry", 240, 210, 1.3, 0, "turmeric", "chili_red")], ["rice", "Steamed rice", "B", element("rice", "rice", 150, 190, 1.2, 0, "rice_white", "cream")]],
+    combination: "Dal poured beside rice, a weeknight meal from two kitchens.", noticed: ["Dinner was never late, even when everything else was.", "Someone made sure there was enough for two."], motifs: ["pot", "spoon"] },
+  { id: "replay-dumplings", saved_at: "2026-12-01T13:40:00.000Z", origins: ["Folding dumplings with cousins before a new year.", "Greens from a neighbour's balcony garden."],
+    foods: [["dumplings", "Dumplings", "A", element("dumplings", "dumplings", 200, 180, 1.2, 0, "cream", "soy_brown")], ["greens", "Balcony greens", "B", element("greens", "greens", 200, 270, 1.0, 20, "leaf_green", "herb_dark_green")]],
+    combination: "Dumplings resting on greens, a crowded table and a quiet balcony.", noticed: ["Everyone's fingers in the same bowl of filling.", "A gift that came over the railing."], motifs: ["steam", "leaf"] },
+  { id: "replay-toast-egg", saved_at: "2026-12-01T13:10:00.000Z", origins: ["Toast and tea before an early bus.", "A fried egg made by an older brother."],
+    foods: [["toast", "Toast", "A", element("toast", "bread", 150, 200, 1.2, -10, "toast_brown", "wheat")], ["egg", "Fried egg", "B", element("egg", "egg", 255, 205, 1.2, 0, "coconut", "egg_yolk")]],
+    combination: "Toast and a fried egg, two breakfasts eaten in a hurry.", noticed: ["Leaving the house while it was still dark.", "The first thing he learned to cook was for you."], motifs: ["cup", "pan"] },
+  { id: "replay-flatbread", saved_at: "2026-12-01T12:30:00.000Z", origins: ["Rotis puffed over a flame at a holiday home.", "A stew left on the stove for whoever came in late."],
+    foods: [["roti", "Roti", "A", element("roti", "flatbread", 140, 200, 1.25, 0, "wheat", "toast_brown")], ["stew", "Stew", "B", element("stew", "curry", 255, 215, 1.2, 0, "curry_orange", "carrot_orange")]],
+    combination: "Flatbread beside a stew, both made to wait for someone.", noticed: ["Watching each one puff up like a trick.", "Food that kept warm for whoever needed it."], motifs: ["flame", "pot"] },
+  { id: "replay-cake-fruit", saved_at: "2026-12-01T11:50:00.000Z", origins: ["A birthday cake that collapsed and was eaten anyway.", "Oranges peeled in one long ribbon on a train."],
+    foods: [["cake", "Chocolate cake", "A", element("cake", "cake", 160, 200, 1.2, -8, "chocolate", "berry")], ["orange", "Orange slices", "B", element("orange", "slices", 255, 210, 1.0, 0, "carrot_orange", "cream")]],
+    combination: "A slice of cake and orange slices, shared on the way somewhere.", noticed: ["Nobody minded that it fell.", "Peeling it in one piece was the whole point."], motifs: ["fork", "cup"] },
+  { id: "replay-soup-bread", saved_at: "2026-12-01T11:15:00.000Z", origins: ["Soup from a café near a hospital.", "Bread bought warm at the end of a long walk."],
+    foods: [["soup", "Soup", "A", element("soup", "soup", 235, 205, 1.3, 0, "broth_gold", "carrot_orange")], ["bread", "Bread", "B", element("bread", "bread", 130, 215, 1.0, 15, "wheat", "toast_brown")]],
+    combination: "Soup with bread for dipping, two meals at the end of something long.", noticed: ["A warm place to sit while waiting.", "The walk made the bread taste better."], motifs: ["steam", "spoon"] },
+];
+
+export const replayEarlierPlates: SavedPlate[] = earlierSeeds.map((seed) => ({
+  id: seed.id,
+  saved_at: seed.saved_at,
+  consent: "both_seats_agreed_on_screen",
+  components: seed.foods.map(([id, label, source_slot]) => ({ id, label, source_slot })),
+  shapes: drawElements(seed.foods.map(([, , , art]) => art)),
+  origins: [{ slot: "A", summary: seed.origins[0] }, { slot: "B", summary: seed.origins[1] }],
+  combination_explanation: seed.combination,
+  traces: (["A", "B"] as const).map((source, i) => ({
+    id: `${seed.id}-trace-${source}`, listener_slot: source === "A" ? "B" : "A", source_slot: source,
+    component_id: seed.foods[i][0], wording: "paraphrase" as const, text: seed.noticed[i], explanation: "",
+  })),
+  motifs: seed.motifs.map((key, i) => ({ key, near_component_id: seed.foods[i][0], source_slot: (i === 0 ? "A" : "B") as Slot, reason: "" })),
+}));
+
+const replayStatus: LiveStatus = {
+  claude: true, moma: false, model: "replay", hosted: false,
+  budget: { limit: 0, spent: 0, reserved: 0, remaining: 0 },
+  speech: { configured: false, browser: false, budget: { limit: 0, spent: 0, reserved: 0, remaining: 0, rate_per_minute: 0 } },
+};
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+// A fresh in-memory table per page load. "Saving" adds the plate to this list only, so the cloth
+// can show the new pair's drawings; a reload forgets it.
+export function createReplayBackend(): TableBackend {
+  const plates = [...replayEarlierPlates];
+  return {
+    kind: "replay",
+    status: async () => replayStatus,
+    compose: async () => { await wait(1200); return replayComposition; },
+    story: async () => { await wait(1500); return replayStory; },
+    savePlate: async ({ plate }) => {
+      await wait(400);
+      const saved: SavedPlate = { ...plate, id: "replay-this-pair", saved_at: new Date().toISOString(), consent: "both_seats_agreed_on_screen",
+        traces: plate.traces.map((trace) => ({ ...trace, wording: "paraphrase" as const })) };
+      plates.unshift(saved);
+      return { plate: saved };
+    },
+    listPlates: async () => [...plates],
+  };
+}
+
+// The order and pacing of the replay, in milliseconds. Kept here so the test can check it covers
+// every stage of the encounter.
+export const replayTiming = {
+  warmup: 5500, notice: 6500, typeStart: 1200, perChar: 38, typedHold: 2600, goodnews: 6500,
+  waitingHold: 3000, reveal: 5000, noteOpen: 6000, naming: 5500, shareQuestion: 6000, trayFirst: 3500, traySecond: 4500, close: 6000,
+} as const;
+export const replayStages = ["warmup", "notice", "meal_a", "meal_b", "goodnews", "listening_a", "listening_b", "waiting", "reveal", "naming", "complete"] as const;

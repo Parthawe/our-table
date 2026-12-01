@@ -12,6 +12,9 @@ import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../l
 import { CaptureStatus, MicSetup, SpeechTurn, useSpeechCapture } from "./speech-capture";
 import { captureCommand, turnText } from "../lib/speech/capture";
 import { hasBrowserRecognition } from "../lib/speech/browser-recognition";
+import { liveBackend } from "../lib/table-backend";
+import { createReplayBackend, replayLabel } from "../lib/replay";
+import { useReplayDriver } from "./replay-driver";
 
 const noSubscribe = () => () => {};
 
@@ -56,14 +59,18 @@ const subscribeNarrow = (listener: () => void) => {
   return () => query.removeEventListener("change", listener);
 };
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
-  if (!response.ok) throw new Error(json.error ?? "The request failed.");
-  return json as T;
+// Demo replay: leaving it reloads the live table, so no replay state carries over.
+function leaveReplay() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("replay");
+  window.location.assign(url);
 }
 
-export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: { tableMode?: boolean; idleSeconds?: number }) {
+// replay: the offline demo replay (/table-mode?replay=1). It swaps the server for authored fixtures
+// (lib/replay.ts) and plays the encounter itself (replay-driver.ts); nothing is sent or saved.
+export default function LiveEncounter({ tableMode = false, idleSeconds = 180, replay = false }: { tableMode?: boolean; idleSeconds?: number; replay?: boolean }) {
+  const [backend] = useState(() => replay ? createReplayBackend() : liveBackend);
+  const [replayFinished, setReplayFinished] = useState(false);
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const [stage, setStage] = useState<Stage>("warmup");
   const [texts, setTexts] = useState(emptyTexts);
@@ -99,8 +106,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const noteOpenerRef = useRef<HTMLButtonElement | null>(null);
 
   const refreshStatus = useCallback(() => {
-    fetch("/api/live/status", { cache: "no-store" }).then((r) => r.json()).then((data) => { if (!data.error) setStatus(data); }).catch(() => undefined);
-  }, []);
+    backend.status().then((data) => { if (data) setStatus(data); }).catch(() => undefined);
+  }, [backend]);
   useEffect(refreshStatus, [refreshStatus]);
   useEffect(() => { headingRef.current?.focus(); }, [stage, view, seating, narrow]);
   useEffect(() => { if (selected || earlierNote !== "closed") noteHeadingRef.current?.focus(); }, [selected, earlierNote]);
@@ -118,19 +125,19 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     const token = run.current;
     const t = textsRef.current;
     setStory({ state: "pending" });
-    post<StoryLayer>("/api/live/story", {
+    backend.story({
       requestId: requestIds.current.story, mealA: t.meal_a.trim(), mealB: t.meal_b.trim(),
       listeningA: t.listening_a.trim(), listeningB: t.listening_b.trim(),
       components: plate.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
     }).then((data) => { if (token === run.current) setStory({ state: "ready", data }); })
       .catch((error: Error) => { if (token === run.current) setStory({ state: "error", error: error.message }); })
       .finally(refreshStatus);
-  }, [refreshStatus]);
+  }, [refreshStatus, backend]);
 
   const startCompose = useCallback((mealA: string, mealB: string) => {
     const token = run.current;
     setComposition({ state: "pending" });
-    post<Composition>("/api/live/compose", { requestId: requestIds.current.compose, mealA, mealB })
+    backend.compose({ requestId: requestIds.current.compose, mealA, mealB })
       .then((data) => {
         if (token !== run.current) return;
         setComposition({ state: "ready", data });
@@ -138,7 +145,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       })
       .catch((error: Error) => { if (token === run.current) setComposition({ state: "error", error: error.message }); })
       .finally(refreshStatus);
-  }, [refreshStatus, maybeStartStory]);
+  }, [refreshStatus, maybeStartStory, backend]);
 
   const plate = composition.state === "ready" && composition.data?.status === "ok" ? composition.data : null;
 
@@ -236,7 +243,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     if (!plate || !layer || share === "saving" || share === "saved") return;
     const token = run.current;
     setShare("saving"); setShareError("");
-    post<{ plate: SavedPlate }>("/api/live/plates", {
+    backend.savePlate({
       agreement: "both_seats",
       plate: {
         components: plate.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
@@ -250,17 +257,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const loadEarlier = () => {
     const token = run.current;
     setEarlierList({ state: "pending" }); setEarlierIndex(0);
-    fetch("/api/live/plates", { cache: "no-store" }).then(async (response) => {
-      const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
-      if (token !== run.current) return;
-      if (!response.ok) setEarlierList({ state: "error", error: json.error ?? "The plates couldn't be loaded." });
-      else setEarlierList({ state: "ready", data: json.plates });
-    }).catch(() => { if (token === run.current) setEarlierList({ state: "error", error: "The local server couldn't be reached." }); });
+    backend.listPlates().then((plates) => { if (token === run.current) setEarlierList({ state: "ready", data: plates }); })
+      .catch((error: Error) => { if (token === run.current) setEarlierList({ state: "error", error: error.message }); });
   };
 
   // Table mode: once an encounter is over (or hasn't started), a few quiet minutes return the table to the warm-up.
   // Typing, waiting, the reveal, naming and an unanswered save question never time out.
-  const idleEligible = tableMode && (["notice", "finished", "ended", "incomplete"].includes(stage) ||
+  const idleEligible = tableMode && !replay && (["notice", "finished", "ended", "incomplete"].includes(stage) ||
     (stage === "complete" && (share === "saved" || share === "private")));
   useEffect(() => {
     if (!idleEligible) return;
@@ -275,6 +278,22 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     }, 1000);
     return () => { window.clearInterval(timer); setIdleLeft(null); events.forEach((name) => window.removeEventListener(name, touch)); };
   }, [idleEligible, idleSeconds]);
+
+  useEffect(() => {
+    if (!replay) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") leaveReplay(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [replay]);
+  const replayStep = stage === "waiting" ? `waiting:${plate && layer ? "ready" : "pending"}` : stage === "complete" ? `complete:${share}` : stage;
+  useReplayDriver(replay, replayStep, {
+    toStage: (next) => setStage(next),
+    type: (key, text) => setTexts((current) => ({ ...current, [key]: text })),
+    done: (key, text) => done(key, text),
+    openDetail: (id) => { setTapSeat("A"); setSelected(id); },
+    name: () => { setNamed(true); setStage("complete"); if (corner) loadEarlier(); },
+    agree: savePlate,
+  }, () => setReplayFinished(true));
 
   const others = (earlierList.data ?? []).filter((item) => item.id !== savedId);
   const earlierPick = earlierList.state === "ready" && others.length ? others[Math.min(earlierIndex, others.length - 1)] : null;
@@ -410,7 +429,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     {stage === "reveal" && <button className="primary-button" onClick={() => { setSelected(null); setStage("naming"); }}>Name our plate</button>}
     {stage === "naming" && <><p>Write it together on the paper card. The handwritten name stays on your card.</p>
       <button className="primary-button" onClick={() => { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); }}>We&apos;ve named our plate</button></>}
-    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} onAgree={savePlate} onPrivate={() => setShare("private")} />}
+    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} onAgree={savePlate} onPrivate={() => setShare("private")} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>
       <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
@@ -465,11 +484,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   </div>;
 
   const plateFigure = plate && <LivePlate stitchIn shapes={plate.shapes} selected={selected} label={`Shared plate drawn by Claude: ${plate.components.map((item) => item.label).join(", ")}`} />;
-  const plateCaption = <figcaption>Drawn by Claude from your two meal memories · an artwork, not a recipe</figcaption>;
+  const plateCaption = <figcaption>{replay ? "Replay plate, drawn from authored test data" : "Drawn by Claude from your two meal memories"} · an artwork, not a recipe</figcaption>;
 
   const statusBar = <div className="encounter-status">
     <p>{speechOn ? <CaptureStatus snapshot={speechSnap} /> : <strong>Microphone off · typed mode</strong>}
-      <span>{status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
+      <span>{replay ? "Authored test memories and an authored plate. Nothing is sent to Claude, recorded or saved." : status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
         hosted ? "Claude isn't connected on this host. Add ANTHROPIC_API_KEY in the host's settings, then reload." : "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span></p>
     <div className="status-actions">
       {tableMode && !narrow && <button className="quiet-button" onClick={() => writeSeating(corner ? "side" : "corner")}>
@@ -525,9 +544,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   }} onKeyDown={(event) => {
     if (event.key === "Escape" && (selected || earlierNote !== "closed")) { event.preventDefault(); closeNote(); }
   }}>
-    {tableMode && <ClothTraces version={savedId ?? "none"} />}
+    {tableMode && <ClothTraces version={savedId ?? "none"} load={backend.listPlates} />}
+    {replay && <p className="replay-label" role="note">{replayLabel}{replayFinished ? " · finished" : ""}</p>}
     {!corner && statusBar}
-    {tableMode && <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
+    {tableMode && replay && <button className="next-pair" onClick={leaveReplay}>Next pair</button>}
+    {tableMode && !replay && <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
       saved={share === "saved"} onConfirm={reset} />}
     {fallback && <p className="speech-fallback" role="alert">{fallback}</p>}
     {idleEligible && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
@@ -647,7 +668,8 @@ function BackToPlate({ plate, onBack }: { plate: Composition; onBack: () => void
   </div></div>;
 }
 
-function SharePanel({ share, error, idSuffix, onAgree, onPrivate }: { share: Share; error: string; idSuffix: string; onAgree: () => void; onPrivate: () => void }) {
+function SharePanel({ share, error, idSuffix, replay, onAgree, onPrivate }: { share: Share; error: string; idSuffix: string; replay: boolean; onAgree: () => void; onPrivate: () => void }) {
+  if (share === "saved" && replay) return <p className="share-result" role="status">Both agreed. In a live encounter the plate would now stay on this table for later pairs. This replay saves nothing.</p>;
   if (share === "saved") return <p className="share-result" role="status">Saved. Later pairs at this table can open your plate. It&apos;s kept on this computer only; ask a member of staff if you&apos;d like it removed.</p>;
   if (share === "private") return <p className="share-result" role="status">Kept just for you. Nothing was saved, and your plate leaves this screen when the table is cleared.</p>;
   return <section className="share-panel" aria-labelledby={`share-heading${idSuffix}`}>

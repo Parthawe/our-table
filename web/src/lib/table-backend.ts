@@ -1,0 +1,42 @@
+import type { Composition, LiveStatus, SavedPlate, StoryLayer } from "./live-types.ts";
+
+// Everything the live encounter asks of the outside world, in one place. The live table uses the
+// local server's routes; the demo replay (?replay=1) swaps in authored fixtures that make no requests.
+
+export type ComposeRequest = { requestId: string; mealA: string; mealB: string };
+export type StoryRequest = {
+  requestId: string; mealA: string; mealB: string; listeningA: string; listeningB: string;
+  components: { id: string; label: string; source_slot: "A" | "B" }[];
+};
+// The server rebuilds the saved record from an allowlist; quotation traces arrive with their text blanked.
+export type SaveRequest = { agreement: "both_seats"; plate: Omit<SavedPlate, "id" | "saved_at" | "consent" | "traces"> & { traces: StoryLayer["traces"] } };
+
+export type TableBackend = {
+  kind: "live" | "replay";
+  status(): Promise<LiveStatus | null>;
+  compose(body: ComposeRequest): Promise<Composition>;
+  story(body: StoryRequest): Promise<StoryLayer>;
+  savePlate(body: SaveRequest): Promise<{ plate: SavedPlate }>;
+  listPlates(): Promise<SavedPlate[]>;
+};
+
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
+  if (!response.ok) throw new Error(json.error ?? "The request failed.");
+  return json as T;
+}
+
+export const liveBackend: TableBackend = {
+  kind: "live",
+  status: () => fetch("/api/live/status", { cache: "no-store" }).then((r) => r.json()).then((data) => data.error ? null : data as LiveStatus),
+  compose: (body) => post<Composition>("/api/live/compose", body),
+  story: (body) => post<StoryLayer>("/api/live/story", body),
+  savePlate: (body) => post<{ plate: SavedPlate }>("/api/live/plates", body),
+  listPlates: async () => {
+    const response = await fetch("/api/live/plates", { cache: "no-store" }).catch(() => { throw new Error("The local server couldn't be reached."); });
+    const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
+    if (!response.ok) throw new Error(json.error ?? "The plates couldn't be loaded.");
+    return json.plates as SavedPlate[];
+  },
+};

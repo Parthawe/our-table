@@ -30,17 +30,14 @@ function placeTraces(plates: SavedPlate[]): Trace[] {
   }));
 }
 
-export function ClothTraces({ version }: { version: string }) {
+export function ClothTraces({ version, load }: { version: string; load: () => Promise<SavedPlate[]> }) {
   const [plates, setPlates] = useState<SavedPlate[]>([]);
   const id = useId().replace(/:/g, "");
   useEffect(() => {
     let live = true;
-    fetch("/api/live/plates", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : { plates: [] })
-      .then((json: { plates?: SavedPlate[] }) => { if (live) setPlates(json.plates ?? []); })
-      .catch(() => undefined);
+    load().then((list) => { if (live) setPlates(list); }).catch(() => undefined);
     return () => { live = false; };
-  }, [version]);
+  }, [version, load]);
   const traces = placeTraces(plates);
   if (!traces.length) return null;
   return <div className="cloth-traces" aria-hidden="true">

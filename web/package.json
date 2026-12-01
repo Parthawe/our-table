@@ -15,6 +15,7 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "record:backup": "npm run build && node scripts/record-backup.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.16.0",
     "eslint-config-next": "16.4.6",
+    "playwright-core": "1.61.1",
     "typescript": "6.0.3"
   }
 }
