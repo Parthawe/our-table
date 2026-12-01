@@ -482,7 +482,6 @@ html:has(.table-mode), body:has(.table-mode), main:has(> .table-mode) {
   background: #fffefa padding-box;
   box-shadow: inset 0 0 0 10px #fffefa, inset 0 0 0 11.5px rgba(94, 138, 79, 0.75), 0 3px 12px rgba(60, 70, 50, 0.1);
 }
-.plate-seat:not(.has-aside) { justify-content: center; }
 .plate-seat .seat-place { flex: 0 0 auto; height: 100%; display: flex; align-items: center; gap: 4px; }
 .plate-seat .cutlery-art { height: 94%; width: auto; }
 .plate-seat .seat-plate { position: relative; height: 100%; aspect-ratio: 1; container-type: size; }
@@ -519,6 +518,19 @@ html:has(.table-mode), body:has(.table-mode), main:has(> .table-mode) {
 .seats-layout.corner .plate-inside .turn-field { margin: 0; }
 .seats-layout.corner .plate-inside .turn-field textarea { min-height: 0; font-size: 3.3cqw; }
 .seats-layout.corner .plate-inside p { font-size: 3.1cqw; }
-/* When a seat also needs its side area (notice, notes, saving, exploring), the setting steps back to make room. */
-.plate-seat.has-aside .seat-place { height: 80%; }
-.plate-seat.has-aside .seat-aside { min-width: 300px; }
+
+/* December 1, Parth: a real table doesn't move. Each seat's setting keeps one size and one place from
+   the first screen to the last; the side area beside it is always there, empty or not; and the page
+   fills the screen edge to edge without ever scrolling. Only what's inside the plate changes. */
+html:has(.table-mode), body:has(.table-mode) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+main:has(> .table-mode) { height: 100%; overflow: hidden; }
+.plate-seat .seat-place { height: 82%; }
+.plate-seat .seat-aside { min-width: 300px; }
+
+/* Home: the table and its sample, as two cards. */
+.home-cards { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; max-width: 880px; }
+.home-card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 26px 26px 24px; border: 1px solid #c9d6bf; border-radius: 14px; background: #fffefa; text-decoration: none; color: var(--ink); box-shadow: 0 2px 10px rgba(60, 70, 50, 0.08); }
+.home-card:hover { border-color: #6f9a5a; }
+.home-card:focus-visible { outline: 3px solid #3f6b30; outline-offset: 3px; }
+.home-card-title { font-family: var(--font-caveat), cursive; font-size: 34px; line-height: 1.1; color: #2e5233; }
+.home-card-text { font-size: 16px; line-height: 1.5; color: var(--muted); }

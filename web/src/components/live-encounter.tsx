@@ -34,24 +34,8 @@ const other = (slot: Slot): Slot => slot === "A" ? "B" : "A";
 const emptyTexts: Record<Turn, string> = { meal_a: "", meal_b: "", listening_a: "", listening_b: "" };
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-// Seating layout for table mode: at a table corner (default, the screen lying flat) or side by side. The choice lives
-// only in the URL (?seating=corner) and this browser's localStorage. Phones always stack the seats.
-type Seating = "side" | "corner";
-const seatingKey = "our-table-seating";
-const seatingListeners = new Set<() => void>();
-function readSeating(): Seating {
-  const fromUrl = new URLSearchParams(window.location.search).get("seating");
-  if (fromUrl === "corner" || fromUrl === "side") return fromUrl;
-  try { return window.localStorage.getItem(seatingKey) === "side" ? "side" : "corner"; } catch { return "corner"; }
-}
-function writeSeating(value: Seating) {
-  try { window.localStorage.setItem(seatingKey, value); } catch { /* private mode: the URL still carries it */ }
-  const url = new URL(window.location.href);
-  url.searchParams.set("seating", value);
-  window.history.replaceState(window.history.state, "", url);
-  seatingListeners.forEach((listener) => listener());
-}
-const subscribeSeating = (listener: () => void) => { seatingListeners.add(listener); return () => { seatingListeners.delete(listener); }; };
+// Table mode is always corner seating: the screen lies flat at a table corner, one seat along the
+// left edge facing east, the other along the bottom edge facing north. Phones stack the seats.
 const narrowQuery = "(max-width: 760px)";
 const subscribeNarrow = (listener: () => void) => {
   const query = window.matchMedia(narrowQuery);
@@ -90,7 +74,6 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   const [earlierIndex, setEarlierIndex] = useState(0);
   const [idleLeft, setIdleLeft] = useState<number | null>(null);
   const [tapSeat, setTapSeat] = useState<Slot>("A");
-  const seating = useSyncExternalStore(subscribeSeating, readSeating, () => "corner" as Seating);
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(narrowQuery).matches, () => false);
   const browserSpeech = useSyncExternalStore(noSubscribe, hasBrowserRecognition, () => false);
   // Live speech: on when DEEPGRAM_API_KEY is set, until this encounter switches to typing.
@@ -109,8 +92,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     backend.status().then((data) => { if (data) setStatus(data); }).catch(() => undefined);
   }, [backend]);
   useEffect(refreshStatus, [refreshStatus]);
-  useEffect(() => { headingRef.current?.focus(); }, [stage, view, seating, narrow]);
-  useEffect(() => { if (selected || earlierNote !== "closed") noteHeadingRef.current?.focus(); }, [selected, earlierNote]);
+  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [stage, view, narrow]);
+  useEffect(() => { if (selected || earlierNote !== "closed") noteHeadingRef.current?.focus({ preventScroll: true }); }, [selected, earlierNote]);
 
   // The listening layer needs both responses and the plate's components. The food image never waits on it.
   const textsRef = useRef(emptyTexts);
@@ -299,7 +282,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   const earlierPick = earlierList.state === "ready" && others.length ? others[Math.min(earlierIndex, others.length - 1)] : null;
   const showFictional = earlierList.state === "ready" && !others.length;
 
-  const corner = tableMode && seating === "corner" && !narrow;
+  const corner = tableMode && !narrow;
   const seats = corner || narrow;
   // The touchscreen lies flat as the tabletop. In side-by-side table mode each seat's plate, fork and spoon
   // stay painted at that seat from the warm-up to the end; everything else appears above them.
@@ -345,8 +328,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   const closeNote = () => {
     setSelected(null); setEarlierNote((note) => note === "closed" ? note : "closed");
     requestAnimationFrame(() => {
-      if (noteOpenerRef.current?.isConnected) noteOpenerRef.current.focus();
-      else headingRef.current?.focus();
+      if (noteOpenerRef.current?.isConnected) noteOpenerRef.current.focus({ preventScroll: true });
+      else headingRef.current?.focus({ preventScroll: true });
     });
   };
   const backToPlate = () => { setView("plate"); setEarlierNote("closed"); };
@@ -506,9 +489,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       <span>{replay ? "Authored test memories and an authored plate. Nothing is sent to Claude, recorded or saved." : status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
         hosted ? "Claude isn't connected on this host. Add ANTHROPIC_API_KEY in the host's settings, then reload." : "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span></p>
     <div className="status-actions">
-      {tableMode && !narrow && <button className="quiet-button" onClick={() => writeSeating(corner ? "side" : "corner")}>
-        {corner ? "Side-by-side seating" : "Corner seating"}</button>}
-      {!tableMode && !narrow && <a className="quiet-link" href="/table-mode?seating=corner">Corner seating (table mode)</a>}
+      {!tableMode && !narrow && <a className="quiet-link" href="/table-mode">Table mode</a>}
       {!tableMode && <button className="quiet-button" onClick={reset}>Start over</button>}
     </div>
   </div>;
@@ -537,7 +518,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
           {resultActions(slot, true)}
           <div className="seat-dish-caption">{plateCaption}</div>
         </>;
-      return <section className={`seat-panel seat-${slot.toLowerCase()} plate-seat${aside ? " has-aside" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
+      return <section className={`seat-panel seat-${slot.toLowerCase()} plate-seat`} aria-label={`${seat(slot)} · ${slot}`}>
         <div className="seat-place">
           <CutleryArt slot={slot} side="left" />
           <div className={`seat-plate${result ? " has-dish" : ""}`}>
@@ -547,7 +528,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
           </div>
           <CutleryArt slot={slot} side="right" />
         </div>
-        {aside && <div className="seat-aside">{aside}</div>}
+        <div className="seat-aside">{aside}</div>
       </section>;
     }
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>

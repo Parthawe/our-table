@@ -47,8 +47,8 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchKey]);
 
-  useEffect(() => { if (selected) noteHeading.current?.focus(); }, [selected]);
-  const close = () => { setSelected(null); requestAnimationFrame(() => opener.current?.focus()); };
+  useEffect(() => { if (selected) noteHeading.current?.focus({ preventScroll: true }); }, [selected]);
+  const close = () => { setSelected(null); requestAnimationFrame(() => opener.current?.focus({ preventScroll: true })); };
   const work = result.data?.works.find((item) => item.objectNumber === selected) ?? null;
   const terms = searches.map((search) => search.term).join(", ");
 
