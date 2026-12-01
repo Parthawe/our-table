@@ -12,4 +12,6 @@ test("the passcode gate accepts only the exact passcode, with any user name", ()
   assert.equal(passcodeMatches(null, "linen-table"), false);
   assert.equal(passcodeMatches("Bearer linen-table", "linen-table"), false);
   assert.equal(passcodeMatches("Basic %%%not-base64", "linen-table"), false);
+  assert.equal(passcodeMatches(`Basic ${btoa("linen-table")}`, "linen-table"), false, "Basic credentials must include a colon");
+  assert.equal(passcodeMatches(`Basic ${Buffer.from("pair:café-table").toString("base64")}`, "café-table"), true);
 });

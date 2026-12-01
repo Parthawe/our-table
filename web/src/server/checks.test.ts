@@ -122,6 +122,12 @@ test("a sparse illustration needs review, and Claude's own review reason is kept
   assert.equal(silent.review_reason, "The composition needs review.");
 });
 
+test("both named foods must also have visible drawing shapes", () => {
+  const plate = cleanComposition(composition({ shapes: Array.from({ length: 12 }, () => shape("fried-fish")) }), mealA, mealB);
+  assert.equal(plate.status, "needs_review");
+  assert.match(plate.review_reason, /visible food from each/);
+});
+
 test("component ids must be slugs and appear once", () => {
   const plate = cleanComposition(composition({
     components: [
@@ -198,14 +204,25 @@ test("a trace can only sit on the storyteller's food, never the listener's own",
   assert.deepEqual(layer.traces.map((trace) => trace.component_id), ["", ""]);
 });
 
+test("motif evidence belongs to its claimed speaker and cannot span separate turns", () => {
+  const motif = story().motifs[0];
+  const layer = cleanStoryLayer(story({ motifs: [
+    { ...motif, source_slot: "A", evidence_quote: "one steel pot" },
+    { ...motif, source_slot: "A", evidence_quote: "mustard oil. The steel pot" },
+    motif,
+  ] }), storyInput);
+  assert.equal(layer.motifs.length, 1);
+  assert.equal(layer.motifs[0].source_slot, "B");
+});
+
 test("a motif without spoken evidence is dropped, and at most three survive", () => {
   const motif = story().motifs[0];
   const layer = cleanStoryLayer(story({
     motifs: [
       { ...motif, key: "flame", evidence_quote: "open fire" },
-      { ...motif, key: "steam", evidence_quote: "SMELLED of mustard" },
+      { ...motif, key: "steam", source_slot: "A", evidence_quote: "SMELLED of mustard" },
       { ...motif, key: "leaf", evidence_quote: "" },
-      { ...motif, key: "pan", near_component_id: "nowhere", evidence_quote: "fried small fish" },
+      { ...motif, key: "pan", source_slot: "A", near_component_id: "nowhere", evidence_quote: "fried small fish" },
       motif,
       { ...motif, key: "spoon", evidence_quote: "same one" },
     ],

@@ -16,7 +16,9 @@ let client: Anthropic | null = null;
 export function claudeConfigured() { return !!process.env.ANTHROPIC_API_KEY && !publicDemo(); }
 function getClient() {
   if (!claudeConfigured()) throw new LiveError("Add ANTHROPIC_API_KEY to web/.env.local to use live mode.", 503);
-  client ??= new Anthropic({ maxRetries: 1, timeout: 180_000 });
+  // Retrying an ambiguous response can bill another generation. Any retry must
+  // be deliberate and receive its own reservation; SDK retries stay disabled.
+  client ??= new Anthropic({ maxRetries: 0, timeout: 180_000 });
   return client;
 }
 
@@ -31,9 +33,11 @@ export async function structuredCall<Schema extends z.ZodType>(options: {
   effort: Effort;
 }): Promise<z.infer<Schema>> {
   const anthropic = getClient();
+  const format = betaZodOutputFormat(options.schema);
+  const inputBytes = Buffer.byteLength(JSON.stringify({ system: options.system, user: options.user, format }), "utf8");
   let reservation: string;
   try {
-    reservation = await reserve(options.route, worstCase(options.system.length + options.user.length, options.maxTokens));
+    reservation = await reserve(options.route, worstCase(inputBytes, options.maxTokens));
   } catch (error) {
     if (error instanceof BudgetError) throw new LiveError(error.message, 402);
     throw error;
@@ -46,7 +50,7 @@ export async function structuredCall<Schema extends z.ZodType>(options: {
       max_tokens: options.maxTokens,
       system: options.system,
       messages: [{ role: "user", content: options.user }],
-      output_config: { format: betaZodOutputFormat(options.schema), effort: options.effort },
+      output_config: { format, effort: options.effort },
     });
   } catch (error) {
     // Rejected requests (bad key, invalid params, rate limit) aren't billed. Anything else may have been.

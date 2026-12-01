@@ -12,7 +12,7 @@ export async function POST(request: Request) {
       listeningB: readTurn(body.listeningB, "The right seat's listening response"),
       components: readComponents(body.components),
     };
-    return once(body.requestId, () => writeStoryLayer(input));
+    return once(body.requestId, () => writeStoryLayer(input), { scope: "story", input });
   });
 }
 

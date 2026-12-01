@@ -29,7 +29,11 @@ test("the limit can be lowered but never raised past $1.50", () => {
   freshLedger("20");
   assert.equal(budgetLimit(), 1.5);
   freshLedger("-1");
-  assert.equal(budgetLimit(), 1.5);
+  assert.throws(budgetLimit, BudgetError);
+  freshLedger("0");
+  assert.equal(budgetLimit(), 0);
+  freshLedger("invalid");
+  assert.throws(budgetLimit, BudgetError);
 });
 
 test("reserve holds the worst case and settle records the actual cost", async () => {
@@ -151,6 +155,32 @@ test("a corrupt or unexpected ledger blocks live calls instead of resetting to z
   }
 });
 
-test("worst case counts input characters plus margin and the full output allowance", () => {
-  assert.equal(worstCase(3000, 16000), ((1000 + 2000) * 0.1 + 16000 * 0.5) / 1_000_000);
+test("reservation uses byte bounds, schema/framing overhead, and long-prompt rates", () => {
+  assert.equal(worstCase(3000, 16000), ((3000 + 4096) * 0.1 + 16000 * 0.5) / 1_000_000);
+  assert.equal(worstCase(100_000, 16000), ((100_000 + 4096) * 0.5 + 16000 * 2.5) / 1_000_000);
+  assert.throws(() => worstCase(NaN, 16000), BudgetError);
+});
+
+test("invalid reservations and corrupt numeric entries fail closed without overwriting", async () => {
+  const file = freshLedger();
+  for (const amount of [NaN, Infinity, -0.5, 0]) await assert.rejects(reserve("compose", amount), BudgetError);
+  for (const entry of [
+    { id: "test", route: "compose", at: "now", model: "claude-haiku-5-5", reserved: -1, actual: null },
+    { id: "test", route: "compose", at: "now", model: "claude-haiku-5-5", reserved: 0.1 },
+    { id: "test", route: "compose", at: "now", model: "claude-haiku-5-5", reserved: 0.1, actual: "oops" },
+    null,
+  ]) {
+    const text = JSON.stringify({ version: 1, entries: [entry] });
+    writeFileSync(file, text);
+    await assert.rejects(reserve("compose", 0.01), BudgetError);
+    assert.equal(readFileSync(file, "utf8"), text);
+  }
+});
+
+test("another process's ledger lock blocks a reservation without changing its file", async () => {
+  const file = freshLedger();
+  writeFileSync(`${file}.lock`, "owned by another process");
+  await assert.rejects(reserve("compose", 0.01), /locked by another update/);
+  assert.equal(readFileSync(`${file}.lock`, "utf8"), "owned by another process");
+  assert.throws(() => readFileSync(file), { code: "ENOENT" });
 });

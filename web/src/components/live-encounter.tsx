@@ -90,6 +90,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const requestIds = useRef({ compose: newId("compose"), story: newId("story") });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const noteHeadingRef = useRef<HTMLHeadingElement>(null);
+  const noteOpenerRef = useRef<HTMLButtonElement | null>(null);
 
   const refreshStatus = useCallback(() => {
     fetch("/api/live/status", { cache: "no-store" }).then((r) => r.json()).then((data) => { if (!data.error) setStatus(data); }).catch(() => undefined);
@@ -156,7 +157,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
 
   const done = (turn: Turn, spoken?: string) => {
     const next = spoken === undefined ? texts : { ...texts, [turn]: spoken };
-    if (stage !== turn || next[turn].trim().length < 3) return;
+    if (endPending || stage !== turn || next[turn].trim().length < 3) return;
     const index = turnOrder.indexOf(turn);
     textsRef.current = next;
     if (spoken !== undefined) setTexts(next);
@@ -301,7 +302,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   };
   const lit = turnDone("listening_b");
 
-  const closeNote = () => { setSelected(null); setEarlierNote((note) => note === "closed" ? note : "closed"); };
+  const closeNote = () => {
+    setSelected(null); setEarlierNote((note) => note === "closed" ? note : "closed");
+    requestAnimationFrame(() => {
+      if (noteOpenerRef.current?.isConnected) noteOpenerRef.current.focus();
+      else headingRef.current?.focus();
+    });
+  };
   const backToPlate = () => { setView("plate"); setEarlierNote("closed"); };
 
   const continueButton = <button className="primary-button" onClick={() => setStage("notice")}>Continue</button>;
@@ -368,7 +375,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
 
   // In corner mode each seat has its own food buttons, so the note opens on the side that tapped.
   const foodButtons = (from?: Slot) => plate && <div className="food-details" aria-label="Choose a food detail to explore">
-    {plate.components.map((item) => <button className="detail-button" key={item.id} aria-pressed={selected === item.id && (!from || tapSeat === from)}
+    {plate.components.map((item) => <button className="detail-button" data-note-trigger key={item.id} aria-pressed={selected === item.id && (!from || tapSeat === from)}
       onClick={() => { if (from) setTapSeat(from); setSelected(item.id); }}>{item.label}</button>)}
   </div>;
   const noteSection = plate && layer && <section className="note-area" aria-label="Plate story note">
@@ -407,7 +414,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
         <FoodIllustration earlier />
         <figcaption>Fictional example · authored soup/bread illustration</figcaption>
         <p className="supporting-copy">No pair has left a plate at this table yet, so this fictional plate shows how it works.</p>
-        <button className="secondary-button earlier-selector" onClick={() => setEarlierNote("overview")}>Select this earlier plate</button>
+        <button className="secondary-button earlier-selector" data-note-trigger onClick={() => setEarlierNote("overview")}>Select this earlier plate</button>
       </figure>
       <section className="note-area" aria-label="Earlier plate note">
         {earlierNote !== "closed" ? <div className="open-note">
@@ -484,7 +491,10 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     </section>;
   };
 
-  return <div className={`encounter live-encounter${tableMode ? " table-mode" : ""}${corner ? " corner-mode" : seats ? " stacked-mode" : ""}`} onKeyDown={(event) => {
+  return <div className={`encounter live-encounter${tableMode ? " table-mode" : ""}${corner ? " corner-mode" : seats ? " stacked-mode" : ""}`} onClickCapture={(event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>("button[data-note-trigger]");
+    if (button) noteOpenerRef.current = button;
+  }} onKeyDown={(event) => {
     if (event.key === "Escape" && (selected || earlierNote !== "closed")) { event.preventDefault(); closeNote(); }
   }}>
     {!corner && statusBar}
@@ -529,7 +539,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
 
     {!seats && <>
       {heading(view, true)}
-      {!result && view === "plate" && <div className={settingsShown && stage !== "warmup" ? "pre-reveal with-settings" : "pre-reveal"}>
+      {!result && view === "plate" && <div className={settingsShown && stage !== "warmup" ? "pre-reveal with-settings" : "pre-reveal"} inert={endPending || undefined}>
         {stage === "warmup" && <><TableSettings progress={progress} />{continueButton}</>}
         {stage !== "warmup" && <div className="pre-reveal-main">{turnForm}{sharedStage}</div>}
         {settingsShown && stage !== "warmup" && <TableSettings progress={progress} compact />}
@@ -611,7 +621,7 @@ function SharePanel({ share, error, idSuffix, onAgree, onPrivate }: { share: Sha
   return <section className="share-panel" aria-labelledby={`share-heading${idSuffix}`}>
     <h2 id={`share-heading${idSuffix}`}>Leave our plate on the table for the next pairs?</h2>
     <p>If you both agree, this computer keeps the drawing, the food names, a short paraphrase of each memory, how they were combined, the paraphrased details you noticed in each other&apos;s stories, the drawings beside them, and the time it was saved.</p>
-    <p>It doesn&apos;t keep your typed words, any exact quotes, or anything that names you. The plate stays on this computer. It isn&apos;t published or sent anywhere.</p>
+    <p>Your full typed answers and the fields marked as exact quotes aren&apos;t saved. The summaries can still contain personal details, so review both stories before agreeing. The saved plate stays on this computer; saving doesn&apos;t publish it online.</p>
     {share === "error" && <p role="alert">Your plate hasn&apos;t been saved yet. {error}</p>}
     <div className="action-row">
       <button className="primary-button" disabled={share === "saving"} onClick={onAgree}>{share === "saving" ? "Saving your plate…" : share === "error" ? "Try saving again" : "Both of us agree"}</button>
@@ -638,7 +648,7 @@ function EarlierPlate({ plate, plates, index, note, headingRef, onSelect, onNote
         <span className="supporting-copy" aria-live="polite">Plate {index + 1} of {plates.length}</span>
         <button className="secondary-button" disabled={index === plates.length - 1} onClick={() => onSelect(index + 1)}>Older plate</button>
       </div>
-      <button className="secondary-button earlier-selector" aria-pressed={note !== "closed"} onClick={() => onNote("overview")}>Select this earlier plate</button>
+      <button className="secondary-button earlier-selector" data-note-trigger aria-pressed={note !== "closed"} onClick={() => onNote("overview")}>Select this earlier plate</button>
       <div className="earlier-strip" aria-label="Earlier plates, newest first">
         {plates.map((item, i) => <button key={item.id} className="earlier-thumb" aria-pressed={i === index} onClick={() => onSelect(i)}
           aria-label={`Earlier plate ${i + 1}: ${foodsLine(item)}`}><LivePlate shapes={item.shapes} label="" /></button>)}

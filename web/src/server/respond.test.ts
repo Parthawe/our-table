@@ -23,18 +23,26 @@ test("once allows a deliberate retry after a failure", async () => {
   assert.equal(await once("story-retry-0001", async () => "ok"), "ok");
 });
 
-test("a late failure doesn't evict a newer call under the same id", async () => {
+test("cache pressure never evicts a request that is still running", async () => {
   let rejectOld!: (error: Error) => void;
   const old = once("moma-stale-0001", () => new Promise<string>((_, reject) => { rejectOld = reject; }));
-  // Push 200 other ids through so the pending call is evicted from the map.
+  // Completed requests may be evicted; this unresolved request must stay.
   for (let index = 0; index < 201; index += 1) await once(`filler-${String(index).padStart(4, "0")}`, async () => index);
   let calls = 0;
-  const fresh = once("moma-stale-0001", async () => { calls += 1; return "fresh"; });
+  const duplicate = once("moma-stale-0001", async () => { calls += 1; return "fresh"; });
+  assert.equal(duplicate, old);
   rejectOld(new Error("old call failed"));
   await assert.rejects(old);
-  await fresh;
-  await once("moma-stale-0001", async () => { calls += 1; return "again"; });
+  await assert.rejects(duplicate);
+  await once("moma-stale-0001", async () => { calls += 1; return "retry"; });
   assert.equal(calls, 1);
+});
+
+test("request ids are scoped by route and conflicting input is rejected", async () => {
+  const id = "scoped-request-001";
+  assert.equal(await once(id, async () => "plate", { scope: "compose", input: { meal: "fish" } }), "plate");
+  assert.equal(await once(id, async () => "layer", { scope: "story", input: { meal: "fish" } }), "layer");
+  assert.throws(() => once(id, async () => "wrong plate", { scope: "compose", input: { meal: "bread" } }), /different input/);
 });
 
 test("once rejects a missing or malformed request id", () => {
@@ -44,7 +52,7 @@ test("once rejects a missing or malformed request id", () => {
 });
 
 test("handle returns LiveError messages and hides other errors", async () => {
-  const post = (body: string) => new Request("http://127.0.0.1/api", { method: "POST", body });
+  const post = (body: string) => new Request("http://127.0.0.1/api", { method: "POST", headers: { "content-type": "application/json" }, body });
   const bad = await handle(post("not json"), async () => 1);
   assert.equal(bad.status, 400);
   const refused = await handle(post("{}"), async () => { throw new LiveError("Over budget.", 402); });
@@ -61,4 +69,20 @@ test("handle returns LiveError messages and hides other errors", async () => {
   }
   const ok = await handle(post('{"a":1}'), async (body) => body);
   assert.deepEqual(await ok.json(), { a: 1 });
+});
+
+test("foreign sites, remote hosts, simple text posts and arrays cannot invoke local work", async () => {
+  for (const request of [
+    new Request("http://127.0.0.1/api", { method: "POST", headers: { "content-type": "application/json", origin: "https://foreign.example" }, body: "{}" }),
+    new Request("http://127.0.0.1/api", { method: "POST", headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" }, body: "{}" }),
+    new Request("https://hosted.example/api", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }),
+    new Request("http://127.0.0.1/api", { method: "POST", body: "{}" }),
+    new Request("http://127.0.0.1/api", { method: "POST", headers: { "content-type": "application/json" }, body: "[]" }),
+  ]) {
+    let called = false;
+    const response = await handle(request, async () => { called = true; });
+    assert.ok(response.status >= 400);
+    assert.equal(called, false);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
 });

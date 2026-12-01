@@ -19,6 +19,17 @@ export function momaConfigured() { return !!process.env.MOMA_API_TOKEN; }
 type RawObject = Record<string, unknown>;
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 
+function safeThumbnail(value: unknown): string | null {
+  try {
+    const url = new URL(text(value));
+    if (url.protocol !== "https:" || url.hostname !== "api.moma.org" || url.port || url.username || url.password) return null;
+    // API responses must not pass query credentials or fragments to a browser.
+    url.search = "";
+    url.hash = "";
+    return url.href;
+  } catch { return null; }
+}
+
 function normalize(raw: RawObject): MomaCandidate | null {
   if (!raw || typeof raw !== "object") return null; // one malformed entry shouldn't empty the whole search
   const objectNumber = text(raw.objectNumber);
@@ -27,7 +38,6 @@ function normalize(raw: RawObject): MomaCandidate | null {
   const objectID = typeof raw.objectID === "number" || typeof raw.objectID === "string" ? Number(raw.objectID) : NaN;
   if (!objectNumber || !title || !Number.isInteger(objectID) || objectID <= 0) return null;
   // fullImage points at a host that doesn't resolve publicly; the API-hosted thumbnail does.
-  const thumb = text(raw.thumbnail);
   return {
     objectNumber,
     title,
@@ -37,7 +47,7 @@ function normalize(raw: RawObject): MomaCandidate | null {
     classification: text(raw.classification),
     creditLine: text(raw.creditLine),
     onView: Number(raw.onView) === 1,
-    thumbnail: /^https:\/\/api\.moma\.org\//.test(thumb) ? thumb : null,
+    thumbnail: safeThumbnail(raw.thumbnail),
     url: `https://www.moma.org/collection/works/${objectID}`,
   };
 }

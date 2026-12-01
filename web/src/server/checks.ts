@@ -89,6 +89,11 @@ export function cleanComposition(raw: RawComposition, mealA: string, mealB: stri
   let review = raw.review_reason.trim();
   if (status === "ok" && !bothSeats) { status = "needs_review"; review = "The plate needs a food grounded in each person's memory."; }
   if (status === "ok" && shapes.length < 8) { status = "needs_review"; review = "The illustration came back too sparse to show both foods."; }
+  const drawnSeats = new Set(shapes.filter((shape) => shape.fill !== "none" || (shape.stroke !== "none" && shape.stroke_width > 0))
+    .map((shape) => components.find((component) => component.id === shape.component_id)?.source_slot));
+  if (status === "ok" && !(["A", "B"] as const).every((seat) => drawnSeats.has(seat))) {
+    status = "needs_review"; review = "The illustration needs a visible food from each person's memory.";
+  }
 
   return {
     status,
@@ -131,7 +136,7 @@ export function cleanStoryLayer(raw: RawStory, input: StoryInput): StoryLayer {
   const ids = new Set(input.components.map((item) => item.id));
   const seatOf = new Map(input.components.map((item) => [item.id, item.source_slot]));
   const listening: Record<Slot, string> = { A: input.listeningA, B: input.listeningB };
-  const everything = [input.mealA, input.mealB, input.listeningA, input.listeningB].join("\n");
+  const evidence: Record<Slot, string[]> = { A: [input.mealA, input.listeningA], B: [input.mealB, input.listeningB] };
   const traces = (["A", "B"] as const).flatMap((listener) => {
     const trace = raw.traces.find((item) => item.listener_slot === listener && item.text.trim());
     if (!trace) return [];
@@ -150,7 +155,7 @@ export function cleanStoryLayer(raw: RawStory, input: StoryInput): StoryLayer {
     }];
   });
   const motifs = raw.motifs
-    .filter((motif) => quotedIn(motif.evidence_quote, everything))
+    .filter((motif) => evidence[motif.source_slot].some((turn) => quotedIn(motif.evidence_quote, turn)))
     .slice(0, 3)
     .map((motif) => ({ key: motif.key, near_component_id: ids.has(motif.near_component_id) ? motif.near_component_id : "", source_slot: motif.source_slot, reason: motif.reason.trim().slice(0, 100) }));
   const complete = traces.length === 2;

@@ -2,6 +2,7 @@ import { LiveError } from "../../../../server/claude";
 import { findCollectionWorks } from "../../../../server/live";
 import { momaConfigured } from "../../../../server/moma";
 import { handle, once } from "../../../../server/respond";
+import { publicDemo } from "../../../../server/public-mode";
 
 // Works without Claude: plain title matches. With a Claude key, Claude chooses and explains instead.
 export async function POST(request: Request) {
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
     }) : [];
     if (!searches.length || !components.length) throw new LiveError("The plate has no foods to search for yet.", 400);
     const combination = typeof body.combination === "string" ? body.combination.slice(0, 300) : "";
-    return once(body.requestId, () => findCollectionWorks({ searches, components, combination }));
-  });
+    const input = { searches, components, combination };
+    return once(body.requestId, () => findCollectionWorks(input), { scope: "moma", input });
+  }, { publicRead: publicDemo() });
 }
