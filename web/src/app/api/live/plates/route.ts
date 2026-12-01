@@ -2,6 +2,7 @@ import { PlateStoreError, deletePlate, listPlates, savePlate } from "../../../..
 import { hostedLive, publicDemo } from "../../../../server/public-mode.ts";
 import { requireLocalRequest } from "../../../../server/request-policy.ts";
 import { LiveError } from "../../../../server/errors.ts";
+import { removeKeepsakesFor } from "../../../../server/keepsakes.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,7 @@ export async function DELETE(request: Request) {
     const body = await readBody(request);
     if (body.operator !== "remove-plate" || typeof body.id !== "string") throw new PlateStoreError("Removal needs the plate id and operator confirmation.");
     if (!deletePlate(body.id)) throw new PlateStoreError("That plate isn't on the table.", 404);
+    removeKeepsakesFor(body.id);
     return Response.json({ removed: body.id }, { headers: noStore });
   } catch (error) { return failure(error); }
 }

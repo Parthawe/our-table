@@ -30,6 +30,14 @@ Written December 1, 2026, after PRs #16–#24 were merged into `main`. One page:
 - After naming, earlier pairs' dishes rest in lines across the open table. Tapping one brings it to the corner; several can come at once.
 - The listening layer takes about 5 s. Claude spend so far is about $0.07 of the $1.50 cap.
 
+## Running the table at the venue
+
+From `web/`: `PATH=/usr/local/bin:$PATH npm run table`, then open `http://127.0.0.1:3100/table-mode` in Chrome, fullscreen.
+
+- `npm run table` also listens on the local network, so phones on the same Wi-Fi can open the keepsake QR code. The table's own API still accepts requests only from the Mac itself; other devices can open only `/k/<code>` links, which show the painted dish image and nothing else.
+- If the QR address is wrong (for example, a second network adapter), set `OUR_TABLE_KEEP_ORIGIN=http://<mac-address>:3100` in `web/.env.local`.
+- The live table on the public page: once Render is set up (`handoffs/hosted-live.md`), add a GitHub repository variable `OUR_TABLE_LIVE_URL` with the Render address (Settings → Secrets and variables → Actions → Variables). The next deploy shows "Sit at the live table" on the public home page. The hosted copy keeps no plates, so it shows no QR codes.
+
 ## Left to do
 
 | # | Task | Owner | By |

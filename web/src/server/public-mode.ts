@@ -14,5 +14,5 @@ export function hostedLive() {
 }
 
 export function publicPageDestination(pathname: string) {
-  return publicDemo() && /^\/(live|table-mode|operator)(\/|$)/.test(pathname) ? "/table" : null;
+  return publicDemo() && /^\/(table-mode|operator)(\/|$)/.test(pathname) ? "/" : null;
 }

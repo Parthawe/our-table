@@ -145,7 +145,7 @@ test("an exhausted allowance refuses a ticket with 402 before calling Deepgram",
   delete process.env.DEEPGRAM_API_KEY;
 });
 
-test("the microphone is allowed only on the live routes; the camera stays blocked everywhere", async () => {
+test("the microphone is allowed only at the table; the camera stays blocked everywhere", async () => {
   const rules = await nextConfig.headers!();
   const policyFor = (route: string) => {
     let value = "";
@@ -156,7 +156,6 @@ test("the microphone is allowed only on the live routes; the camera stays blocke
     }
     return value;
   };
-  assert.equal(policyFor("/live"), "microphone=(self), camera=()");
   assert.equal(policyFor("/table-mode"), "microphone=(self), camera=()");
-  for (const route of ["/", "/table", "/operator", "/plate"]) assert.equal(policyFor(route), "microphone=(), camera=()");
+  for (const route of ["/", "/replay", "/operator"]) assert.equal(policyFor(route), "microphone=(), camera=()");
 });

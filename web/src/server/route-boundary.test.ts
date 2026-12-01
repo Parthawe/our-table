@@ -21,8 +21,8 @@ test("public mode denies every saved-plate operation before reading the local st
       assert.equal(response.headers.get("cache-control"), "no-store");
       assert.doesNotMatch(await response.text(), /malformed store/);
     }
-    for (const route of ["/live", "/table-mode", "/operator", "/operator/"]) assert.equal(publicPageDestination(route), "/table");
-    assert.equal(publicPageDestination("/table"), null);
+    for (const route of ["/table-mode", "/operator", "/operator/"]) assert.equal(publicPageDestination(route), "/");
+    assert.equal(publicPageDestination("/replay"), null);
     assert.equal(readFileSync(file, "utf8"), "private malformed store must never be read or exposed");
   } finally {
     if (previousFlag === undefined) delete process.env.OUR_TABLE_PUBLIC_DEMO; else process.env.OUR_TABLE_PUBLIC_DEMO = previousFlag;

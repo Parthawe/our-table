@@ -124,6 +124,7 @@ export function createReplayBackend(): TableBackend {
       return { plate: saved };
     },
     listPlates: async () => [...plates],
+    keep: async () => null,
   };
 }
 

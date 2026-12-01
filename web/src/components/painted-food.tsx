@@ -9,8 +9,8 @@ import type { PlateShape } from "../lib/live-types";
 export function PaintFilters({ id }: { id: string }) {
   return <>
     <filter id={`${id}-paint`} x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="warp" />
-      <feDisplacementMap in="SourceGraphic" in2="warp" scale="3" xChannelSelector="R" yChannelSelector="G" result="wobble" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="3" seed="4" result="warp" />
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="5.5" xChannelSelector="R" yChannelSelector="G" result="wobble" />
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain" />
       <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.25" result="dry" />
       <feComposite in="wobble" in2="dry" operator="in" />
@@ -28,7 +28,7 @@ export function PaintFilters({ id }: { id: string }) {
     </filter>
     <filter id={`${id}-pencil`} x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="scratch" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="scratch" />
       <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.6" result="tooth" />
       <feComposite in="scratch" in2="tooth" operator="in" />
     </filter>
