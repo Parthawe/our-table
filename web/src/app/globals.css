@@ -311,7 +311,7 @@ main:has(> .corner-mode) { overflow: hidden; }
 .table-mode.corner-mode { padding: 0; min-height: 0; }
 .seats-layout.corner { --edge: min(560px, 52vh); position: fixed; inset: 0; overflow: hidden; }
 .seats-layout.corner .seat-panel {
-  position: absolute; overflow: auto; overscroll-behavior: contain; padding: 22px 28px;
+  position: absolute; overflow: hidden; padding: 22px 28px;
   display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 28px; align-items: start;
 }
 .seats-layout.corner .seat-panel.seat-a {
@@ -323,9 +323,7 @@ main:has(> .corner-mode) { overflow: hidden; }
   left: var(--edge); right: 0; bottom: 0; height: var(--edge);
   border-top: 2px dashed rgba(85, 116, 74, 0.5);
 }
-.seats-layout.corner .seat-panel.seat-open { grid-template-columns: minmax(0, 1fr); }
-.seats-layout.corner .seat-panel.seat-open .seat-dish { display: none; }
-.seats-layout.corner .seat-main { min-width: 0; }
+.seats-layout.corner .seat-main { min-width: 0; max-height: calc(var(--edge) - 44px); overflow-y: auto; overscroll-behavior: contain; }
 .seats-layout.corner .seat-open .seat-main:has(> .note-area) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
 .seats-layout.corner .encounter-heading { margin-block: 0 12px; }
 .seats-layout.corner .encounter-heading h1, .seats-layout.corner .panel-title { font-size: clamp(30px, 2.6vw, 44px); line-height: 1.12; margin: 0; }
@@ -349,7 +347,7 @@ main:has(> .corner-mode) { overflow: hidden; }
 .corner-shared .encounter-status p { font-size: 14px; }
 .corner-shared .end-controls { position: absolute; right: 28px; bottom: 16px; margin: 0; padding: 0; border: 0; }
 .corner-centre { position: absolute; left: 24px; bottom: 16px; top: 16px; display: flex; align-items: flex-end; }
-.corner-centre .candle { max-width: 110px; margin: 0 0 0 40px; }
+.corner-candle { position: absolute; right: 48px; top: 50%; transform: translateY(-50%); width: 110px; pointer-events: none; }
 .corner-plate { display: flex; align-items: flex-end; gap: 24px; height: 100%; }
 .corner-plate .live-plate { transform: rotate(45deg); height: 100%; width: auto; max-width: none; }
 .table-mode .corner-plate .live-plate { max-width: none; }
@@ -399,3 +397,17 @@ main:has(> .corner-mode) { overflow: hidden; }
 .seats-layout.corner .speech-captions { min-height: 4.5em; font-size: 18px; }
 .corner-shared > .speech-setup { position: absolute; top: 12px; left: 24px; width: calc(45% - 48px); max-height: calc(100% - 80px); overflow-y: auto; margin: 0; z-index: 1; background: var(--paper); font-size: 15px; }
 .corner-shared > .speech-setup p { font-size: 14px; }
+
+/* The touchscreen lies flat as the tabletop. Side-by-side table mode: both place settings and the candle
+   sit on the near edge, where the two chairs are, and never move or resize between stages. Only the
+   surface above them scrolls. */
+.live-encounter.table-mode:has(> .table-edge) { --edge-h: clamp(220px, 30vh, 340px); height: 100vh; padding-block: 0; overflow: hidden; }
+.table-surface { height: calc(100vh - var(--edge-h)); overflow-y: auto; overscroll-behavior: contain; padding-block: 24px 16px; }
+.table-edge { position: fixed; left: 0; right: 0; bottom: 0; height: var(--edge-h); display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: end; justify-items: center; padding: 0 clamp(24px, 4vw, 80px) 10px; border-top: 2px dashed rgba(143, 130, 109, 0.45); pointer-events: none; }
+.table-edge .table-settings.single { width: auto; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.table-edge .table-settings.single svg { height: calc(var(--edge-h) - 66px); width: auto; margin-inline: auto; }
+.table-edge .candle { width: 90px; max-width: none; height: calc(var(--edge-h) - 64px); margin-bottom: 44px; }
+.table-edge .settings-labels { height: 46px; align-content: start; margin-top: 4px; }
+.table-edge .settings-labels p { line-height: 1.3; }
+.table-surface .live-plate { max-width: min(560px, calc(100vh - var(--edge-h) - 250px)); }
