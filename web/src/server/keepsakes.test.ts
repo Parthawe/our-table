@@ -90,6 +90,14 @@ test("the keep route refuses requests from other sites or hosts, and the phone p
   assert.equal(hosted.status, 403);
   const missing = await GET(new Request("http://192.168.1.20:3100/k/" + "b".repeat(32)), { params: Promise.resolve({ code: "b".repeat(32) }) });
   assert.equal(missing.status, 404);
-  const malformed = await GET(new Request("http://192.168.1.20:3100/k/nope"), { params: Promise.resolve({ code: "nope" }) });
+  const malformed = await GET(new Request("http://192.168.1.20:3100/k/nope<script>"), { params: Promise.resolve({ code: "nope<script>" }) });
   assert.equal(malformed.status, 404);
+  for (const response of [missing, malformed]) {
+    assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const html = await response.text();
+    assert.match(html, /<h1>This dish is no longer kept at the table\.<\/h1>/);
+    assert.match(html, /font-family:Caveat/, "the same style as the keepsake page");
+    assert.doesNotMatch(html, /nope|<script>|b{32}|<img/, "nothing from the request is echoed");
+  }
 });
