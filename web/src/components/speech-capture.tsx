@@ -17,8 +17,8 @@ const write = (key: string, value: string | null) => {
   try { if (value === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch { /* per-machine convenience only */ }
 };
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+async function post<T>(url: string, body: unknown, options?: { signal?: AbortSignal }): Promise<T> {
+  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: options?.signal });
   const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
   if (!response.ok) throw new Error(json.error ?? "The request failed.");
   return json as T;
