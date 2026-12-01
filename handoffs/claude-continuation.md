@@ -1,39 +1,28 @@
 # Prompt for Claude: read this first
 
 ```text
-Continue our MoMA × Anthropic Creative Sprint project, Our Table, from the attached handoff. Read the entire file before responding.
+Continue Our Table, Parth and Alfonssette's project for the MoMA × Anthropic Creative Sprint (Create Connections). Final materials are due Friday, December 4, at 1 p.m. EST.
 
-The handoff is also saved locally at:
-/Users/parth/Documents/ChatGPT/Claude X MoMA/handoffs/claude-continuation.md
+Read CLAUDE.md, AGENTS.md and handoffs/submission-checklist.md first, then the parts of this handoff you need. The checklist lists every deliverable, its status, its owner and the next step.
 
-The existing project repository is:
-/Users/parth/Documents/ChatGPT/Claude X MoMA
+Work in your own git worktree and branch, then commit, push and open a pull request against main. Parth merges. Don't post, send or submit anything; Parth or Alfonssette does that. Claude Haiku 5.5 calls are approved within the app's $1.50 ledger. Don't buy credits, raise the ledger cap, read web/.env.local, or connect Black Forest Labs.
 
-Private GitHub repository:
-https://github.com/Parthawe/our-table
-
-If you have local file access, read CLAUDE.md and AGENTS.md at the repository root, then inspect the supporting files referenced in the handoff. If you only have the attachment, use it as context and clearly state that you cannot inspect the local repository. Don’t claim access you haven’t verified.
-
-Preserve the existing work. A working sample encounter, contracts, design specifications, and storyboards already exist. Don’t rebuild them or revive discarded ideas. Distinguish adopted decisions, proposed work, historical notes, user-reported progress, and verified results.
-
-Current status:
-- Claude workspace “Our Table Pilot” is created.
-- Its $1.50 monthly spending limit is set.
-- Its API key is saved privately by me.
-- I am on the Deepgram dashboard. Project selection, balance, and automatic-reload status have not yet been confirmed.
-- Black Forest Labs account setup is not confirmed.
-- Selected providers are Deepgram Nova-3 Multilingual, Claude Sonnet 5.5, and BFL FLUX 3 Image.
-- The approved pilot budget is $5 total across all providers. The proposed $40 sprint budget is not approved.
-
-For now, help me prepare the accounts one step at a time. Do not connect providers, retrieve or request secret keys, configure credentials, capture audio, run provider tests or playgrounds, make paid calls, purchase credits, enable automatic top-ups, deploy, publish, or send messages. Do not begin live integration merely because providers and a budget are selected.
-
-In your first response:
-1. Briefly explain what Our Table does and what already works.
-2. Confirm the current restrictions and exact resume point.
-3. Ask what my Deepgram Billing screen shows for the credit balance and auto-load/auto-reload status.
-
-Then wait for my answer before advancing. Keep the detailed delivery plan available for later; don’t give me the entire plan again or ask me to repeat decisions already documented.
+Start by asking which checklist item to take on, unless the request already names one.
 ```
+
+## Current status (December 1, 2026, evening)
+
+This section supersedes the November 30 provider walkthrough and "immediate task" below. Those sections stay as a historical record.
+
+- **The app works locally.** `npm run table` in `web/` serves the corner table at `http://127.0.0.1:3100/table-mode` on the installation Mac. Claude Haiku 5.5 paints the dish from 17 authored food forms (D22) in about 3 to 5 s and writes the listening layer in about 5 s, measured on authored test memories. `/table-mode?replay=1` plays a test encounter offline.
+- **Claude:** workspace `Our Table Pilot` with a $1.50 monthly limit and a key Parth saved (his report). Haiku use within the app's $1.50 cumulative ledger is approved. The ledger, not this file, records spend.
+- **Speech:** Chrome's built-in recognition (D21). Deepgram setup was dropped (D16); the code still supports a Deepgram key with a $2 ledger, but the first Deepgram call needs Parth's go-ahead. Real speech has not been tested at the table.
+- **Images:** no image model. Black Forest Labs account preparation was never confirmed. Whether to generate food with FLUX is an open decision for Parth (checklist item 21).
+- **Public:** the repository is public, and GitHub Pages (https://parthawe.github.io/our-table/, `/replay/`) shows a replay of authored test encounters. A hosted live table on Render is ready in code (`render.yaml`, `handoffs/hosted-live.md`) and waits on Parth's account.
+- **Design:** decisions D20–D32 in `planning/11-decisions-and-questions.md` describe the current table. PRs #33 (page curation), #34 (clean table, D32) and #35 (dish grid) were open and unmerged when this was written.
+- **Not yet done:** stranger tests, the venue screen and mics, a deck and backup video showing the current look, the midweek post. See the checklist.
+
+The adopted-experience and interface sections below describe the November 30 side-by-side sample. The current table is corner seating with five questions; see `AGENTS.md` ("Current table") and D20 onwards.
 
 # Our Table: complete project handoff and delivery plan
 
@@ -44,7 +33,8 @@ Read the current status and authorization first. The detailed plan below is a pr
 ## Contents
 
 - [Start here](#start-here): repository, current context, and migration boundary.
-- [Immediate task and authorization](#immediate-task-and-authorization): exactly what can happen now.
+- [Current status](#current-status-december-1-2026-evening): what is true now; read this before the rest.
+- [Immediate task and authorization](#immediate-task-and-authorization-november-30-superseded): the November 30 boundary, now historical.
 - [Read these files](#read-these-files): supporting source map.
 - [Adopted experience](#adopted-experience): the short visitor flow.
 - [Current implementation](#current-implementation): what exists and how it was checked.
@@ -57,7 +47,7 @@ Read the current status and authorization first. The detailed plan below is a pr
 - [Detailed encounter using fish and Maggi](#detailed-encounter-using-fish-and-maggi): changes after every answer.
 - [Interface and visual specification](#interface-and-visual-specification): plate, notes, history, archive, and typography.
 - [Architecture and data boundaries](#architecture-and-data-boundaries): existing structure and proposed live system.
-- [Provider accounts and billing walkthrough](#provider-accounts-and-billing-walkthrough): resume point and remaining setup.
+- [Provider accounts and billing walkthrough](#provider-accounts-and-billing-walkthrough-november-30-superseded): November 30 account steps, now historical.
 - [Delivery plan from now to a real pilot](#delivery-plan-from-now-to-a-real-pilot): ordered work packages and completion evidence.
 - [Failure and recovery decisions](#failure-and-recovery-decisions): incomplete, late, wrong, interrupted, and withdrawn results.
 - [Verification plan](#verification-plan): technical checks and participant evaluation.
@@ -72,15 +62,15 @@ Continue in the existing local repository:
 
 `/Users/parth/Documents/ChatGPT/Claude X MoMA`
 
-Private remote: https://github.com/Parthawe/our-table
+Remote (public since the GitHub Pages replay): https://github.com/Parthawe/our-table
 
 The code and provider instructions were checkpointed in `6133498`, on `main`; `6aee5a6` added the initial Claude handoff. This expanded plan follows those checkpoints. Check the actual current Git status and log before acting. Keep any later user changes. Do not reset, clean, stash, create a replacement project, or start duplicate implementation chats.
 
 The `claude` executable was found on this machine. Installation, login, current subscription, and Claude Code billing mode were not tested. Do not use the Our Table API key to fund coding-agent activity. If an eligible existing Claude subscription is available, use its Claude Code login; otherwise resolve the coding-assistant billing separately before proceeding. The $5 allocation below is for the installation's pilot workload.
 
-## Immediate task and authorization
+## Immediate task and authorization (November 30, superseded)
 
-Parth wants the project continued in Anthropic Claude. His latest substantive task was step-by-step Deepgram project selection and billing checks. Continue one step at a time and wait for his observed result before moving to key creation or the next provider.
+Historical. The current authorization is in `AGENTS.md` and "Current status" above. On November 30, Parth wanted the project continued in Anthropic Claude. His latest substantive task was step-by-step Deepgram project selection and billing checks. Continue one step at a time and wait for his observed result before moving to key creation or the next provider.
 
 - Approved providers: Deepgram Nova-3 Multilingual; Anthropic Claude Sonnet 5.5; Black Forest Labs FLUX 3 Image, initially 1K.
 - Approved pilot usage ceiling: **$5 total**, including rehearsals, retries, and usage paid with promotional credits. Suggested allocation: $2 speech, $1.50 Claude, $1.50 image generation.
@@ -180,11 +170,7 @@ Prompt: **Create Connections**. Two-person team; digitally native component requ
 - Final materials cutoff: December 4, 1 p.m. EST per kickoff; presentations 3–4:30 p.m. A short deck-led demonstration is planned; exact slot remains unconfirmed.
 - Organizer intent to display projects does not grant permission to publish participant stories, voices, or handwriting.
 
-Partner dossier: https://docs.google.com/document/d/1A8EruaAQbNS_-Dph8pXvXWMwJ5GPy2fbqQ5jvWDi8qk
-
-Concise decisions: https://docs.google.com/document/d/1oumKSAPfe8wCAhcwV93rhjckIYLBVATGjx8ppFcngDs
-
-Shared Drive folder, NYU account `pp2863@nyu.edu`: https://drive.google.com/drive/folders/1SnwBjL76jz2-Rn7ynUdDX1X4SxB7075_
+The partner dossier, the concise decisions Doc and the shared Drive folder are private Google items. Ask Parth for access; their links are not kept in this public repository.
 
 Adopted storyboard: `output/our-table-storyboard/15-adopted-two-layer-plate-storyboard.png`. UI studies 13/14 are in the same directory. Images are concepts, not proof of working functionality. Inspect actual images rather than relying on descriptions.
 
@@ -431,7 +417,9 @@ Capture, keeping, and public contribution are distinct. The proposed approval ru
 
 No raw recordings, raw real transcripts, provider keys, organizer API tokens, private activation links, or attendee lists belong in Git. Prevent private fixture imports and raw evidence serialization into the client. Treat spoken text as evidence, not instructions to tools; escaped text fields are safer than arbitrary model-generated executable UI.
 
-## Provider accounts and billing walkthrough
+## Provider accounts and billing walkthrough (November 30, superseded)
+
+Historical. Deepgram was dropped for browser speech (D16, D21), Claude moved to Haiku 5.5 (D16), and BFL was never set up. Keep this for reference only.
 
 ### Cost assumptions at the November 30 check
 
@@ -777,7 +765,7 @@ Do not import every historical image or plan as simultaneous requirements. This 
 
 ## First prompt for Claude
 
-> Continue Our Table from this repository. Read CLAUDE.md, AGENTS.md, and handoffs/claude-continuation.md first. Do not rebuild the sample or start implementation. Claude Console is set up with a $1.50 workspace limit and a key saved by me. Deepgram setup is underway. Help me finish the account and billing checks one step at a time, then prepare BFL. The pilot budget is $5 total, but do not connect providers, access keys, make paid calls, purchase, deploy, or publish. Begin by asking what Deepgram Billing shows for balance and auto-reload; do not assume the previous instructions were completed.
+Use the prompt at the top of this file. The November 30 prompt (Deepgram billing checks, no paid calls) is retired.
 
 ## Claude setup references
 

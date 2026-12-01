@@ -2,6 +2,8 @@
 
 Written December 1, 2026, after PRs #16–#24 were merged into `main`. One page: where things are, what's left, who does it, and by when.
 
+**Update, December 1 evening:** the to-do table below is superseded by [`submission-checklist.md`](submission-checklist.md). "What the table does now" predates D28–D32 (no placemat cards, plate-centred settings, dish grid, QR keepsakes); see `AGENTS.md` for the current table. The venue and failure sections still apply.
+
 ## Where to find things
 
 | What | Where |
