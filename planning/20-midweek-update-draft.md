@@ -30,12 +30,18 @@ From the two meal memories, Claude Haiku 5.5 composes one dish that holds a food
 
 ## Suggested images
 
-1. `design/studies/2026-12-01/plate-library/forms.png`: the 17 drawn food forms Claude composes from. Caption: "The food forms Claude picks from. Labels stay in each person's own words."
-2. `design/studies/2026-12-01/plate-library/before-after.png`: the old plate (46 s) beside three plates from the new library (about 3.6 s each). Caption: "Same memories, before and after. Test memories, no visitor's words."
-3. Screenshot to capture (not yet taken): `/table-mode` in corner seating after the dish is ready, showing both placemats, the dish in both plates and one painted rim. Use the stored sample or test memories only, and label it "test content".
-4. Screenshot to capture (not yet taken): the open table after naming, with the tablecloth objects and earlier dishes in their lines. Same labeling.
+The files are in `output/midweek/` (git-ignored, so they exist only on the machine that captured them). Screenshots 1–3 are from `/table-mode?replay=1` on `main` at `28079a5`, in corner seating at 1920×1080. The replay uses the authored fish and Maggi test memories, and its dish is drawn from the same food forms the live table uses but placed by hand, not by Claude. Nothing was sent to Claude, MoMA or a speech service; the only requests were the page and the tablecloth texture. Each screenshot shows the on-screen label "Replay of a test encounter".
 
-No screenshots were captured for this draft. The local dev server reads the real environment file, and there is no mocked-data mode for `/table-mode` yet, so capturing would risk paid calls. If the demo-replay work lands a replay mode, capture 3 and 4 from it and save them under `output/midweek/` (git-ignored).
+Post these four, in this order:
+
+1. `output/midweek/02-dish-in-both-plates.png`: the dish painted inside both plates, each turned to its seat, with both rims painted and the listening notes beside them. Caption: "Replay of a test encounter: one dish from two meal memories, inside both plates. Test memories, no visitor's words."
+2. `output/midweek/01-rim-paints-in.png`: the left seat has answered question 4 and its rim has painted in; the right seat is still answering and its plate is plain. Caption: "The rim paints in once you say what stayed with you. Test content."
+3. `output/midweek/03-tablecloth-and-earlier-dishes.png`: after naming, two earlier dishes brought across the table, more dishes waiting on the right edge, and the pair's drawn objects on the cloth. Caption: "After naming: earlier pairs' dishes, brought across the table. Sample dishes, test content."
+4. `output/midweek/04-food-forms.png` (copy of `design/studies/2026-12-01/plate-library/forms.png`): the 17 drawn food forms Claude composes from. Caption: "The food forms Claude picks from. Labels stay in each person's own words."
+
+Spare: `output/midweek/05-before-after.png` (copy of `before-after.png`): the old plate (46 s) beside three plates from the new library (about 3.6 s each), from real Claude Haiku 5.5 calls on test memories. Use it instead of 4 if the post is about speed.
+
+The Next.js development badge was hidden for the capture; nothing else was changed on screen.
 
 ## Confirm before posting
 
@@ -44,6 +50,6 @@ No screenshots were captured for this draft. The local dev server reads the real
 - [ ] Question wording still matches the app (`web/src/components/live-encounter.tsx`).
 - [ ] Update "Not tested yet" if the ViewSonic, the DJI mics or a stranger test happened before you post. Speech input (browser speech, D21) is built but has not been tested at the table; mention it only once it has.
 - [ ] The rim paints in when a person answers question 4; its motif is fixed per seat (cobalt flowers left, yellow olive band right) and does not depend on their words. The drawn object is what carries the chosen detail. Keep the post consistent with that.
-- [ ] Label any screenshot as test content.
+- [ ] Keep the "test content" captions; the screenshots are a replay of authored test data, not a real or a Claude-drawn encounter.
 - [ ] Decide whether to add asks. The earlier draft asked about the display, power, network and the table; the team has since bought the ViewSonic (D17). Setup time in the theater is still unanswered.
 - [ ] Post in show-your-work by 5 p.m. EST, December 2.
