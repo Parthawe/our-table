@@ -86,6 +86,7 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
   const suppressClick = useRef(false);
   const [open, setOpen] = useState<string | null>(null);
   const [size, setSize] = useState(0);
+  const keyboardIndex = useRef(0);
   // The layer element as state too, so the measuring and wheel effects attach once it exists.
   const [node, setNode] = useState<HTMLDivElement | null>(null);
   const attach = (element: HTMLDivElement | null) => { layer.current = element; setNode(element); };
@@ -235,8 +236,31 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
     if (x - r < leftSolid || x + r > g.w || y - r < 0 || y + r > solid) glideTo(cell.mid);
   };
 
+  // Hidden dishes cannot receive Tab focus. Move the target into view first, then focus it.
+  const focusDish = (index: number) => {
+    const next = Math.max(0, Math.min(count - 1, index));
+    const g = geo.current, cell = g?.cells[next], dish = dishes.current[next];
+    if (!g || !cell || !dish) return;
+    cancelAnimationFrame(motion.current.frame);
+    motion.current.frame = 0;
+    motion.current.s = motion.current.target = clamp(cell.mid, g);
+    paint();
+    keyboardIndex.current = next;
+    dish.focus({ preventScroll: true });
+  };
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1 :
+      ["ArrowRight", "ArrowDown"].includes(event.key) ? keyboardIndex.current + 1 :
+      ["ArrowLeft", "ArrowUp"].includes(event.key) ? keyboardIndex.current - 1 : null;
+    if (next !== null) { event.preventDefault(); focusDish(next); }
+    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setOpen(null); layer.current?.focus({ preventScroll: true }); }
+  };
+
   if (!count) return null;
-  return <div className="earlier-feed" ref={attach} role="region" aria-label="Earlier pairs' dishes. Drag or scroll to move them."
+  return <><div className="earlier-feed" ref={attach} role="region" tabIndex={0}
+    aria-label="Earlier pairs' dishes. Drag or scroll, or use arrow keys to browse. Home goes to newest, End to oldest."
+    onKeyDown={onKeyDown}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
     onClickCapture={(event) => { if (suppressClick.current) { event.stopPropagation(); event.preventDefault(); } }}
     onClick={(event) => { if (!(event.target as Element).closest(".feed-dish")) setOpen(null); }}
@@ -247,11 +271,11 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
         className={`feed-dish${isOpen ? " open" : ""}`} style={{ width: size || undefined, height: size || undefined, visibility: size ? undefined : "hidden" }}
         aria-expanded={isOpen} aria-label={`Earlier pair's dish: ${foods(plate)}`}
         // Keyboard focus brings the dish out; a pointer press must not move it before the tap lands.
-        onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) reveal(index); }}
+        onFocus={(event) => { keyboardIndex.current = index; if (event.currentTarget.matches(":focus-visible")) reveal(index); }}
         onClick={() => { setOpen(isOpen ? null : plate.id); reveal(index); }}>
         <LivePlate shapes={plate.shapes} label="" />
         {isOpen && <span className="feed-label">{foods(plate)}</span>}
       </button>;
     })}
-  </div>;
+  </div><p className="feed-keyboard-help">Arrow keys: browse dishes · Home: newest · End: oldest · Enter: food names · Escape: close · Tab: leave</p></>;
 }
