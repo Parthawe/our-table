@@ -83,6 +83,9 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
   const suppressClick = useRef(false);
   const [open, setOpen] = useState<string | null>(null);
   const [size, setSize] = useState(0);
+  // The layer element as state too, so the measuring and wheel effects attach once it exists.
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const attach = (element: HTMLDivElement | null) => { layer.current = element; setNode(element); };
   const shown = plates.slice(0, MAX_DISHES);
   const count = shown.length;
 
@@ -128,7 +131,7 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
 
   // Measure the seat plate and the two settings; everything else follows from them.
   useEffect(() => {
-    const element = layer.current;
+    const element = node;
     const table = element?.closest(".seats-layout");
     if (!element || !table) return;
     const measure = () => {
@@ -158,24 +161,25 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
     observer.observe(element);
     table.querySelectorAll(".seat-plate, .seat-place").forEach((item) => observer.observe(item));
     return () => observer.disconnect();
-  }, [count]);
+  }, [node, count]);
 
   // Wheel and trackpad move the stream and never the page.
   useEffect(() => {
-    const element = layer.current;
+    const element = node;
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const g = geo.current;
       if (!g) return;
       const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? element.clientHeight : 1;
-      // The content moves opposite the wheel delta, as on a page.
-      glideTo(motion.current.target + along(-event.deltaX * unit, -event.deltaY * unit, g));
+      // Scrolling down or right goes further into the feed, towards older dishes: they come in from the
+      // top-right and the newer ones slide under the table edge. Scrolling up or left comes back.
+      glideTo(motion.current.target + (event.deltaY + event.deltaX) * unit);
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count]);
+  }, [node, count]);
 
   useEffect(() => () => cancelAnimationFrame(motion.current.frame), []);
 
@@ -227,7 +231,7 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
   };
 
   if (!count) return null;
-  return <div className="earlier-feed" ref={layer} role="region" aria-label="Earlier pairs' dishes. Drag or scroll to move them."
+  return <div className="earlier-feed" ref={attach} role="region" aria-label="Earlier pairs' dishes. Drag or scroll to move them."
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
     onClickCapture={(event) => { if (suppressClick.current) { event.stopPropagation(); event.preventDefault(); } }}
     onClick={(event) => { if (!(event.target as Element).closest(".feed-dish")) setOpen(null); }}
