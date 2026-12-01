@@ -9,7 +9,9 @@
   "packageManager": "npm@10.9.2",
   "scripts": {
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev --hostname 127.0.0.1",
-    "table": "NEXT_TELEMETRY_DISABLED=1 next dev --hostname 0.0.0.0 --port 3100",
+    "table": "npm run build && npm run table:start",
+    "table:start": "NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 node --experimental-strip-types --disable-warning=ExperimentalWarning server.mjs",
+    "table:dev": "NODE_ENV=development NEXT_TELEMETRY_DISABLED=1 node --experimental-strip-types --disable-warning=ExperimentalWarning server.mjs --dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "build:static": "bash scripts/static-build.sh",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start --hostname 127.0.0.1",

@@ -4,6 +4,7 @@ import { networkInterfaces } from "node:os";
 import path from "node:path";
 import QRCode from "qrcode";
 import { LiveError } from "./errors.ts";
+import { withFileLock } from "./file-lock.ts";
 
 // Keepsakes: when both people agree to leave their plate on the table, the table also saves the dish
 // as an image and shows a QR code. Scanning it on a phone on the same Wi-Fi opens /k/<code>, where the
@@ -29,6 +30,15 @@ function writeIndex(entries: Entry[]) {
   writeFileSync(tmp, JSON.stringify(entries, null, 2));
   renameSync(tmp, indexFile());
 }
+// Every read-modify-write of index.json holds this lock, so two saves (or a save and a removal) at
+// once can't drop an entry. Each update takes milliseconds, so a lock held for 10 s is from a crash.
+function lockedIndex<T>(work: () => T): T {
+  mkdirSync(dir(), { recursive: true });
+  return withFileLock(`${indexFile()}.lock`, work, {
+    waitMs: 2000, staleMs: 10_000,
+    busy: () => new LiveError("The keepsake list is busy. Try again in a moment.", 503),
+  });
+}
 
 // Saves a PNG for a plate that exists. Returns the code for its link.
 export function saveKeepsake(plateId: unknown, pngBase64: unknown, plateExists: (id: string) => boolean): string {
@@ -40,7 +50,13 @@ export function saveKeepsake(plateId: unknown, pngBase64: unknown, plateExists: 
   mkdirSync(dir(), { recursive: true });
   const code = randomBytes(16).toString("hex");
   writeFileSync(path.join(dir(), `${code}.png`), png);
-  writeIndex([...readIndex(), { code, plate_id: plateId, saved_at: new Date().toISOString() }]);
+  try {
+    lockedIndex(() => writeIndex([...readIndex(), { code, plate_id: plateId, saved_at: new Date().toISOString() }]));
+  } catch (error) {
+    // An image with no index entry would never be removed with its plate.
+    rmSync(path.join(dir(), `${code}.png`), { force: true });
+    throw error;
+  }
   return code;
 }
 
@@ -52,10 +68,13 @@ export function keepsakeImage(code: string): Buffer | null {
 
 // When a plate is removed from the table, its keepsake images and links go too.
 export function removeKeepsakesFor(plateId: string) {
-  const entries = readIndex();
-  const keep = entries.filter((entry) => entry.plate_id !== plateId);
-  for (const entry of entries) if (entry.plate_id === plateId) rmSync(path.join(dir(), `${entry.code}.png`), { force: true });
-  if (keep.length !== entries.length) writeIndex(keep);
+  if (!existsSync(indexFile())) return;
+  lockedIndex(() => {
+    const entries = readIndex();
+    const keep = entries.filter((entry) => entry.plate_id !== plateId);
+    for (const entry of entries) if (entry.plate_id === plateId) rmSync(path.join(dir(), `${entry.code}.png`), { force: true });
+    if (keep.length !== entries.length) writeIndex(keep);
+  });
 }
 
 // The address a phone on the same network uses to reach this computer. OUR_TABLE_KEEP_ORIGIN overrides it.
@@ -63,8 +82,14 @@ export function keepOrigin(requestHost: string | null): string {
   const override = process.env.OUR_TABLE_KEEP_ORIGIN?.trim();
   if (override && /^https?:\/\/[^\s/]+$/.test(override)) return override;
   const port = requestHost?.match(/:(\d+)$/)?.[1] ?? "3100";
-  const lan = Object.values(networkInterfaces()).flat().find((item) => item && item.family === "IPv4" && !item.internal)?.address;
-  return `http://${lan ?? "127.0.0.1"}:${port}`;
+  return `http://${lanAddresses()[0]?.address ?? "127.0.0.1"}:${port}`;
+}
+
+// This computer's network IPv4 addresses, in the order keepOrigin considers them. /operator lists
+// them so the operator can spot a VPN or bridge address and set OUR_TABLE_KEEP_ORIGIN instead.
+export function lanAddresses() {
+  return Object.entries(networkInterfaces()).flatMap(([name, items]) =>
+    (items ?? []).filter((item) => item.family === "IPv4" && !item.internal).map((item) => ({ name, address: item.address })));
 }
 
 // The QR code as one SVG path (one unit per module), rendered by React as a <path>, never as markup.

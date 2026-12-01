@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { codePattern, keepOrigin, keepsakeImage, qrPath, removeKeepsakesFor, saveKeepsake } from "./keepsakes.ts";
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(120, 7)]).toString("base64");
@@ -35,6 +38,34 @@ test("removing a plate removes its keepsake images and links", () => withDir(() 
   assert.equal(keepsakeImage(code), null);
 }));
 
+test("saves from several processes at once keep every index entry", () => withDir(async () => {
+  const dir = process.env.OUR_TABLE_KEEP_DIR!;
+  const source = path.join(path.dirname(fileURLToPath(import.meta.url)), "keepsakes.ts");
+  const script = `const { saveKeepsake } = await import(${JSON.stringify(source)});
+    for (let i = 0; i < 25; i += 1) saveKeepsake(${JSON.stringify(plateId)}, ${JSON.stringify(PNG)}, () => true);`;
+  await Promise.all(Array.from({ length: 4 }, () => promisify(execFile)(process.execPath,
+    ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script],
+    { env: { ...process.env, OUR_TABLE_KEEP_DIR: dir } })));
+  const index = JSON.parse(readFileSync(path.join(dir, "index.json"), "utf8"));
+  assert.equal(index.length, 100);
+  assert.equal(readdirSync(dir).filter((file) => file.endsWith(".png")).length, 100);
+  removeKeepsakesFor(plateId);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(dir, "index.json"), "utf8")), []);
+}));
+
+test("a held index lock refuses a save without leaving an orphan image; a crashed one is cleared", () => withDir(() => {
+  const dir = process.env.OUR_TABLE_KEEP_DIR!;
+  const lock = path.join(dir, "index.json.lock");
+  writeFileSync(lock, "another save");
+  assert.throws(() => saveKeepsake(plateId, PNG, () => true), /busy/);
+  assert.deepEqual(readdirSync(dir).filter((file) => file.endsWith(".png")), []);
+  const old = new Date(Date.now() - 60_000);
+  utimesSync(lock, old, old);
+  const code = saveKeepsake(plateId, PNG, () => true);
+  assert.ok(keepsakeImage(code));
+  assert.deepEqual(readdirSync(dir).sort(), [`${code}.png`, "index.json"]);
+}));
+
 test("the phone link uses this computer's network address and the table's port, unless overridden", () => {
   assert.match(keepOrigin("127.0.0.1:3100"), /^http:\/\/[\d.]+:3100$/);
   const previous = process.env.OUR_TABLE_KEEP_ORIGIN;
@@ -59,6 +90,14 @@ test("the keep route refuses requests from other sites or hosts, and the phone p
   assert.equal(hosted.status, 403);
   const missing = await GET(new Request("http://192.168.1.20:3100/k/" + "b".repeat(32)), { params: Promise.resolve({ code: "b".repeat(32) }) });
   assert.equal(missing.status, 404);
-  const malformed = await GET(new Request("http://192.168.1.20:3100/k/nope"), { params: Promise.resolve({ code: "nope" }) });
+  const malformed = await GET(new Request("http://192.168.1.20:3100/k/nope<script>"), { params: Promise.resolve({ code: "nope<script>" }) });
   assert.equal(malformed.status, 404);
+  for (const response of [missing, malformed]) {
+    assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const html = await response.text();
+    assert.match(html, /<h1>This dish is no longer kept at the table\.<\/h1>/);
+    assert.match(html, /font-family:Caveat/, "the same style as the keepsake page");
+    assert.doesNotMatch(html, /nope|<script>|b{32}|<img/, "nothing from the request is echoed");
+  }
 });

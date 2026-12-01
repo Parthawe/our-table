@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { serialized } from "./file-lock.ts";
 
 // Cumulative Deepgram spend for the pilot, kept apart from the Claude ledger. It never resets,
 // reserves a whole turn's worst case before a stream opens, and settles when the stream closes.
@@ -20,18 +21,42 @@ type Ledger = { version: 1; entries: Entry[] };
 
 export class SpeechBudgetError extends Error {}
 
+// Unset or blank means the full $2. 0 stops speech spending, as OUR_TABLE_CLAUDE_BUDGET_USD=0 stops
+// Claude. A value that isn't a non-negative number blocks recording rather than falling back to the cap.
 export function speechBudgetLimit() {
-  const requested = Number(process.env.OUR_TABLE_DEEPGRAM_BUDGET_USD);
-  return Number.isFinite(requested) && requested > 0 ? Math.min(requested, HARD_CAP_USD) : HARD_CAP_USD;
+  const configured = process.env.OUR_TABLE_DEEPGRAM_BUDGET_USD?.trim();
+  if (!configured) return HARD_CAP_USD;
+  const requested = Number(configured);
+  if (!Number.isFinite(requested) || requested < 0) throw new SpeechBudgetError("The configured speech allowance is invalid. Recording is blocked.");
+  return Math.min(requested, HARD_CAP_USD);
 }
 
 export const costOf = (seconds: number) => Math.ceil(Math.max(0, seconds)) / 60 * RATE_PER_MINUTE;
 export const turnReservation = () => costOf(MAX_TURN_SECONDS);
 
+const isMoney = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+// The same checks as the Claude ledger: a hand-edited or damaged entry blocks recording instead of
+// adding a string or a negative amount to the total.
+function validLedger(value: unknown): value is Ledger {
+  if (!value || typeof value !== "object") return false;
+  const ledger = value as Ledger;
+  if (ledger.version !== 1 || !Array.isArray(ledger.entries)) return false;
+  const ids = new Set<string>();
+  return ledger.entries.every((entry) => {
+    if (!entry || typeof entry !== "object" || typeof entry.id !== "string" || !entry.id || ids.has(entry.id) ||
+        typeof entry.turn !== "string" || typeof entry.at !== "string" || !Number.isFinite(Date.parse(entry.at)) ||
+        !isMoney(entry.reserved) || !(entry.actual === null || isMoney(entry.actual)) ||
+        !(entry.seconds === undefined || isMoney(entry.seconds))) return false;
+    ids.add(entry.id);
+    return true;
+  }) && isMoney(ledger.entries.reduce((sum, entry) => sum + (entry.actual ?? entry.reserved), 0));
+}
+
 function load(): Ledger {
   try {
     const parsed = JSON.parse(readFileSync(/*turbopackIgnore: true*/ ledgerFile(), "utf8")) as Ledger;
-    if (parsed.version === 1 && Array.isArray(parsed.entries)) return parsed;
+    if (validLedger(parsed)) return parsed;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { version: 1, entries: [] };
   }
@@ -62,12 +87,10 @@ export function speechBudgetStatus() {
   return { limit, spent: round(spent), reserved: round(reserved), remaining: round(Math.max(0, limit - spent - reserved)), rate_per_minute: RATE_PER_MINUTE };
 }
 
-let queue: Promise<unknown> = Promise.resolve();
-function locked<T>(work: () => T): Promise<T> {
-  const next = queue.then(work, work);
-  queue = next.catch(() => undefined);
-  return next;
-}
+// Serialized within this process and, through a lock file, across servers sharing .data/.
+const locked = serialized(() => `${ledgerFile()}.lock`, {
+  busy: () => new SpeechBudgetError("The speech ledger is locked by another update. Check it before recording again."),
+});
 
 export function reserveTurn(turn: string) {
   return locked(() => {

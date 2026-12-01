@@ -1,5 +1,6 @@
-import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { serialized } from "./file-lock.ts";
 
 // Cumulative Claude spend for the pilot. It never resets monthly, counts
 // in-flight work as reserved, and blocks a request whose worst case would
@@ -117,22 +118,10 @@ export function budgetStatus() {
   return { limit, spent: round(spent), reserved: round(reserved), remaining: round(Math.max(0, limit - spent - reserved)) };
 }
 
-// Serialize ledger changes within this server process.
-let queue: Promise<unknown> = Promise.resolve();
-function locked<T>(work: () => T): Promise<T> {
-  const withFileLock = () => {
-    const lock = `${ledgerFile()}.lock`;
-    mkdirSync(path.dirname(lock), { recursive: true });
-    let descriptor: number;
-    try { descriptor = openSync(lock, "wx", 0o600); }
-    catch { throw new BudgetError("The spending ledger is locked by another update. Check it before another call."); }
-    try { return work(); }
-    finally { closeSync(descriptor); unlinkSync(lock); }
-  };
-  const next = queue.then(withFileLock, withFileLock);
-  queue = next.catch(() => undefined);
-  return next;
-}
+// Serialize ledger changes within this server process and across processes sharing .data/.
+const locked = serialized(() => `${ledgerFile()}.lock`, {
+  busy: () => new BudgetError("The spending ledger is locked by another update. Check it before another call."),
+});
 
 export function worstCase(inputBytes: number, maxTokens: number) {
   if (!Number.isSafeInteger(inputBytes) || inputBytes < 0 || !Number.isSafeInteger(maxTokens) || maxTokens <= 0) throw new BudgetError("Invalid request cost estimate.");

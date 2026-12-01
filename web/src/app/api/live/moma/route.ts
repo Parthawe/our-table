@@ -1,10 +1,11 @@
-import { LiveError } from "../../../../server/claude";
-import { findCollectionWorks } from "../../../../server/live";
-import { momaConfigured } from "../../../../server/moma";
-import { handle, once } from "../../../../server/respond";
-import { hostedLive, publicDemo } from "../../../../server/public-mode";
+import { LiveError } from "../../../../server/claude.ts";
+import { findCollectionWorks } from "../../../../server/live.ts";
+import { momaConfigured } from "../../../../server/moma.ts";
+import { handle, once } from "../../../../server/respond.ts";
+import { hostedLive, publicDemo } from "../../../../server/public-mode.ts";
 
 // Works without Claude: plain title matches. With a Claude key, Claude chooses and explains instead.
+// On the public demo it needs the hosted passcode (handle() checks it for publicRead), and is off without one.
 export async function POST(request: Request) {
   return handle(request, async (body) => {
     if (!momaConfigured()) throw new LiveError(`Add MOMA_API_TOKEN to ${hostedLive() ? "this host's settings" : "web/.env.local"} to search MoMA's collection.`, 503);

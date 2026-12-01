@@ -5,6 +5,11 @@ import { hostedLive } from "./public-mode.ts";
 // These are kiosk boundaries, not operator accounts. On the installation computer every live route
 // is local-only. A hosted copy (OUR_TABLE_HOSTED=1) is reachable on its web address instead, but only
 // with the shared passcode, which the proxy also checks before any page loads.
+//
+// The Host check in requireLocalRequest is not what keeps other devices out: a client can send any
+// Host header. `npm run table` (server.mjs) refuses non-loopback sockets before Next sees them, and
+// `npm run dev` and `npm start` listen on 127.0.0.1 only. The Host check stops a web page open in
+// the table's own browser from reaching the API under another name (DNS rebinding).
 
 // The address the browser used. Behind a web host's proxy the app itself sees plain http, so the
 // forwarded protocol is trusted only in hosted mode.
@@ -45,4 +50,12 @@ export function requireLocalRequest(request: Request) {
   if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
     throw new LiveError("This action is available only on the local table.", 403);
   }
+}
+
+// Public demo (OUR_TABLE_PUBLIC_DEMO=1): the one open route, MoMA search, spends the organizer's
+// MOMA_API_TOKEN, and its same-origin check doesn't stop a script. It needs the passcode, or is off.
+export function requirePublicPasscode(request: Request) {
+  const passcode = process.env.OUR_TABLE_PASSCODE;
+  if (!passcode?.trim()) throw new LiveError("MoMA search is off on the public demo.", 403);
+  if (!passcodeMatches(request.headers.get("authorization"), passcode)) throw new LiveError("This preview needs its passcode.", 401);
 }

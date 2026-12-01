@@ -1,11 +1,11 @@
 import { LiveError } from "./errors.ts";
 import { createHash } from "node:crypto";
-import { requireLocalRequest, requireSameOrigin } from "./request-policy.ts";
+import { requireLocalRequest, requirePublicPasscode, requireSameOrigin } from "./request-policy.ts";
 
 // Route handler wrapper: JSON in, JSON out, no story text in logs.
 export async function handle(request: Request, work: (body: Record<string, unknown>) => Promise<unknown>, options: { publicRead?: boolean } = {}) {
   try {
-    if (options.publicRead) requireSameOrigin(request); else requireLocalRequest(request);
+    if (options.publicRead) { requireSameOrigin(request); requirePublicPasscode(request); } else requireLocalRequest(request);
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
       throw new LiveError("Request body must use application/json.", 415);
     }

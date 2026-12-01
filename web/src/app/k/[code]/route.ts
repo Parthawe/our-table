@@ -15,12 +15,17 @@ a:focus-visible{outline:3px solid #2e5233;outline-offset:3px}`;
 
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  if (!codePattern.test(code) || !keepsakeImage(code)) return new Response("This dish isn't here.", { status: 404, headers: { "cache-control": "no-store" } });
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#fdfdfb"><title>Your dish · Our Table</title><style>${style}</style></head>
-<body><img src="/k/${code}/image" alt="The dish the two of you made at Our Table" width="480" height="480">
+  // A removed or mistyped code gets the same page style and one line. Nothing from the request goes into it.
+  if (!codePattern.test(code) || !keepsakeImage(code)) return page(`${head("Our Table")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
+  return page(`${head("Your dish · Our Table")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Our Table" width="480" height="480">
 <h1>Your dish from Our Table</h1>
 <p>Press and hold the dish to save it.</p>
-<a href="/k/${code}/image" download="our-table-dish.png">Download</a></body></html>`;
-  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
+<a href="/k/${code}/image" download="our-table-dish.png">Download</a></body></html>`);
 }
+
+const head = (title: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#fdfdfb"><title>${title}</title><style>${style}</style></head>`;
+
+const page = (html: string, status = 200) => new Response(html, {
+  status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },
+});

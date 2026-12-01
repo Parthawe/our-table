@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { MAX_TURN_SECONDS, RATE_PER_MINUTE, reserveTurn, settleTurn, speechBudgetLimit, speechBudgetStatus, turnReservation, SpeechBudgetError } from "./speech-ledger.ts";
@@ -39,6 +39,8 @@ test("the speech allowance is $2, can be lowered, and never raised", () => {
   assert.equal(speechBudgetLimit(), 0.5);
   fresh("9");
   assert.equal(speechBudgetLimit(), 2);
+  fresh("");
+  assert.equal(speechBudgetLimit(), 2, "blank is the same as unset");
   assert.equal(RATE_PER_MINUTE, 0.02);
   assert.equal(turnReservation(), MAX_TURN_SECONDS / 60 * 0.02);
 });
@@ -68,6 +70,50 @@ test("settling charges the longer of the client's seconds and the wall clock, ca
   const c = await reserveTurn("meal_b");
   await settleTurn(c, 10_000);
   assert.equal(speechBudgetStatus().spent, 0.18);
+});
+
+test("an allowance of 0 stops speech spending, and an unreadable one blocks it", async () => {
+  fresh("0");
+  assert.equal(speechBudgetLimit(), 0);
+  await assert.rejects(reserveTurn("meal_a"), SpeechBudgetError);
+  assert.equal(speechBudgetStatus().remaining, 0);
+  for (const value of ["-1", "two dollars", "NaN"]) {
+    fresh(value);
+    assert.throws(() => speechBudgetLimit(), /invalid/, value);
+    await assert.rejects(reserveTurn("meal_a"), SpeechBudgetError);
+  }
+});
+
+test("a damaged speech ledger blocks recording instead of miscounting", async () => {
+  const good = { id: "a", turn: "meal_a", at: "2026-12-01T12:00:00.000Z", reserved: 0.08, actual: 0.02, seconds: 60 };
+  for (const entries of [
+    [{ ...good, actual: "0.02" }],
+    [{ ...good, reserved: -1, actual: null }],
+    [{ ...good, reserved: "0.08", actual: null }],
+    [good, { ...good }],
+    [{ ...good, at: "yesterday" }],
+    [{ ...good, seconds: "60" }],
+    [null],
+  ]) {
+    const file = fresh();
+    writeFileSync(file, JSON.stringify({ version: 1, entries }));
+    assert.throws(() => speechBudgetStatus(), SpeechBudgetError, JSON.stringify(entries));
+    await assert.rejects(reserveTurn("meal_a"), SpeechBudgetError);
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).entries, entries, "the file is left for checking");
+  }
+  const file = fresh();
+  writeFileSync(file, JSON.stringify({ version: 1, entries: [good] }));
+  assert.equal(speechBudgetStatus().spent, 0.02);
+});
+
+test("another process's speech-ledger lock blocks a reservation and leaves the lock alone", async () => {
+  const file = fresh();
+  writeFileSync(`${file}.lock`, "owned by another process");
+  await assert.rejects(reserveTurn("meal_a"), /locked by another update/);
+  assert.equal(readFileSync(`${file}.lock`, "utf8"), "owned by another process");
+  rmSync(`${file}.lock`);
+  await reserveTurn("meal_a");
+  assert.equal(speechBudgetStatus().reserved, 0.08);
 });
 
 test("reservations stop once the allowance can't cover another full turn", async () => {
