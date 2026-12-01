@@ -1,5 +1,7 @@
 # Our Table local sample
 
+**Out of date (December 1).** This file describes the November 30 sample, and its `/table`, `/plate/demo` and `/live` routes have since been removed. To run the current table, see the root `README.md` (`npm run table`, then `/table-mode`). The Checks section below still applies.
+
 A Next.js / React / TypeScript prototype with one stored sample encounter. Microphone, camera, providers, hosted storage, authentication, and publication are not connected.
 
 ## Run locally

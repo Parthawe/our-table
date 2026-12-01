@@ -4,7 +4,7 @@ If the live table fails during the demo, show a replay of one test encounter ins
 
 ## 1. Run the replay on the table
 
-Open `/table-mode?replay=1` on the table computer (for the local server: `http://127.0.0.1:3000/table-mode?replay=1`). It plays one complete encounter in corner seating and needs no keys or network:
+Open `/table-mode?replay=1` on the table computer (with `npm run table`: `http://127.0.0.1:3100/table-mode?replay=1`). It plays one complete encounter in corner seating and needs no keys or network:
 
 warm-up → notice → meal A → meal B → good news → listening A → listening B → reveal (the dish painted inside both plates, with one food note opened) → naming → both agree to leave the plate → earlier dishes in their lines, with two brought to the corner.
 
