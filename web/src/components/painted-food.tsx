@@ -12,7 +12,7 @@ export function PaintFilters({ id }: { id: string }) {
       <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="3" seed="4" result="warp" />
       <feDisplacementMap in="SourceGraphic" in2="warp" scale="5.5" xChannelSelector="R" yChannelSelector="G" result="wobble" />
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain" />
-      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.25" result="dry" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.6 1.42" result="dry" />
       <feComposite in="wobble" in2="dry" operator="in" />
     </filter>
     {/* Brush-tone patches: low-frequency noise thresholded into soft blotches inside the paint. */}
@@ -25,6 +25,10 @@ export function PaintFilters({ id }: { id: string }) {
       <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="23" result="noise" />
       <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.6 0 0 0 -1.9" result="patches" />
       <feComposite in="SourceGraphic" in2="patches" operator="in" />
+    </filter>
+    {/* A soft shadow, so the food sits on the plate instead of floating on it. */}
+    <filter id={`${id}-shadow`} x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3.2" />
     </filter>
     <filter id={`${id}-pencil`} x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2" result="noise" />
@@ -42,6 +46,9 @@ export function PaintedFood({ shapes, selected, id, animate = false }: { shapes:
   const lined = shapes.map((shape, index) => ({ shape, index })).filter(({ shape }) => shape.stroke !== "none" && shape.stroke_width > 0);
   // Paint first, then brush tone over the paint, then pencil on top.
   return <>
+    <g filter={`url(#${id}-shadow)`} transform="translate(3 5)" aria-hidden="true">
+      {filled.map(({ shape, index }) => <path key={index} d={shape.d} fill="#5b4a3a" opacity={dim(shape) * 0.22} />)}
+    </g>
     {filled.map(({ shape, index }) => <g key={`f${index}`} {...reveal(index)} opacity={dim(shape)}>
       <path d={shape.d} fill={shape.fill} filter={`url(#${id}-paint)`} />
     </g>)}

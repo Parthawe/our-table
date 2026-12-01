@@ -381,6 +381,27 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     </p>}
   </>;
 
+  // Corner seating splits a turn: the question and Done sit in the plate; the person's words sit in the
+  // band along their edge of the mat, at a size they can read.
+  const passTurn = () => { if (turn) { setMissing(turn); setStage("incomplete"); } };
+  const turnDoneButton = turn && (speechOn ?
+    <button className="primary-button" disabled={finishing || speechSnap.state === "starting"} onClick={() => speechDone(turn)}>{finishing ? "Finishing…" : "Done"}</button> :
+    <button className="primary-button" disabled={texts[turn].trim().length < 3} onClick={() => done(turn)}>Done</button>);
+  const turnWords = turn && info && <div className="band-turn">
+    <p className="band-hint">{info.kind === "meal" ? "The person, the kitchen, the table." : "The detail you choose goes on the tablecloth."}</p>
+    {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
+      <label className="turn-field"><span className="band-label">{info.kind === "meal" ? "Your meal memory" : "What stayed with you, and why"}</span>
+        <textarea key={turn} value={texts[turn]} rows={3} maxLength={2500} autoFocus
+          onChange={(event) => setTexts((current) => ({ ...current, [turn]: event.target.value }))}
+          onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) done(turn); }} /></label>}
+    {speechNote && <p role="status">{speechNote}</p>}
+    <div className="band-minor"><button className="quiet-button" onClick={passTurn}>Pass</button>{speechOn && <button className="quiet-button" onClick={typeInstead}>Type instead</button>}</div>
+  </div>;
+  const goodNewsButton = <button className="primary-button" onClick={() => setStage("listening_a")}>We&apos;ve both shared</button>;
+  // An ended or incomplete encounter, or a finished one, always has a way forward.
+  const startAgain = <button className="primary-button" onClick={reset}>Start again</button>;
+  const clearTable = <button className="primary-button" onClick={reset}>Clear the table</button>;
+
   const micSetup = <MicSetup capture={capture} snapshot={speechSnap} />;
   // Stages both seats share: the notice, the wait, and the two stopped states.
   const leanNotice = <p>{speechOn ? engine === "deepgram" ? "Only your answers are recorded, and the text goes to Claude to draw one shared plate." :
@@ -441,7 +462,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     {stage === "reveal" && !primaryInPlate && <button className="primary-button" onClick={toNaming}>Name our plate</button>}
     {stage === "naming" && <><p>{primaryInPlate ? "Write its name together on the paper card." : "Write it together on the paper card. The handwritten name stays on your card."}</p>
       {!primaryInPlate && <button className="primary-button" onClick={nameDone}>We&apos;ve named our plate</button>}</>}
-    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} lean={corner} onAgree={savePlate} onPrivate={() => setShare("private")} />}
+    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} lean={corner} buttonsElsewhere={primaryInPlate} onAgree={savePlate} onPrivate={() => setShare("private")} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       {(status?.moma || !primaryInPlate) && <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>}
       <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
@@ -519,20 +540,29 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     const traces = result && (layerVisible ? <>{own.map(traceView)}
       {ownMotifs.length > 0 && <div className="layer-controls">{ownMotifs.map(motifView)}</div>}</> : layerOff);
     if (corner) {
-      const inside = viewHere ? null : !result ? stage === "warmup" ? <>{heading("plate", main)}{continueButton}</> :
-        turn && info ? isTurn ? <>{heading("plate", true)}{turnForm}</> : <div className="seat-waiting">
-          <h2 className="panel-title">Listen</h2>
-          <p>{info.kind === "meal" ? "Then ask one question about that person." : "They're telling you what stayed with them."}</p>
-        </div> : <>{heading("plate", main)}{stage === "notice" ? beginButton : sharedStage}</> : plateAction;
-      const aside = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> :
-        !result ? stage === "notice" ? <div className="seat-notice">{noticeCopy}</div> : null : <>
-          {/* One thing at a time beside the plate: what was noticed, then naming, then saving and what's next. */}
-          {noteHere ? noteSection : <>
-            {heading("plate", main)}
-            {stage === "reveal" && <>{own.map(traceView)}{foodButtons(slot)}</>}
-            {stage !== "reveal" && resultActions(slot, true)}
-            {share === "saved" && <KeepCode keep={keep} />}
-          </>}
+      const stopped = stage === "ended" || stage === "incomplete";
+      // Inside the plate: the question and the one button that moves on. Nothing else.
+      const inside = viewHere ? null : !result ?
+        stage === "warmup" ? <>{heading("plate", main)}{continueButton}</> :
+        stage === "notice" ? <>{heading("plate", main)}{beginButton}</> :
+        turn && info ? isTurn ? <>{heading("plate", true)}{turnDoneButton}</> : <h2 className="panel-title">Listen</h2> :
+        stage === "goodnews" ? <>{heading("plate", main)}{goodNewsButton}</> :
+        stopped ? <>{heading("plate", main)}{startAgain}</> :
+        <>{heading("plate", main)}{sharedStage}</> :
+        stage === "finished" ? clearTable :
+        named && (share === "undecided" || share === "saving" || share === "error") ? <ShareButtons share={share} onAgree={savePlate} onPrivate={() => setShare("private")} /> : plateAction;
+      // The band along this person's edge: their words and notes on the left, translation on the right.
+      const words = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : !result ?
+        stage === "warmup" ? <p>Answer out loud, briefly. Nothing is recorded yet.</p> :
+        stage === "notice" ? noticeCopy :
+        turn && info ? isTurn ? turnWords : <p>{info.kind === "meal" ? "When they finish, ask one question about that person." : "They're telling you what stayed with them from your story."}</p> :
+        stage === "goodnews" ? <p>Take turns, out loud. Listener: say what part made you happy for them. Not recorded.</p> :
+        stopped ? sharedStage : null :
+        noteHere ? noteSection : <>
+          {heading("plate", main)}
+          {stage === "reveal" && <>{own.map(traceView)}{foodButtons(slot)}</>}
+          {stage !== "reveal" && resultActions(slot, true)}
+          {share === "saved" && <KeepCode keep={keep} />}
         </>;
       return <section className={`seat-panel seat-${slot.toLowerCase()} plate-seat`} aria-label={`${seat(slot)} · ${slot}`}>
         <div className="seat-place">
@@ -544,7 +574,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
           </div>
           <CutleryArt slot={slot} side="right" />
         </div>
-        <div className="seat-aside">{aside}</div>
+        <div className="seat-band">
+          <div className="seat-words">{words}</div>
+          {/* Reserved for live translation of the partner's words. */}
+          <div className="seat-translation" aria-hidden="true" />
+        </div>
       </section>;
     }
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
@@ -747,19 +781,23 @@ function KeepCode({ keep }: { keep: { state: string; data?: Keepsake; error?: st
   </figure>;
 }
 
-function SharePanel({ share, error, idSuffix, replay, lean = false, onAgree, onPrivate }: { share: Share; error: string; idSuffix: string; replay: boolean; lean?: boolean; onAgree: () => void; onPrivate: () => void }) {
+function ShareButtons({ share, onAgree, onPrivate }: { share: Share; onAgree: () => void; onPrivate: () => void }) {
+  return <div className="action-row">
+    <button className="primary-button" disabled={share === "saving"} onClick={onAgree}>{share === "saving" ? "Saving…" : share === "error" ? "Try again" : "We both agree"}</button>
+    <button className="secondary-button" disabled={share === "saving"} onClick={onPrivate}>Keep it just for us</button>
+  </div>;
+}
+
+function SharePanel({ share, error, idSuffix, replay, lean = false, buttonsElsewhere = false, onAgree, onPrivate }: { share: Share; error: string; idSuffix: string; replay: boolean; lean?: boolean; buttonsElsewhere?: boolean; onAgree: () => void; onPrivate: () => void }) {
   if (share === "saved" && replay) return <p className="share-result" role="status">Both agreed. In a live encounter the plate would now stay on this table for later pairs. This replay saves nothing.</p>;
   if (share === "saved" && lean) return <p className="share-result" role="status">Saved. Later pairs can open your plate.</p>;
   if (share === "saved") return <p className="share-result" role="status">Saved. Later pairs at this table can open your plate. It&apos;s kept on this computer only; ask a member of staff if you&apos;d like it removed.</p>;
   if (share === "private") return <p className="share-result" role="status">{lean ? "Kept just for you. Nothing was saved." : "Kept just for you. Nothing was saved, and your plate leaves this screen when the table is cleared."}</p>;
   if (lean) return <section className="share-panel" aria-labelledby={`share-heading${idSuffix}`}>
     <h2 id={`share-heading${idSuffix}`}>Leave your plate on the table?</h2>
-    <p>If you both agree, the drawing, the food names and short summaries stay on this computer for later pairs, and you can keep the dish on your phone. Your full answers are never saved.</p>
+    <p>If you both agree, the drawing and short summaries stay here for later pairs, and you can keep the dish on your phone. Your full answers are never saved.</p>
     {share === "error" && <p role="alert">Not saved yet. {error}</p>}
-    <div className="action-row">
-      <button className="primary-button" disabled={share === "saving"} onClick={onAgree}>{share === "saving" ? "Saving…" : share === "error" ? "Try again" : "We both agree"}</button>
-      <button className="secondary-button" disabled={share === "saving"} onClick={onPrivate}>Keep it just for us</button>
-    </div>
+    {!buttonsElsewhere && <ShareButtons share={share} onAgree={onAgree} onPrivate={onPrivate} />}
   </section>;
   return <section className="share-panel" aria-labelledby={`share-heading${idSuffix}`}>
     <h2 id={`share-heading${idSuffix}`}>Leave our plate on the table for the next pairs?</h2>

@@ -580,3 +580,59 @@ main:has(> .table-mode) { height: 100%; overflow: hidden; }
 .plate-seat .result-actions { margin-top: 6px; padding-top: 0; border: 0; }
 .plate-seat .story-trace { margin: 6px 0; }
 .plate-seat .seat-aside .primary-button, .plate-seat .seat-aside .secondary-button { min-height: 40px; font-size: 15px; padding-inline: 16px; }
+
+/* December 1, Parth (round 4): each mat is the setting on the far side and a text band on the near side.
+   The setting never changes size or place. The plate holds only the question and the one button that
+   moves on, at a readable size. The band along the person's edge holds their words and notes (left half)
+   and is reserved for translation (right half). */
+.seats-layout.corner .seat-panel.plate-seat { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; padding: 14px 24px 16px; }
+.plate-seat .seat-place, .plate-seat.has-aside .seat-place { height: 62%; flex: 0 0 auto; align-self: center; }
+.plate-seat .seat-band { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; border-top: 1.5px dashed rgba(94, 138, 79, 0.4); padding-top: 12px; }
+.plate-seat .seat-words { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: 19px; line-height: 1.4; color: var(--ink); }
+.plate-seat .seat-words p, .seats-layout.corner .plate-seat .seat-words p { font-size: 19px; line-height: 1.4; margin: 0 0 8px; }
+.plate-seat .seat-words .encounter-heading { margin: 0 0 4px; }
+.plate-seat .seat-words .encounter-heading h1, .plate-seat .seat-words .panel-title, .seats-layout.corner .plate-seat .seat-words .encounter-heading h1 { font-size: 28px; line-height: 1.1; margin: 0; }
+.plate-seat .seat-words .stage-announcement { font-size: 15px; margin: 2px 0 0; }
+.plate-seat .band-turn { display: flex; flex-direction: column; gap: 8px; }
+.plate-seat .band-hint { color: var(--muted); }
+.plate-seat .band-label { font-size: 14px; color: var(--muted); }
+.seats-layout.corner .plate-seat .seat-words .turn-field textarea { min-height: 0; font-size: 20px; line-height: 1.4; padding: 10px 12px; border-radius: 10px; border-color: #c9d6bf; background: #fff; width: 100%; }
+.plate-seat .seat-words .speech-captions, .seats-layout.corner .plate-seat .seat-words .speech-captions { font-size: 20px; min-height: 3.2em; max-height: 6.4em; overflow-y: auto; }
+.plate-seat .seat-words .speech-turn > .quiet-button, .plate-seat .seat-words .speech-active-meter { display: none; }
+.plate-seat .band-minor { display: flex; gap: 18px; }
+.plate-seat .band-minor .quiet-button { font-size: 16px; min-height: 36px; }
+.plate-seat .seat-words .story-trace .trace-words { font-size: 22px; }
+.plate-seat .seat-words .share-panel h2 { font-size: 24px; }
+.plate-seat .seat-words .detail-button { font-size: 16px; min-height: 40px; }
+.plate-seat .seat-translation { min-width: 0; }
+/* Inside the plate: only the question and one button, so both can be large. */
+.seats-layout.corner .plate-inside .encounter-heading h1, .seats-layout.corner .plate-inside .panel-title { font-size: 8.6cqw; line-height: 1.08; }
+.seats-layout.corner .plate-inside .primary-button { font-size: 4.4cqw; min-height: 10cqw; padding: 0 6cqw; }
+.seats-layout.corner .plate-inside { gap: 3.4cqw; width: 64%; max-height: 64%; }
+/* Deeper mats so the band by each person has room; the setting takes a little less of the depth. */
+.seats-layout.corner { --edge: min(640px, 60vh); }
+.plate-seat .seat-place, .plate-seat.has-aside .seat-place { height: 54%; }
+.plate-seat .seat-words p, .seats-layout.corner .plate-seat .seat-words p { font-size: 17px; margin: 0 0 6px; }
+.plate-seat .seat-words .encounter-heading h1, .plate-seat .seat-words .panel-title, .seats-layout.corner .plate-seat .seat-words .encounter-heading h1 { font-size: 24px; }
+.plate-seat .seat-words .stage-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.plate-seat .seat-words .story-trace .trace-words { font-size: 20px; }
+.plate-seat .seat-words .story-trace { margin: 2px 0 8px; }
+.plate-seat .seat-words .share-panel h2 { font-size: 22px; margin: 0 0 4px; }
+.plate-seat .seat-words .food-details, .plate-seat .seat-words .detail-buttons { gap: 6px; }
+.plate-seat .open-note .typed-words { display: none; }
+.plate-seat .open-note h2 { font-size: 22px; }
+.plate-seat .open-note section { margin: 0; }
+.plate-seat .seat-place, .plate-seat.has-aside .seat-place { height: 50%; }
+.plate-seat .seat-place, .plate-seat.has-aside .seat-place { height: 52%; }
+.plate-seat .seat-band { padding-top: 8px; gap: 24px; }
+.plate-seat .seat-words p, .seats-layout.corner .plate-seat .seat-words p { margin: 0 0 4px; line-height: 1.35; }
+.plate-seat .seat-words .share-panel .action-row, .plate-seat .seat-words .result-actions .action-row { margin-top: 4px; }
+.plate-seat .seat-words .primary-button, .plate-seat .seat-words .secondary-button { min-height: 38px; font-size: 16px; }
+.plate-seat .seat-words .encounter-heading { margin: 0 0 2px; }
+.plate-seat .open-note h3 { margin: 4px 0 0; }
+.plate-seat .note-toolbar { position: absolute; right: 0; top: 0; }
+.plate-seat .seat-words { position: relative; }
+.plate-seat .seat-words .share-panel h2 { font-size: 20px; }
+.plate-seat .seat-words .share-panel p { font-size: 16px; }
+.seats-layout.corner .plate-inside .action-row { flex-direction: column; align-items: center; gap: 1.6cqw; }
+.seats-layout.corner .plate-inside .secondary-button { font-size: 3.6cqw; min-height: 8cqw; background: #fff; }
