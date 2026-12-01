@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
-import { Candle, TableSettings, type SeatProgress } from "./table-settings";
+import { Candle, CutleryArt, PlateArt, TableSettings, type SeatProgress } from "./table-settings";
 import { ClothTraces } from "./cloth-traces";
 import { EarlierTray } from "./earlier-tray";
 import { FoodIllustration } from "./sample-encounter";
@@ -305,7 +305,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   // stay painted at that seat from the warm-up to the end; everything else appears above them.
   const edge = tableMode && !seats;
 
-  const titleFor = (where: View) => where === "moma" ? "From MoMA's collection" : where === "earlier" ? "Explore earlier plates" :
+  const fullTitle = (where: View) => where === "moma" ? "From MoMA's collection" : where === "earlier" ? "Explore earlier plates" :
     info ? info.kind === "meal" ? "What's a meal that reminds you of someone?" : "What's one detail from your partner's story that stayed with you, and why?" :
     ({ warmup: "What did you eat today, and where were you when you ate it?", goodnews: "What's something good that happened to you recently, big or small?", notice: "Two memories, then a moment to listen", waiting: ready ? "Your plate is ready" : "Your plate is being made",
       reveal: "Your shared plate", naming: "What would you name it?",
@@ -319,6 +319,12 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     stage === "warmup" ? `${corner ? "Sit at the corner, one of you on each side." : "Sit side by side."} Each answer briefly. This warm-up isn't typed or sent anywhere.` :
     result ? "It began with both your stories." : "";
   // One h1 per screen, and it takes focus on each stage change. Corner mode repeats the shared wording as an h2 on the other side.
+  // Corner seating puts each question inside the plate, so it uses the shortest wording that still asks it.
+  const cornerTitles: Record<string, string> = {
+    warmup: "What did you eat today, and where?", notice: "Ready when you are", goodnews: "Something good that happened lately?",
+    meal: "A meal that reminds you of someone", listening: "What stayed with you, and why?",
+  };
+  const titleFor = (where: View) => corner && where === "plate" ? (info ? cornerTitles[info.kind] : cornerTitles[stage]) ?? fullTitle(where) : fullTitle(where);
   const heading = (where: View, main: boolean) => <header className="encounter-heading">
     {main ? <h1 ref={headingRef} tabIndex={-1}>{titleFor(where)}</h1> : <h2 className="panel-title">{titleFor(where)}</h2>}
     <p className="stage-announcement" role={main ? "status" : undefined}>{announceFor(where)}</p>
@@ -347,18 +353,21 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
 
   const continueButton = <button className="primary-button" onClick={() => setStage("notice")}>Continue</button>;
   const goodNews = <>
-    <p>Take turns, out loud. Listener: tell them what part of it made you happy for them.</p>
-    <p className="supporting-copy">This part isn&apos;t typed or recorded. Your plate is being drawn while you talk.</p>
+    {corner ? <p>Take turns, out loud. Not recorded.</p> : <>
+      <p>Take turns, out loud. Listener: tell them what part of it made you happy for them.</p>
+      <p className="supporting-copy">This part isn&apos;t typed or recorded. Your plate is being drawn while you talk.</p>
+    </>}
     <button className="primary-button" onClick={() => setStage("listening_a")}>We&apos;ve both shared</button>
   </>;
 
   const turnForm = turn && info && <>
-    <p>{info.kind === "meal" ? "Tell us about the person, the kitchen, or the table. A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly. The detail you choose is what goes on the tablecloth." : "Say it to your partner first, then type it here. The detail you choose is what goes on the tablecloth."}</p>
-    {info.kind === "meal" && <p className="listener-prompt">{seat(other(info.slot))}: when they press Done, ask them one question about that person.</p>}
+    <p>{corner ? info.kind === "meal" ? "The person, the kitchen, the table." : "It goes on the tablecloth." :
+      info.kind === "meal" ? "Tell us about the person, the kitchen, or the table. A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly. The detail you choose is what goes on the tablecloth." : "Say it to your partner first, then type it here. The detail you choose is what goes on the tablecloth."}</p>
+    {info.kind === "meal" && !corner && <p className="listener-prompt">{seat(other(info.slot))}: when they press Done, ask them one question about that person.</p>}
     {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
     <label className="turn-field">
       <span>{seat(info.slot)} · {info.kind === "meal" ? "your meal memory" : "what stayed with you, and why"}</span>
-      <textarea key={turn} value={texts[turn]} rows={6} maxLength={2500} autoFocus
+      <textarea key={turn} value={texts[turn]} rows={corner ? 2 : 6} maxLength={2500} autoFocus
         onChange={(event) => setTexts((current) => ({ ...current, [turn]: event.target.value }))}
         onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) done(turn); }} />
     </label>}
@@ -380,9 +389,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
 
   const micSetup = <MicSetup capture={capture} snapshot={speechSnap} />;
   // Stages both seats share: the notice, the wait, and the two stopped states.
-  const sharedStage = <>
-    {stage === "goodnews" && goodNews}
-    {stage === "notice" && <>
+  const noticeCopy = <>
       {speechOn ? <>
         <p>Next, take turns sharing a meal memory, then tell each other what stayed with you. Claude joins as a third guest: it listens for what your two stories share and draws one plate from both.</p>
         {engine === "deepgram" ? <p>Recording starts when you begin and stops after both listening responses. During each turn, only that person&apos;s microphone is sent to Deepgram, a speech-to-text service, with its model-improvement program turned off. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p> :
@@ -395,8 +402,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       </>}
       <p>You can pass or end at any point. A missing turn means no plate is made.</p>
       {!live && <p className="config-note" role="note">{hosted ? <>Live mode needs <code>ANTHROPIC_API_KEY</code> in this host&apos;s settings.</> : <>Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>.</>} The stored sample at <a href="/table">/table</a> works without it.</p>}
-      <button className="primary-button" disabled={!live} onClick={() => setStage("meal_a")}>Begin</button>
-    </>}
+  </>;
+  const beginButton = <button className="primary-button" disabled={!live} onClick={() => setStage("meal_a")}>Begin</button>;
+  const sharedStage = <>
+    {stage === "goodnews" && goodNews}
+    {stage === "notice" && <>{noticeCopy}{beginButton}</>}
     {stage === "waiting" && <WaitingPanel composition={composition} story={story} ready={ready}
       onReveal={() => setStage("reveal")} onRetryCompose={retryCompose} onRetryStory={retryStory} onRevise={reviseMeals} />}
     {stage === "incomplete" && <>
@@ -425,10 +435,15 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       <div className="note-invitation"><h2>Choose a food detail to explore.</h2><p>Its meal memory and the detail the partner noticed will open here, beside the plate.</p></div>}
   </section>;
 
-  const resultActions = (from?: Slot) => <div className="result-actions">
-    {stage === "reveal" && <button className="primary-button" onClick={() => { setSelected(null); setStage("naming"); }}>Name our plate</button>}
-    {stage === "naming" && <><p>Write it together on the paper card. The handwritten name stays on your card.</p>
-      <button className="primary-button" onClick={() => { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); }}>We&apos;ve named our plate</button></>}
+  const toNaming = () => { setSelected(null); setStage("naming"); };
+  const nameDone = () => { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); };
+  // In corner seating these two buttons sit inside the plate, under the dish.
+  const plateAction = stage === "reveal" ? <button className="primary-button" onClick={toNaming}>Name our plate</button> :
+    stage === "naming" ? <button className="primary-button" onClick={nameDone}>We&apos;ve named it</button> : null;
+  const resultActions = (from?: Slot, primaryInPlate = false) => <div className="result-actions">
+    {stage === "reveal" && !primaryInPlate && <button className="primary-button" onClick={toNaming}>Name our plate</button>}
+    {stage === "naming" && <><p>{primaryInPlate ? "Write its name together on the paper card." : "Write it together on the paper card. The handwritten name stays on your card."}</p>
+      {!primaryInPlate && <button className="primary-button" onClick={nameDone}>We&apos;ve named our plate</button>}</>}
     {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} onAgree={savePlate} onPrivate={() => setShare("private")} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>
@@ -436,7 +451,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       {stage === "complete" && <button className="secondary-button" onClick={() => setStage("finished")}>Finish</button>}
     </div>}
     {named && share !== "undecided" && share !== "saving" && !status?.moma && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
-    {(!named || share === "undecided") && <p className="supporting-copy">{named ? "Naming confirmed. " : ""}This plate lives only on this screen for now. Nothing is saved or published, and no digital title or keepsake link is created.</p>}
+    {(!named || share === "undecided") && !primaryInPlate && <p className="supporting-copy">{named ? "Naming confirmed. " : ""}This plate lives only on this screen for now. Nothing is saved or published, and no digital title or keepsake link is created.</p>}
   </div>;
 
   const momaView = plate && <MomaShelf
@@ -508,6 +523,33 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     const noteHere = !!result && view === "plate" && !!selected && tapSeat === slot;
     const traces = result && (layerVisible ? <>{own.map(traceView)}
       {ownMotifs.length > 0 && <div className="layer-controls">{ownMotifs.map(motifView)}</div>}</> : layerOff);
+    if (corner) {
+      const inside = viewHere ? null : !result ? stage === "warmup" ? <>{heading("plate", main)}{continueButton}</> :
+        turn && info ? isTurn ? <>{heading("plate", true)}{turnForm}</> : <div className="seat-waiting">
+          <h2 className="panel-title">Listen</h2>
+          <p>{info.kind === "meal" ? "Then ask one question about that person." : "They're telling you what stayed with them."}</p>
+        </div> : <>{heading("plate", main)}{stage === "notice" ? beginButton : sharedStage}</> : plateAction;
+      const aside = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> :
+        !result ? stage === "notice" ? <div className="seat-notice">{noticeCopy}</div> : null : <>
+          {heading("plate", main)}
+          {noteHere ? noteSection : <>{traces}<div className="layer-controls">{layerToggle}</div></>}
+          {foodButtons(slot)}
+          {resultActions(slot, true)}
+          <div className="seat-dish-caption">{plateCaption}</div>
+        </>;
+      return <section className={`seat-panel seat-${slot.toLowerCase()} plate-seat${aside ? " has-aside" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
+        <div className="seat-place">
+          <CutleryArt slot={slot} side="left" />
+          <div className={`seat-plate${result ? " has-dish" : ""}`}>
+            <PlateArt slot={slot} progress={progress} food={result && plate ? plate.shapes : undefined} selected={tapSeat === slot ? selected : null}
+              label={plate ? `Shared plate drawn by Claude: ${plate.components.map((item) => item.label).join(", ")}` : undefined} />
+            {inside && <div className="plate-inside">{inside}</div>}
+          </div>
+          <CutleryArt slot={slot} side="right" />
+        </div>
+        {aside && <div className="seat-aside">{aside}</div>}
+      </section>;
+    }
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
       {/* The seat's own setting on its placemat. Once the dish is ready, it is painted inside this plate too. */}
       <div className="seat-dish">

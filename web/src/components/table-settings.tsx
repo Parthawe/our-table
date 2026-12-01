@@ -91,23 +91,28 @@ function Napkin({ cx, id }: { cx: number; id: string }) {
   </g>;
 }
 
-function Cutlery({ cx, id }: { cx: number; id: string }) {
+function Cutlery({ cx, id, only }: { cx: number; id: string; only?: "fork" | "knife-spoon" }) {
   const fx = cx - 118, kx = cx + 116, sx = cx + 146, top = CY - 84, bottom = CY + 92;
+  const fork = only !== "knife-spoon", knifeSpoon = only !== "fork";
   return <g>
     <g filter={`url(#${id}-gouache)`} fill={silver}>
       {/* Fork: four tines, a neck, a long handle */}
-      <path d={`M${fx - 9} ${top}v26q0 12 9 14v${bottom - top - 46}q0 6 4 6h0q4 0 4 -6v${-(bottom - top - 46)}q9 -2 9 -14v-26h-3v24h-2.5v-24h-3v24h-2.5v-24h-3v24h-2.5v-24z`} />
-      {/* Knife: rounded blade, then the handle */}
-      <path d={`M${kx - 4} ${top}q9 6 9 34v18h-9z`} />
-      <rect x={kx - 4.5} y={top + 48} width="9" height={bottom - top - 48} rx="4.5" />
-      {/* Spoon */}
-      <ellipse cx={sx} cy={top + 18} rx="11" ry="17" />
-      <rect x={sx - 3.5} y={top + 32} width="7" height={bottom - top - 32} rx="3.5" />
+      {fork && <path d={`M${fx - 9} ${top}v26q0 12 9 14v${bottom - top - 46}q0 6 4 6h0q4 0 4 -6v${-(bottom - top - 46)}q9 -2 9 -14v-26h-3v24h-2.5v-24h-3v24h-2.5v-24h-3v24h-2.5v-24z`} />}
+      {/* Knife: rounded blade, then the handle; then the spoon */}
+      {knifeSpoon && <>
+        <path d={`M${kx - 4} ${top}q9 6 9 34v18h-9z`} />
+        <rect x={kx - 4.5} y={top + 48} width="9" height={bottom - top - 48} rx="4.5" />
+        <ellipse cx={sx} cy={top + 18} rx="11" ry="17" />
+        <rect x={sx - 3.5} y={top + 32} width="7" height={bottom - top - 32} rx="3.5" />
+      </>}
     </g>
     {/* Marker highlights and a pencil edge */}
     <g filter={`url(#${id}-pencil)`} fill="none" strokeLinecap="round">
-      <path d={`M${fx + 2} ${top + 46}v${bottom - top - 56}M${kx - 1} ${top + 8}q4 6 4 30M${kx} ${top + 60}v${bottom - top - 70}M${sx - 4} ${top + 8}q-3 8 0 18M${sx} ${top + 38}v${bottom - top - 46}`} stroke="#f2f2ef" strokeWidth="1.8" />
-      <path d={`M${kx + 4.5} ${top + 56}v${bottom - top - 60}M${sx + 3.5} ${top + 34}v${bottom - top - 38}`} stroke={silverDark} strokeWidth="1.2" />
+      {fork && <path d={`M${fx + 2} ${top + 46}v${bottom - top - 56}`} stroke="#f2f2ef" strokeWidth="1.8" />}
+      {knifeSpoon && <>
+        <path d={`M${kx - 1} ${top + 8}q4 6 4 30M${kx} ${top + 60}v${bottom - top - 70}M${sx - 4} ${top + 8}q-3 8 0 18M${sx} ${top + 38}v${bottom - top - 46}`} stroke="#f2f2ef" strokeWidth="1.8" />
+        <path d={`M${kx + 4.5} ${top + 56}v${bottom - top - 60}M${sx + 3.5} ${top + 34}v${bottom - top - 38}`} stroke={silverDark} strokeWidth="1.2" />
+      </>}
     </g>
   </g>;
 }
@@ -171,17 +176,43 @@ function Setting({ slot, progress, id, mat, food, selected }: { slot: Slot; prog
     {mat && <path d={wavyBorder(cx)} fill="none" stroke="#c4868b" strokeWidth="1.8" filter={`url(#${id}-pencil)`} />}
     <Napkin cx={cx} id={id} />
     <Cutlery cx={cx} id={id} />
-    {/* Plate: a soft shadow, the rim and the well */}
+    <PlateBody slot={slot} progress={progress} id={id} food={food} selected={selected} />
+  </g>;
+}
+
+// The plate alone: a soft shadow, the rim, the well, the rim painting and (once ready) the dish.
+function PlateBody({ slot, progress, id, food, selected }: { slot: Slot; progress: SeatProgress[Slot]; id: string; food?: PlateShape[]; selected?: string | null }) {
+  const cx = centres[slot];
+  return <g>
     <g filter={`url(#${id}-gouache)`}>
-      <circle cx={cx + 4} cy={CY + 5} r="93" fill="#d9cdb6" opacity="0.7" />
+      <circle cx={cx + 3} cy={CY + 4} r="93" fill="#dcdcd2" opacity="0.6" />
       <circle cx={cx} cy={CY} r="93" fill={plateWhite} />
-      <circle cx={cx} cy={CY} r="66" fill={progress.meal ? "#f8f1e2" : "#f7f3ea"} />
+      <circle cx={cx} cy={CY} r="66" fill={progress.meal ? "#fdfbf5" : "#fcfbf7"} />
     </g>
-    <circle cx={cx} cy={CY} r="66" fill="none" stroke="#cfc3ab" strokeWidth="1.4" filter={`url(#${id}-pencil)`} />
-    <circle cx={cx} cy={CY} r="93" fill="none" stroke={ink} strokeOpacity="0.35" strokeWidth="1.2" filter={`url(#${id}-pencil)`} />
+    <circle cx={cx} cy={CY} r="66" fill="none" stroke="#d6d3c4" strokeWidth="1.4" filter={`url(#${id}-pencil)`} />
+    <circle cx={cx} cy={CY} r="93" fill="none" stroke={ink} strokeOpacity="0.3" strokeWidth="1.2" filter={`url(#${id}-pencil)`} />
     {slot === "A" ? <FolkRim cx={cx} on={progress.listening} id={id} /> : <OliveRim cx={cx} on={progress.listening} id={id} />}
     {food && <Food cx={cx} shapes={food} selected={selected} id={id} />}
   </g>;
+}
+
+// Corner seating draws each seat as separate pieces so the page can put that person's question and
+// button inside the plate itself: the napkin and fork, the plate, and the knife and spoon.
+export function PlateArt({ slot, progress, food, selected, label }: { slot: Slot; progress: SeatProgress; food?: PlateShape[]; selected?: string | null; label?: string }) {
+  const id = useId().replace(/:/g, "");
+  const cx = centres[slot];
+  return <svg className="plate-art" viewBox={`${cx - 98} ${CY - 98} 196 196`} {...(food && label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <Filters id={id} />
+    <PlateBody slot={slot} progress={progress[slot]} id={id} food={food} selected={selected} />
+  </svg>;
+}
+export function CutleryArt({ slot, side }: { slot: Slot; side: "left" | "right" }) {
+  const id = useId().replace(/:/g, "");
+  const cx = centres[slot];
+  return <svg className={`cutlery-art cutlery-${side}`} viewBox={side === "left" ? `${cx - 190} ${CY - 100} 86 200` : `${cx + 104} ${CY - 100} 62 200`} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <Filters id={id} />
+    {side === "left" ? <><Napkin cx={cx} id={id} /><Cutlery cx={cx} id={id} only="fork" /></> : <Cutlery cx={cx} id={id} only="knife-spoon" />}
+  </svg>;
 }
 
 // The place settings on the tablecloth. Labels underneath say in words what the paint shows.
