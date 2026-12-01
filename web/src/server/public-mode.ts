@@ -5,3 +5,7 @@
 export function publicDemo() {
   return process.env.OUR_TABLE_PUBLIC_DEMO === "1";
 }
+
+export function publicPageDestination(pathname: string) {
+  return publicDemo() && /^\/(live|table-mode|operator)(\/|$)/.test(pathname) ? "/table" : null;
+}

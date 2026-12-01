@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 // Cumulative Claude spend for the pilot. It never resets monthly, counts
@@ -59,14 +59,32 @@ function priceOf(model: string, inputTokens: number) {
 export const PRICED_MODEL = "claude-haiku-5-5";
 
 export function budgetLimit() {
+  if (process.env.OUR_TABLE_CLAUDE_BUDGET_USD === undefined) return HARD_CAP_USD;
   const requested = Number(process.env.OUR_TABLE_CLAUDE_BUDGET_USD);
-  return Number.isFinite(requested) && requested > 0 ? Math.min(requested, HARD_CAP_USD) : HARD_CAP_USD;
+  if (!Number.isFinite(requested) || requested < 0 || !process.env.OUR_TABLE_CLAUDE_BUDGET_USD.trim()) throw new BudgetError("The configured Claude allowance is invalid. Live calls are blocked.");
+  return Math.min(requested, HARD_CAP_USD);
 }
+
+function validLedger(value: unknown): value is Ledger {
+  if (!value || typeof value !== "object") return false;
+  const ledger = value as Ledger;
+  if (ledger.version !== 1 || !Array.isArray(ledger.entries)) return false;
+  const ids = new Set<string>();
+  return ledger.entries.every((entry) => {
+    if (!entry || typeof entry !== "object" || typeof entry.id !== "string" || !entry.id || ids.has(entry.id) ||
+        typeof entry.route !== "string" || typeof entry.at !== "string" || typeof entry.model !== "string" ||
+        !isMoney(entry.reserved) || !(entry.actual === null || isMoney(entry.actual))) return false;
+    ids.add(entry.id);
+    return true;
+  }) && isMoney(ledger.entries.reduce((sum, entry) => sum + (entry.actual ?? entry.reserved), 0));
+}
+
+const isMoney = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 function load(): Ledger {
   try {
     const parsed = JSON.parse(readFileSync(/*turbopackIgnore: true*/ ledgerFile(), "utf8")) as Ledger;
-    if (parsed.version === 1 && Array.isArray(parsed.entries)) return parsed;
+    if (validLedger(parsed)) return parsed;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { version: 1, entries: [] };
   }
@@ -102,19 +120,32 @@ export function budgetStatus() {
 // Serialize ledger changes within this server process.
 let queue: Promise<unknown> = Promise.resolve();
 function locked<T>(work: () => T): Promise<T> {
-  const next = queue.then(work, work);
+  const withFileLock = () => {
+    const lock = `${ledgerFile()}.lock`;
+    mkdirSync(path.dirname(lock), { recursive: true });
+    let descriptor: number;
+    try { descriptor = openSync(lock, "wx", 0o600); }
+    catch { throw new BudgetError("The spending ledger is locked by another update. Check it before another call."); }
+    try { return work(); }
+    finally { closeSync(descriptor); unlinkSync(lock); }
+  };
+  const next = queue.then(withFileLock, withFileLock);
   queue = next.catch(() => undefined);
   return next;
 }
 
-export function worstCase(inputChars: number, maxTokens: number) {
-  const price = PRICES[PRICED_MODEL];
-  const inputTokens = Math.ceil(inputChars / 3) + 2000; // system prompt, schema, and margin
+export function worstCase(inputBytes: number, maxTokens: number) {
+  if (!Number.isSafeInteger(inputBytes) || inputBytes < 0 || !Number.isSafeInteger(maxTokens) || maxTokens <= 0) throw new BudgetError("Invalid request cost estimate.");
+  // UTF-8 bytes (including the output schema), not an English chars/3 guess.
+  // Reserve additional framing overhead and use the long-prompt tariff if needed.
+  const inputTokens = inputBytes + 4096;
+  const price = priceOf(PRICED_MODEL, inputTokens)!;
   return (inputTokens * price.input + maxTokens * price.output) / 1_000_000;
 }
 
 export function reserve(route: string, amount: number) {
   return locked(() => {
+    if (!isMoney(amount) || amount <= 0) throw new BudgetError("Invalid request reservation. Nothing was sent.");
     const ledger = load();
     const { spent, reserved } = totals(ledger);
     if (spent + reserved + amount > budgetLimit()) {
@@ -164,5 +195,5 @@ export function settle(id: string, result: Usage | "unbilled" | "unknown") {
   });
 }
 
-const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const round = (value: number) => Math.round(value * 10000) / 10000;

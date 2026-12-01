@@ -60,6 +60,17 @@ test("only api.moma.org thumbnails are kept", async () => {
   ]);
 });
 
+test("thumbnail credentials and query data never reach the browser", async () => {
+  mockFetch(() => Response.json({ objects: [
+    raw(1, "A", { thumbnail: "https://api.moma.org/x.jpg?token=private-test-token#secret" }),
+    raw(2, "B", { thumbnail: "https://name:password@api.moma.org/x.jpg" }),
+    raw(3, "C", { thumbnail: "https://api.moma.org:8443/x.jpg" }),
+  ] }));
+  const works = await searchCollection("anything");
+  assert.deepEqual(works.map((item) => item.thumbnail), ["https://api.moma.org/x.jpg", null, null]);
+  assert.ok(!JSON.stringify(works).includes("private-test-token"));
+});
+
 test("objects without a number, title or real object id are skipped", async () => {
   mockFetch(() => Response.json({ objects: [
     raw(1, "Kept"), raw("22", "Kept as string id"),
