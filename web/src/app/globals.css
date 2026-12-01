@@ -206,6 +206,8 @@ main:has(> .table-mode) { width: 100%; max-width: none; padding: 0; min-height: 
 .next-pair-confirm { opacity: 1; max-width: 380px; padding: 16px 20px; font-size: 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(37, 41, 35, 0.15); }
 .next-pair-confirm p { margin: 6px 0; }
 .next-pair-confirm .secondary-button { font-size: 16px; min-height: 44px; }
+/* Demo replay (?replay=1): visible but quiet, so a recording is never mistaken for a live pair. */
+.replay-label { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; margin: 0; padding: 4px 12px; font-size: 14px; letter-spacing: 0.02em; color: var(--muted); background: rgba(236, 230, 217, 0.75); border: 1px solid var(--rule); border-radius: 3px; pointer-events: none; }
 .idle-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9; margin: 0; padding: 12px 20px; background: var(--ink); color: var(--paper); border-radius: 4px; font-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .next-pair-holding { animation: none; background: #d8dfc8; } }
 @media (max-width: 760px) { .table-mode .table-scene { grid-template-columns: 1fr; } }
