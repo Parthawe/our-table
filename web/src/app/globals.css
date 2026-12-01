@@ -456,3 +456,5 @@ main:has(> .table-mode) { isolation: isolate; }
 .tray-return { position: absolute; right: 0; bottom: -40px; }
 @media (prefers-reduced-motion: reduce) { .tray-dish { transition: none; } }
 .corner-candle { right: auto; left: 32px; top: 24px; transform: none; width: 80px; }
+/* Side-by-side text sits straight on the cloth, so earlier objects stay faint enough to read over. */
+.live-encounter.table-mode:not(.corner-mode) .cloth-trace { opacity: 0.22 !important; }
