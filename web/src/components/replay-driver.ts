@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import { replayTexts, replayTiming as t } from "../lib/replay";
 
 // Plays the demo replay by doing what a pair would do, one step at a time: Continue, Begin, typing
-// each answer, Done, the reveal, naming, agreeing to leave the plate, and bringing two earlier
-// dishes to the corner. Each step waits for the one before it to show on screen.
+// each answer, Done, the reveal, naming, agreeing to leave the plate, and tapping two earlier
+// dishes to read their foods. Each step waits for the one before it to show on screen.
 
 type Turn = keyof typeof replayTexts;
 export type ReplayActions = {
@@ -45,8 +45,8 @@ export function useReplayDriver(active: boolean, step: string, actions: ReplayAc
     } else if (stage === "naming") at(t.naming, () => act().name());
     else if (stage === "complete" && extra === "undecided") at(t.shareQuestion, () => act().agree());
     else if (stage === "complete" && extra === "saved") {
-      // Bring two earlier dishes down their lines to the corner, as a pair would by tapping them.
-      const tap = (index: number) => document.querySelectorAll<HTMLButtonElement>(".earlier-tray .tray-dish:not(.chosen)")[index]?.click();
+      // Tap two earlier dishes to read their foods, as a pair would. The second starts under a mat and slides out.
+      const tap = (index: number) => document.querySelectorAll<HTMLButtonElement>(".earlier-feed .feed-dish")[index]?.click();
       at(t.trayFirst, () => tap(1));
       at(t.trayFirst + t.traySecond, () => tap(3));
       at(t.trayFirst + t.traySecond + t.close, () => latest.current.onFinished());

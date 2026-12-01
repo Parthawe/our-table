@@ -5,7 +5,7 @@ import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
 import { Candle, CutleryArt, PlateArt, TableSettings, type SeatProgress } from "./table-settings";
 import { ClothTraces } from "./cloth-traces";
-import { EarlierTray } from "./earlier-tray";
+import { EarlierFeed } from "./earlier-feed";
 import { FoodIllustration } from "./sample-encounter";
 import { earlierPlate } from "../lib/sample-data";
 import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
@@ -631,8 +631,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       <div className="corner-shared">
         {statusBar}
         {stage === "notice" && speechOn && engine === "deepgram" && micSetup}
-        {/* After naming, earlier pairs' dishes rest on the open table and can be brought to the corner. */}
-        {named && earlierList.state === "ready" && <EarlierTray plates={others} />}
+        {/* After naming, earlier pairs' dishes run in one stream across the open table, under the mats. */}
+        {named && earlierList.state === "ready" && <EarlierFeed plates={others} />}
         <div className="corner-candle"><Candle lit={lit || !!result} /></div>
         {endControls}
       </div>
