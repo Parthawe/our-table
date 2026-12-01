@@ -4,27 +4,41 @@ from PIL import Image, ImageDraw, ImageFilter
 
 CAP = "presentation/captures/"
 OUT = "presentation/assets/"
+STUDY = "design/studies/2026-12-01/plate-library/"
 
-# Plate and listening layer, identical crop for the hidden and shown frames.
-box = (40, 236, 1080, 1060)
-for name in ("05-plate-layer-shown", "06-plate-layer-hidden"):
-    Image.open(CAP + name + ".png").crop(box).save(OUT + name + "-crop.png")
 
-# Tighter crops so the app's text is legible on the theater screen.
-for name, b in {
-    "02-typed-meal-turn": (30, 90, 1310, 810),
-    "03-typed-listening-turn": (30, 90, 1880, 877),
-    "08-naming": (40, 100, 1880, 1050),
-    "13-earlier-plate-stories": (1100, 236, 1880, 1040),
-    "11-moma-note": (30, 175, 1880, 1060),
-}.items():
-    Image.open(CAP + name + ".png").crop(b).save(OUT + name + "-crop.png")
+def cap(name):
+    return Image.open(CAP + name + ".png").convert("RGB")
 
-# The fried-fish note on its own.
-Image.open(CAP + "07-food-note.png").crop((1100, 236, 1880, 900)).save(OUT + "07-food-note-crop.png")
 
-# Concept storyboard 15, panel 6 ("Bring them together").
-Image.open("output/our-table-storyboard/15-adopted-two-layer-plate-storyboard.png").crop((788, 505, 1192, 862)).save(OUT + "storyboard-15-panel-6.png")
+# Corner seating at 1920 x 1080: the left seat's placemat runs down the left edge, turned to face
+# that person; the right seat's placemat runs along the bottom; the open table is top right.
+LEFT_MAT = (18, 14, 545, 1064)      # rotated 90° anticlockwise so its text reads upright
+BOTTOM_MAT = (578, 536, 1904, 1064)
+OPEN_TABLE = (545, 0, 1920, 536)
+RIGHT_PLATE = (760, 560, 1100, 900)
+
+# The finished table, whole frame.
+cap("t09-finished-table").save(OUT + "finished-table.png")
+
+# The left seat's placemat during its own turns, turned upright.
+for name in ("t02-meal-turn", "t04-listening-turn"):
+    cap(name).crop(LEFT_MAT).rotate(90, expand=True).save(OUT + name + "-left-mat.png")
+
+# The right seat's placemat: good news, dish with the layer shown and hidden, naming.
+for name in ("t03-good-news", "t06-dish-in-both-plates", "t07-layer-hidden", "t08-naming"):
+    cap(name).crop(BOTTOM_MAT).save(OUT + name + "-mat.png")
+
+# The right seat's plate before and after that person answers "what stayed with you".
+cap("t04-listening-turn").crop(RIGHT_PLATE).save(OUT + "rim-before.png")
+cap("t05-rims-painted").crop(RIGHT_PLATE).save(OUT + "rim-after.png")
+
+# The open table after naming: the tablecloth's objects and earlier dishes, two brought over.
+cap("t10-earlier-dishes-brought-over").crop(OPEN_TABLE).save(OUT + "open-table.png")
+
+# Plate-library study (1 December), copied so the deck's assets stay in one folder.
+Image.open(STUDY + "before-after.png").convert("RGB").save(OUT + "plate-library-before-after.png")
+Image.open(STUDY + "forms.png").convert("RGB").save(OUT + "plate-library-forms.png")
 
 # Linen background: rice paper with faint warp and weft threads.
 random.seed(4)
