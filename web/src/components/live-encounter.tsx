@@ -244,17 +244,20 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     const words = await capture.finishTurn();
     const enough = words.trim().length >= 3;
     if (key === "listening_b" && enough) await capture.stopAll();
-    setFinishing(false);
     if (token !== run.current) return;
+    setFinishing(false);
     if (!enough) { setSpeechNote("Nothing was heard for this turn yet. Resume recording, or type instead."); return; }
     doneRef.current(key, words);
   };
   const typeInstead = async () => {
+    const token = run.current;
     const key = turn;
     setTypedOnly(true); setSpeechNote("");
     setFallback("Typing for the rest of this encounter. The microphone is off.");
     const words = key ? await capture.finishTurn() : "";
+    if (token !== run.current) return;
     await capture.stopAll();
+    if (token !== run.current) return;
     if (key && words) setTexts((current) => current[key] ? current : { ...current, [key]: words });
   };
 
