@@ -1,6 +1,6 @@
 # Deck captures
 
-Screenshots of `/table-mode` in corner seating (the default), 1920 × 1080, light colour scheme, headless Google Chrome driven by [`capture.cjs`](capture.cjs). Made on 1 December 2026 against a local dev server of this branch with no `web/.env.local`.
+Screenshots of `/table-mode` in corner seating (the default), 1920 × 1080, light colour scheme, headless Google Chrome driven by [`capture.cjs`](capture.cjs). Made on 1 December 2026 from `main` at `28079a5`, after the food was repainted in gouache and coloured pencil (`web/src/components/painted-food.tsx`), against a local dev server with no `web/.env.local`. The page renders at twice the pixel density: full frames are saved at 1920 × 1080 and the `c0*` close-ups at 2×.
 
 **They are staged.** Every `/api/live/*` request was answered inside the browser from [`fixtures.json`](fixtures.json), written by [`make-fixtures.mts`](make-fixtures.mts). No request reached Claude, MoMA or the plate store, and nothing was spent. The script prints the routes it answered: status, compose, story, plates (GET and POST).
 
@@ -8,7 +8,7 @@ Screenshots of `/table-mode` in corner seating (the default), 1920 × 1080, ligh
 | --- | --- |
 | The app: placemats, settings, rims, candle, cloth, layout, copy | The real app on this branch |
 | Typed turns | Our own two memories and answers, as typed for the 30 November run |
-| The dish | The app's food library (`web/src/server/food-art.ts`) drawing forms, colours and positions chosen by hand. Not a Claude output, although the app's caption says "Drawn by Claude" |
+| The dish | The app's food library (`web/src/server/food-art.ts`) drawing forms, colours and positions chosen by hand, painted by `painted-food.tsx`. Not a Claude output, although the app's caption says "Drawn by Claude" |
 | The two listening traces | Paraphrases Claude wrote in the logged 30 November typed run, reused |
 | The link line quoted on slide 4 (not in any frame) | Fixture wording, written for the capture |
 | 30 earlier pairs (cloth drawings, dishes on the open table) | Invented for the capture |
@@ -28,6 +28,8 @@ Two things are hidden with a style tag: the Next.js dev badge, and the status li
 | `t08-naming.png` | "Write it together on the paper card" |
 | `t09-finished-table.png` | Named and saved; earlier dishes on the open table |
 | `t10-earlier-dishes-brought-over.png` | Two earlier dishes brought to the corner |
+| `c01-our-dish.png` | Close-up, 2×: the right seat's setting with our pair's dish |
+| `c02`–`c05-earlier-dish.png` | Close-ups, 2×: four staged earlier dishes brought to the corner |
 
 No key, token, `.env` contents, URL bar, network panel or notification appears in these frames.
 
@@ -49,4 +51,4 @@ No key and no cost. From the repo root, with Node 22 and Google Chrome:
 
 4. Check each PNG, then rebuild the deck (`presentation/README.md`). The crops in `build/prepare_assets.py` assume corner seating at 1920 × 1080; adjust them if the layout moves.
 
-The November 30 captures (a real typed run with Claude, stitched style, side-by-side layout) are in Git history before this change.
+Earlier captures are in Git history: the November 30 typed run with Claude (stitched style, side-by-side layout), and the first corner-seating set from PR #23 (embroidered food, before PR #22).

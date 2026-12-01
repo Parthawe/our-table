@@ -19,7 +19,8 @@ State the work from this list only. Update it with evidence if something changes
 | --- | --- | --- |
 | `/table-mode`, corner seating by default | Built. Each seat's placemat holds its question, words, notes and buttons; the dish is painted inside both plates. | D25; branch stack PRs #16–#19 |
 | Five questions | Built. Q1 and Q3 spoken and not recorded; Q2 and Q4 recorded; Q5 on a paper card. | D24 |
-| Dish from both meal memories | Built. Claude Haiku 5.5 picks from 17 authored food forms. Measured: about 3 s and about $0.0006 per plate. | D22; `design/studies/2026-12-01/plate-library/` |
+| Dish from both meal memories | Built. Claude Haiku 5.5 picks from 17 authored food forms, painted in gouache and coloured pencil. Measured: about 3 s and about $0.0006 per plate. | D22; `design/studies/2026-12-01/plate-library/`; PR #22 |
+| Offline demo replay | Built. `/table-mode?replay=1` plays one staged encounter with no keys or network; a recording lives outside Git. | `presentation/backup-run.md` |
 | Listening layer and painted rims | Built. Each Q4 answer paints that person's rim; Claude writes each listener's trace. Measured: about 5 s. | D23, D24 |
 | Tablecloth that builds up; earlier dishes after naming | Built. Saved only when both seats agree; at most 15 earlier dishes shown. | D24, D26 |
 | Typed turns | Working, and used in every deck frame. | `presentation/captures/` |
@@ -45,12 +46,12 @@ About 140 words a minute. Spoken text and timings are in each slide's speaker no
 | 1 | Our Table | Full-bleed finished table (`t09`), title card in the open area | 0:00–0:20 | P |
 | 2 | Rewind: five questions | Q1–Q5 list built in the deck, Q2 and Q4 marked as recorded | 0:20–0:50 | A |
 | 3 | Claude is the third guest | Left seat's mat during Q2 (`t02`), turned upright | 0:50–1:15 | P |
-| 4 | One dish from both meals | Right seat's mat with the dish (`t06`), the link line, the plate-library study, 3 s and $0.0006 | 1:15–1:45 | A |
+| 4 | One dish from both meals | Right seat's mat with the dish (`t06`), the link line, four staged earlier dishes close up (`c02`–`c05`), 3 s and $0.0006 | 1:15–1:45 | A |
 | 5 | "What stayed with you" paints the rim | Right plate before and after Q4 (`t04`, `t05`), both traces, 5 s | 1:45–2:15 | P |
 | 6 | They name it on paper | Naming step (`t08`); hold up the real card | 2:15–2:30 | A |
 | 7 | The table keeps a trace | Open table after naming, two earlier dishes brought over (`t10`) | 2:30–2:55 | P |
 | 8 | Live: a stranger sits down | Planned steps, listening-turn mat (`t04`) | 2:55–4:05 | both |
-| 9 | Artists have shared meals before | One sentence, the 17 food forms | 4:05–4:25 | A |
+| 9 | Artists have shared meals before | One sentence, our pair's painted dish close up (`c01`) | 4:05–4:25 | A |
 | 10 | Close | The conduit line; built / planned-not-done | 4:25–4:45 | P |
 
 The slide 1 frame stays on screen long enough to read; the line "How did it get like this?" moves to slide 2.
@@ -69,21 +70,21 @@ Slides 1, 4, 5 and 10.
 - Q2 and Q4 only, kept short; say that Q1 and Q3 are skipped for time. Then the reveal.
 - Depends on: the ViewSonic at the venue, the microphones, network, and the Claude key on the demo laptop. None is tested in the room.
 - If any part isn't ready, skip slide 8 and say "We'd planned to show it live; here's what it looks like" over slides 4–5. Don't troubleshoot on stage.
-- Record a backup run of a full encounter before December 4 (the ten-point plan lists this); the deck doesn't contain one yet.
+- Backup: the offline replay at `/table-mode?replay=1`, or its recording (`presentation/backup-run.md`). The deck itself doesn't embed the video.
 
 ## Captures
 
-All app frames are `/table-mode` in corner seating at 1920 × 1080, made by `presentation/captures/capture.cjs` against a local dev server with no `web/.env.local`. Every `/api/live/*` request is answered in the browser from `presentation/captures/fixtures.json`; no request reached Claude, MoMA or the plate store, and nothing was spent.
+All app frames are `/table-mode` in corner seating at 1920 × 1080 (close-ups at 2×), recaptured from `main` at `28079a5` after the gouache food repaint, made by `presentation/captures/capture.cjs` against a local dev server with no `web/.env.local`. Every `/api/live/*` request is answered in the browser from `presentation/captures/fixtures.json`; no request reached Claude, MoMA or the plate store, and nothing was spent.
 
 What the fixtures contain:
 
 - **Our pair's turns:** our own two memories and listening answers, as typed for the 30 November run.
-- **The dish:** drawn by the app's food library (`web/src/server/food-art.ts`) from forms, colours and positions chosen by hand in `make-fixtures.mts`. It is not a Claude output.
+- **The dish:** drawn by the app's food library (`web/src/server/food-art.ts`) from forms, colours and positions chosen by hand in `make-fixtures.mts`, and painted by `painted-food.tsx`. It is not a Claude output.
 - **The link line** ("A parent's cooking from each side…") is fixture wording, written for the capture.
 - **The two traces** reuse the paraphrases Claude wrote in the logged 30 November typed run.
 - **The 30 earlier pairs** on the cloth and open table are invented for the capture.
 
-Every slide with an app frame says "staged with fixture data, no Claude call". The design-study images (`before-after.png`, `forms.png`) come from real Claude runs on test memories and from the authored library. No Pinterest reference image is used.
+Every slide with an app frame or close-up says it is staged. The plate-library study images are no longer in the deck, because they show the earlier embroidered food. No Pinterest reference image is used.
 
 ## Honest-claims check
 

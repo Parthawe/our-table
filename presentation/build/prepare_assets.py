@@ -4,7 +4,6 @@ from PIL import Image, ImageDraw, ImageFilter
 
 CAP = "presentation/captures/"
 OUT = "presentation/assets/"
-STUDY = "design/studies/2026-12-01/plate-library/"
 
 
 def cap(name):
@@ -36,9 +35,10 @@ cap("t05-rims-painted").crop(RIGHT_PLATE).save(OUT + "rim-after.png")
 # The open table after naming: the tablecloth's objects and earlier dishes, two brought over.
 cap("t10-earlier-dishes-brought-over").crop(OPEN_TABLE).save(OUT + "open-table.png")
 
-# Plate-library study (1 December), copied so the deck's assets stay in one folder.
-Image.open(STUDY + "before-after.png").convert("RGB").save(OUT + "plate-library-before-after.png")
-Image.open(STUDY + "forms.png").convert("RGB").save(OUT + "plate-library-forms.png")
+# Close-ups at twice the density: our pair's dish in the right seat's plate, and four earlier dishes.
+cap("c01-our-dish").crop((318, 20, 978, 680)).save(OUT + "our-dish-closeup.png")
+for i in range(2, 6):
+    cap(f"c0{i}-earlier-dish").save(OUT + f"earlier-dish-{i - 1}.png")
 
 # Linen background: rice paper with faint warp and weft threads.
 random.seed(4)

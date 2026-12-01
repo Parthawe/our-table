@@ -119,18 +119,18 @@ The words in the box are our own two memories, typed for the capture.${SKIP3} (S
   framed(s, A("t06-dish-in-both-plates-mat.png"), 0.65, 1.6, w, h, STAGED + " · right seat's mat", "Dish in the right seat's plate");
   hand(s, "“A parent's cooking from each side: the father's fish in its sauce beside the mother's vegetable Maggi.”", 8.7, 1.55, 4.1, 2.1, { fontSize: 25 });
   body(s, "The one line on the link. It opens with each food's note, marked as interpretation. (Fixture wording.)", 8.7, 3.7, 4.1, 0.9, { fontSize: 13, color: PENCIL });
-  const bw = 7.6, bh = bw * 400 / 1600;
-  s.addImage({ path: A("plate-library-before-after.png"), x: 0.65, y: 5.05, w: bw, h: bh, altText: "Plate-library study: the old raw-path plate beside three plates from the authored library", objectName: "Plate library study" });
-  s.addText("Study, 1 Dec: Claude picks forms from an authored library of 17 foods (left: the older method)", { x: 0.65, y: 5.05 + bh + 0.05, w: bw, h: 0.28, fontFace: BODY, fontSize: 10.5, color: PENCIL, margin: 0, isTextBox: true });
+  const dd = 1.6;
+  [1, 2, 3, 4].forEach((n, i) => s.addImage({ path: A(`earlier-dish-${n}.png`), x: 0.65 + i * (dd + 0.4), y: 5.0, w: dd, h: dd, altText: "An earlier staged pair's dish, painted from the same food forms", objectName: `Earlier dish ${n}` }));
+  s.addText("Other dishes from the same 17 painted forms · staged pairs, close-up", { x: 0.65, y: 5.0 + dd + 0.06, w: 7.6, h: 0.28, fontFace: BODY, fontSize: 10.5, color: PENCIL, margin: 0, isTextBox: true });
   s.addText("about 3 s", { x: 8.7, y: 4.75, w: 4.1, h: 0.75, fontFace: HEAD, fontSize: 46, color: TERRA, margin: 0, isTextBox: true });
   body(s, "to draw the dish, during Q3", 8.7, 5.45, 4.1, 0.35, { fontSize: 13, color: PENCIL });
   s.addText("about $0.0006", { x: 8.7, y: 5.85, w: 4.1, h: 0.75, fontFace: HEAD, fontSize: 46, color: TERRA, margin: 0, isTextBox: true });
   body(s, "per plate on Claude Haiku 5.5 (measured)", 8.7, 6.55, 4.1, 0.35, { fontSize: 13, color: PENCIL });
   s.addNotes(`5-MINUTE · 1:15–1:45 (30 s) · Alfonssette
 
-"From the two meal memories Claude makes one dish: my father's fish in its sauce, next to his mother's vegetable Maggi. Both people's food stays recognisable. And it says, in one line, what links them: a parent's cooking from each side. It picks from seventeen foods we drew by hand, so the dish takes about three seconds, while the pair is still talking about good news."
+"From the two meal memories Claude makes one dish: my father's fish in its sauce, next to his mother's vegetable Maggi. Both people's food stays recognisable. And it says, in one line, what links them: a parent's cooking from each side. It picks from seventeen food forms we drew, painted in a gouache and coloured-pencil style, so the dish takes about three seconds, while the pair is still talking about good news."
 
-Figures are measured (planning/11 D22, design/studies/2026-12-01/plate-library): plate about 3 s, about $0.0006 per plate on Claude Haiku 5.5. The dish and line on this slide are fixture data, not a Claude output; the study strip shows real Claude runs on test memories.
+Figures are measured (planning/11 D22, design/studies/2026-12-01/plate-library): plate about 3 s, about $0.0006 per plate on Claude Haiku 5.5. The dish, the link line and the four small dishes are fixture data drawn by the app's food library, not Claude outputs.
 
 3-MINUTE VERSION · 0:40–1:10: start with "Claude listens as a third guest. From the two meal memories it makes one dish…" and drop the last sentence.`);
 }
@@ -229,7 +229,7 @@ Nobody outside our team has sat at the table yet. Testing with at least three pa
   hand(s, "Sharing a meal as art is a long tradition. What's new here: the conversation leaves a physical trace.", 0.65, 1.9, 7.2, 2.6, { fontSize: 38 });
   body(s, "A dish made from two people's memories, the detail each heard, painted on the plate and the cloth, and a name in their own hand.", 0.65, 4.7, 6.8, 1.4, { fontSize: 17, color: PENCIL });
   const w = 4.3;
-  framed(s, A("plate-library-forms.png"), 8.4, 1.6, w, w, "The 17 authored food forms (study, 1 Dec)", "Food forms");
+  framed(s, A("our-dish-closeup.png"), 8.4, 1.6, w, w, "Our pair's dish, painted in gouache and coloured pencil · staged, close-up", "Our dish close-up");
   s.addNotes(`5-MINUTE · 4:05–4:25 (20 s) · Alfonssette
 
 "Artists have made shared meals into art for a long time, and we're building on that. What's new is that the conversation leaves a physical trace: a dish from two memories, what each person heard, and a name in their own hand."

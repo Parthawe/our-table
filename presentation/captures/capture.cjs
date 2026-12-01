@@ -1,4 +1,5 @@
-// Recapture the deck's screenshots of /table-mode in corner seating (the default), 1920 x 1080.
+// Recapture the deck's screenshots of /table-mode in corner seating (the default), 1920 x 1080 CSS pixels.
+// Full frames are saved at 1920 x 1080; the c0* close-ups of single dishes at twice that density.
 //
 // Every /api/live/* request is answered in the browser from fixtures.json (see make-fixtures.mts),
 // so no request reaches Claude, MoMA or the plate store, and no key is needed. Run the app from a
@@ -32,7 +33,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 (async () => {
   const browser = await chromium.launch({ executablePath: CHROME, headless: true });
-  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, colorScheme: "light" });
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2, colorScheme: "light" });
   const page = await context.newPage();
 
   let saved = null;
@@ -60,7 +61,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const shot = async (name) => {
     await page.addStyleTag({ content: "nextjs-portal{display:none!important} .encounter-status p > span{display:none!important}" });
     await page.waitForTimeout(900);
-    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    await page.screenshot({ path: path.join(OUT, `${name}.png`), scale: "css" });
     console.log("saved", name);
   };
   const click = (name) => page.getByRole("button", { name, exact: true }).first().click();
@@ -91,6 +92,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   await click("See our plate");
   await shot("t06-dish-in-both-plates");
+  // Close-up at twice the pixel density, for the slides that show the painted food large.
+  await page.locator(".seat-b .seat-dish svg").first().screenshot({ path: path.join(OUT, "c01-our-dish.png") });
+  console.log("saved c01-our-dish");
   await page.getByRole("button", { name: "Hide listening layer" }).first().click();
   await shot("t07-layer-hidden");
   await page.getByRole("button", { name: "Show listening layer" }).first().click();
@@ -109,6 +113,17 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   await dishes.nth(3).click();
   await page.waitForTimeout(1200);
   await shot("t10-earlier-dishes-brought-over");
+
+  // Four earlier dishes brought over, each saved large (only for the close-ups; not a slide frame).
+  await page.getByRole("button", { name: "Send them all back" }).click();
+  await page.waitForTimeout(800);
+  for (const index of [0, 1, 2, 7]) await dishes.nth(index).click();
+  await page.waitForTimeout(1200);
+  const chosen = page.locator(".tray-dish.chosen .live-plate");
+  for (let i = 0; i < 4; i += 1) {
+    await chosen.nth(i).screenshot({ path: path.join(OUT, `c0${i + 2}-earlier-dish.png`) });
+    console.log(`saved c0${i + 2}-earlier-dish`);
+  }
 
   console.log("requests answered from fixtures:", [...new Set(seen)].join(", "));
   await browser.close();
