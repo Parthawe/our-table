@@ -443,3 +443,16 @@ main:has(> .table-mode) { isolation: isolate; }
 .seats-layout.corner .seat-dish .table-settings.single svg { width: 100%; height: auto; }
 .seat-dish-caption { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .seat-dish-caption figcaption { font-size: 13px; text-align: left; line-height: 1.3; }
+
+/* Earlier pairs' dishes in diagonal lines across the open table (corner seating, after naming). */
+.earlier-tray { position: absolute; inset: 60px 24px 64px 132px; }
+.earlier-tray-empty { position: absolute; right: 0; top: 0; max-width: 320px; font-size: 15px; color: var(--muted); text-align: right; }
+.tray-dish { position: absolute; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer;
+  transition: left 900ms cubic-bezier(.3,.7,.2,1), top 900ms cubic-bezier(.3,.7,.2,1), width 900ms cubic-bezier(.3,.7,.2,1); }
+.tray-dish .live-plate { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 4px rgba(75, 63, 54, 0.18)); }
+.tray-dish:focus-visible { outline: 3px solid var(--accent, #8a2f22); outline-offset: 4px; }
+.tray-dish.chosen { z-index: 2; }
+.tray-caption { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: max-content; max-width: 220px; margin-top: 4px; font-size: 13px; line-height: 1.3; text-align: center; color: var(--ink); background: rgba(246, 239, 224, 0.92); padding: 2px 8px; border-radius: 8px; }
+.tray-return { position: absolute; right: 0; bottom: -40px; }
+@media (prefers-reduced-motion: reduce) { .tray-dish { transition: none; } }
+.corner-candle { right: auto; left: 32px; top: 24px; transform: none; width: 80px; }

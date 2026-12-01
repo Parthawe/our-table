@@ -5,6 +5,7 @@ import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
 import { Candle, TableSettings, type SeatProgress } from "./table-settings";
 import { ClothTraces } from "./cloth-traces";
+import { EarlierTray } from "./earlier-tray";
 import { FoodIllustration } from "./sample-encounter";
 import { earlierPlate } from "../lib/sample-data";
 import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
@@ -408,7 +409,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const resultActions = (from?: Slot) => <div className="result-actions">
     {stage === "reveal" && <button className="primary-button" onClick={() => { setSelected(null); setStage("naming"); }}>Name our plate</button>}
     {stage === "naming" && <><p>Write it together on the paper card. The handwritten name stays on your card.</p>
-      <button className="primary-button" onClick={() => { setNamed(true); setStage("complete"); if (hosted) setShare("private"); }}>We&apos;ve named our plate</button></>}
+      <button className="primary-button" onClick={() => { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); }}>We&apos;ve named our plate</button></>}
     {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} onAgree={savePlate} onPrivate={() => setShare("private")} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>
@@ -536,6 +537,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       <div className="corner-shared">
         {statusBar}
         {stage === "notice" && speechOn && engine === "deepgram" && micSetup}
+        {/* After naming, earlier pairs' dishes rest on the open table and can be brought to the corner. */}
+        {named && earlierList.state === "ready" && <EarlierTray plates={others} />}
         <div className="corner-candle"><Candle lit={lit || !!result} /></div>
         {endControls}
       </div>
