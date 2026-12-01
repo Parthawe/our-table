@@ -777,7 +777,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     </div>}
 
     {named && plate && <div ref={keepsakeRef} className="keepsake-source" hidden aria-hidden="true">
-      <LivePlate shapes={plate.shapes} label="" />
+      {/* One shared keepsake uses the right seat's border, from this encounter's actual setting. */}
+      <PlateArt slot="B" progress={progress} food={plate.shapes} />
     </div>}
 
     {!seats && <div className={edge ? "table-surface" : "table-flow"}>
@@ -893,10 +894,7 @@ async function dishPng(svg: SVGSVGElement, size = 1024): Promise<string> {
     canvas.width = canvas.height = size;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("This browser can't draw the dish.");
-    // Transparent outside the plate, so the phone page's cloth shows round it instead of a square.
-    context.beginPath();
-    context.arc(size * 0.505, size * 0.508, size * 0.45, 0, Math.PI * 2);
-    context.clip();
+    // PlateArt already has a transparent background. A second circular crop would cut off its rim.
     context.drawImage(image, 0, 0, size, size);
     return canvas.toDataURL("image/png").split(",")[1];
   } finally {
