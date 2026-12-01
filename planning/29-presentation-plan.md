@@ -1,8 +1,8 @@
 # Our Table: final presentation plan
 
-November 30, 2026. Planning only. This file is the source for building the December 4 deck. It does not create slides, record clips, submit anything, or authorize provider calls, publication, or messages to organizers.
+First written November 30, 2026; rewritten December 1 for the team's pitch order (`handoffs/ten-point-plan.md`) and the corner-seating table (D25, D26). This file is the source for the December 4 deck in `presentation/`. It does not submit anything, record clips, or authorize provider calls, publication, or messages to organizers.
 
-Read with `planning/23-kickoff-decisions-and-next-steps.md` (presentation constraints), `planning/02-thesis.md`, `handoffs/claude-continuation.md` (fish/Maggi walkthrough, sprint delivery), `handoffs/live-mode-status.md` on local `main`, and storyboard 15.
+The November 30 version (stored-sample `/table` walkthrough, two-connections diagram, MoMA slide, typed-run captures) is in Git history. Its 11-slide deck is replaced.
 
 ## Fixed constraints
 
@@ -11,335 +11,142 @@ Read with `planning/23-kickoff-decisions-and-next-steps.md` (presentation constr
 - Prompt: **Create Connections**.
 - Rubric is guidance, not literal scores: concept/prompt interpretation, vision/innovation, creative use of technology, craft/execution, presentation/articulation.
 
-## What exists on November 30
+## What exists on December 1
 
-State the work from this list only. Update it if something changes before December 4, with evidence.
+State the work from this list only. Update it with evidence if something changes before December 4.
 
-| Part | State | Where |
+| Part | State | Evidence |
 | --- | --- | --- |
-| `/table` stored-sample encounter | Works. Replays stored paraphrases of our two stories with an authored SVG illustration. Microphone off. No capture, no generation. | `origin/main` and local `main` |
-| Listening-layer toggle | Works. Hide/Show listening layer; the food illustration does not change. | `/table`, reveal step |
-| Physical naming step | Works as a screen step that waits for the paper card. The screen does not read the card. | `/table`, naming step |
-| Earlier plate | Works with one **fictional** soup/bread example, labeled as such. | `/table`, after naming |
-| MoMA Collection matching | Works with network and the server-side MoMA token. Plain title matches on the plate's foods, labeled "No AI was used to choose them." Verified works include Jean Painlevé, *Fish in Profile*; Andy Warhol, *Heinz Tomato Ketchup Box [Prototype]*; Olalekan Jeyifous, *Made With Love: Noodles*. Results can vary between searches. | `/table` and `/live`, "Find this plate at MoMA" |
-| `/live` typed mode | Built, never run. Claude composes the plate drawing after both meal memories and writes the listening layer after both responses. No Anthropic credit yet, so no Claude call has happened. | Commit `e11a2d5`, local `main` only (not pushed at time of writing) |
-| Speech capture, image generation, translation, venue audio | Not connected. Translation and venue audio are being planned elsewhere. | n/a |
-| Participant testing | None. | n/a |
+| `/table-mode`, corner seating by default | Built. Each seat's placemat holds its question, words, notes and buttons; the dish is painted inside both plates. | D25; branch stack PRs #16–#19 |
+| Five questions | Built. Q1 and Q3 spoken and not recorded; Q2 and Q4 recorded; Q5 on a paper card. | D24 |
+| Dish from both meal memories | Built. Claude Haiku 5.5 picks from 17 authored food forms. Measured: about 3 s and about $0.0006 per plate. | D22; `design/studies/2026-12-01/plate-library/` |
+| Listening layer and painted rims | Built. Each Q4 answer paints that person's rim; Claude writes each listener's trace. Measured: about 5 s. | D23, D24 |
+| Tablecloth that builds up; earlier dishes after naming | Built. Saved only when both seats agree; at most 15 earlier dishes shown. | D24, D26 |
+| Typed turns | Working, and used in every deck frame. | `presentation/captures/` |
+| Live demo with a volunteer | **Planned, not done.** Not rehearsed on the venue screen. | n/a |
+| Testing with pairs of strangers | **Planned, not done.** At least three pairs before Thursday, on the ViewSonic with the DJI mics. | `handoffs/ten-point-plan.md` |
 
-## The argument
+## Story
 
-Our Table answers Create Connections with **two stages of connection**:
+The team's order:
 
-1. **Between the pair, through listening.** Two people sit side by side. Each tells a meal that reminds them of someone. Then each tells the other what stayed with them from the other's story.
-2. **Beyond the pair, through earlier plates and MoMA's collection.** After they name their plate on a paper card, they can open an earlier plate and meet the two stories that made it, and find works in MoMA's collection that share a food with their plate.
+1. **Open on the finished table.** The cloth holds earlier pairs' drawings; the dish is painted inside both plates.
+2. **Rewind.** The five questions; Claude as the third guest listening for what two strangers share; one dish from both meal memories with one line on the link; the rims painting in after "what stayed with you"; the pair naming the dish on paper; the trace left on the table.
+3. **Live demo** with a volunteer stranger (planned).
+4. **Tradition.** One sentence acknowledging shared meals in art, and what's new: the conversation leaves a physical trace.
+5. **Close:** "A table is a conduit with a person at each end."
 
-The mechanism that makes listening visible is a **two-layer plate**:
+## Slides (5-minute version)
 
-- **Layer 1, food:** one image, made once from both meal memories.
-- **Layer 2, listening:** the words, attribution, and drawn motif around the plate, chosen by what each listener noticed.
+About 140 words a minute. Spoken text and timings are in each slide's speaker notes in `presentation/build/build_deck.js`. **P** = Parth, **A** = Alfonssette, a proposal.
 
-The same food image stays put. Listening changes only the words around it.
-
-### What the listener changed, exactly
-
-From the `/table` sample (`web/src/fixtures/public/fish-maggi.json`). All text is a paraphrase, not a recorded quotation.
-
-| | Layer hidden | Layer shown |
-| --- | --- | --- |
-| Food illustration | Fish, vegetable Maggi, coconut–tomato sauce | Identical. No pixel changes. |
-| Beside the fish | Nothing | "He kept his wish to cook alive." · Left seat's story · Noticed by the right seat |
-| Beside the noodles | Nothing | "Her care stayed with you." · Right seat's story · Noticed by the left seat |
-| Drawn motif | None | Cooking pan, captioned "Authored cooking association" |
-| Note on Crisp fish | Source story only | Adds "B noticed the father's continuing culinary ambition in the meals he made for his family." marked Interpretation |
-
-In stage terms: Parth (right seat) noticed that Alfonssette's father kept cooking for his family after choosing a business career. Alfonssette (left seat) noticed how his mother's care stayed with Parth. The plate did not change. What each person heard is now on the table.
-
-## Demo strategy
-
-**Principle:** the deck must stand alone. Every slide carries a still or embedded clip that tells the story with the app closed. A live app is a bonus shown only where it cannot fail visibly.
-
-### Live, recorded, or still
-
-| Part | Plan | Why |
-| --- | --- | --- |
-| `/table` walkthrough, warm-up through reveal | **Recorded clip**, labeled "Recorded walkthrough · stored sample · no live capture or generation" | Clicking through eight steps live wastes the slot. A recording compresses time honestly when labeled. |
-| Layer toggle (hidden ↔ shown) | **Live on `/table` if a laptop can drive the theater screen; otherwise a 6-second looping clip.** | Runs locally with no network and no Claude call. It is the core argument and it is real. |
-| Physical naming | **Real paper card and pen held on stage** plus a still of the naming step | The card is a physical component the kickoff allows. |
-| Earlier plate | **Still** of the overview and "How this plate began", fictional label visible | One frame says it. |
-| MoMA matching | **Still or 10-second clip as primary.** Live only in the 5-minute version, only if the network and token check passes that morning. | Needs network and the MoMA API. Results vary between searches, so a rehearsed live click can show different works. |
-| `/live` with Claude | **Not shown live.** Show a recorded, labeled clip only if a typed run completes before December 4 and its cost and timing are logged in the ledger. | Never run. Depends on credit, network, and model latency. |
-| Storyboard 15 | **Still, labeled "Concept storyboard"** | Explains the intended spoken version. It is not a screenshot. |
-
-### Backup per slide
-
-If the network, Claude, the app, or the laptop connection fails, switch to the still or clip already in the slide. Do not troubleshoot on stage.
-
-| Slide (5-min numbering) | Primary | If network fails | If Claude fails | If laptop or app fails |
+| # | Slide | Visual | Time | Speaker |
 | --- | --- | --- | --- | --- |
-| 1 Title | Storyboard 15 crop | No dependency | No dependency | No dependency |
-| 2 Two connections | Diagram | No dependency | No dependency | No dependency |
-| 3 Meal memories | Clip V1 part 1 | Embedded clip; no dependency | Not used | Stills S2, S3 |
-| 4 Listening | Clip V1 part 2 | Embedded clip | Not used | Stills S4, S5 |
-| 5 Same plate, two layers | Live toggle | Local app needs no network | Not used | Clip V2, then stills S6/S7 side by side |
-| 6 What the listener changed | Table built in the deck | No dependency | Not used | No dependency |
-| 7 Name it by hand | Paper card + still S8 | No dependency | Not used | Card alone |
-| 8 Earlier plate | Stills S9, S10 | No dependency | Not used | No dependency |
-| 9 MoMA | Live shelf, or still S11 | Still S11/S12 | Title matches don't use Claude; if the Claude-pick path is on and fails, the app falls back to title matches | Still S11/S12 |
-| 10 How Claude is used | Diagram; optional clip V4 | No dependency | Version A of the script (built, not run) | No dependency |
-| 11 What's real, limitation, close | Text + plate still | No dependency | No dependency | No dependency |
+| 1 | Our Table | Full-bleed finished table (`t09`), title card in the open area | 0:00–0:20 | P |
+| 2 | Rewind: five questions | Q1–Q5 list built in the deck, Q2 and Q4 marked as recorded | 0:20–0:50 | A |
+| 3 | Claude is the third guest | Left seat's mat during Q2 (`t02`), turned upright | 0:50–1:15 | P |
+| 4 | One dish from both meals | Right seat's mat with the dish (`t06`), the link line, the plate-library study, 3 s and $0.0006 | 1:15–1:45 | A |
+| 5 | "What stayed with you" paints the rim | Right plate before and after Q4 (`t04`, `t05`), both traces, 5 s | 1:45–2:15 | P |
+| 6 | They name it on paper | Naming step (`t08`); hold up the real card | 2:15–2:30 | A |
+| 7 | The table keeps a trace | Open table after naming, two earlier dishes brought over (`t10`) | 2:30–2:55 | P |
+| 8 | Live: a stranger sits down | Planned steps, listening-turn mat (`t04`) | 2:55–4:05 | both |
+| 9 | Artists have shared meals before | One sentence, the 17 food forms | 4:05–4:25 | A |
+| 10 | Close | The conduit line; built / planned-not-done | 4:25–4:45 | P |
 
-### Captures to make
+The slide 1 frame stays on screen long enough to read; the line "How did it get like this?" moves to slide 2.
 
-Capture at the theater screen's aspect ratio once known; 16:9 at 1920×1080 until then. Use the same browser window size for every `/table` capture so the layer stills align. Hide the URL bar and bookmarks. Reset the sample before each run. Keep the "Microphone off · Stored sample replay" status line visible in at least S1 and S6.
+### Three-minute version
 
-| ID | Kind | Route and step | What must be visible |
-| --- | --- | --- | --- |
-| S1 | Still | `/table`, warm-up | Two empty settings, "What did you eat today?", "This warm-up is unrecorded." |
-| S2 | Still | `/table`, Meal A after Show sample turn | Fish memory paraphrase, "Left seat's turn · sample paraphrase" |
-| S3 | Still | `/table`, Meal B after Show sample turn | Maggi memory paraphrase |
-| S4 | Still | `/table`, Listening A after Show sample turn | "A noticed how that care stayed with B." and "Tell your partner." |
-| S5 | Still | `/table`, Listening B after Show sample turn | "B noticed how the father's wish to cook stayed alive in family life." and the line "One authored food illustration is fixed for this replay" |
-| S6 | Still | `/table`, reveal, **layer hidden** | Plate plus "The listening layer is hidden. The food illustration is unchanged." |
-| S7 | Still | `/table`, reveal, **layer shown**, identical crop to S6 | Both traces with seat attribution, pan motif and caption |
-| S7b | Still | `/table`, reveal, Crisp fish note open | Source story, what the partner noticed, Interpretation line |
-| S8 | Still | `/table`, naming | "Write it together on the paper card." |
-| S8p | Photo | Physical card on the table edge, December 3 | Both our hands, card and pen. Label "Staged by the team." |
-| S9 | Still | `/table`, Explore an earlier plate, overview | Soup/bread plate, "Fictional earlier-pair example" |
-| S10 | Still | `/table`, Meet the two stories | "How this plate began", both origins, fictional label |
-| S11 | Still | `/table`, Find this plate at MoMA, shelf | Thumbnails, "Plain title matches … No AI was used to choose them." |
-| S12 | Still | `/table`, MoMA, one work's note open | Title, artist, "This is a title match only…", "See it on moma.org" |
-| V1 | Clip, ~50 s, silent | `/table`, warm-up through reveal | Continuous screen recording, sped up between clicks; burned-in label "Recorded walkthrough · stored sample · no live capture or generation" |
-| V2 | Clip, 6 s loop | `/table`, reveal | Hide/Show listening layer toggled twice, fixed crop |
-| V3 | Clip, 10 s | `/table`, after naming, MoMA shelf | Open shelf, open one note, close |
-| V4 | Clip, optional | `/live`, typed run | Only if a real run completes and is logged. Label with the date, "typed input", and "Claude-composed drawing". |
+Skip slide 3 (say "Claude listens as a third guest" on slide 4) and the live demo on slide 8 unless the organizers confirm time. Slides 1, 2, 4, 5, 6, 7, 9, 10 run about 2:35; the shorter wording is in each slide's notes.
 
-Before using any still: check that no key, token, `.env.local` contents, network panel, or personal notification appears on screen.
+### Two-minute version
 
-**Question:** whether MoMA collection thumbnails may appear in the deck and in organizer-hosted materials. Until answered, show them inside our app's frame with title, artist, and moma.org link, and keep a version of slide 9 without thumbnails.
+Slides 1, 4, 5 and 10.
 
-## Five-minute version
+## Demo plan (planned, not done)
 
-Speakers are a proposal: **P** = Parth, **A** = Alfonssette. Each tells their own memory. Timings assume about 140 words a minute with room for clicks; total 290 seconds, 10 seconds spare.
+- A volunteer from the audience sits at one side of the corner; one of us sits at the other.
+- Q2 and Q4 only, kept short; say that Q1 and Q3 are skipped for time. Then the reveal.
+- Depends on: the ViewSonic at the venue, the microphones, network, and the Claude key on the demo laptop. None is tested in the room.
+- If any part isn't ready, skip slide 8 and say "We'd planned to show it live; here's what it looks like" over slides 4–5. Don't troubleshoot on stage.
+- Record a backup run of a full encounter before December 4 (the ten-point plan lists this); the deck doesn't contain one yet.
 
-### 1. Our Table · 0:00–0:20 (20 s)
+## Captures
 
-On screen: storyboard 15 crop of the full plate with both traces, labeled "Concept storyboard". Title "Our Table". Names. "Create Connections".
+All app frames are `/table-mode` in corner seating at 1920 × 1080, made by `presentation/captures/capture.cjs` against a local dev server with no `web/.env.local`. Every `/api/live/*` request is answered in the browser from `presentation/captures/fixtures.json`; no request reached Claude, MoMA or the plate store, and nothing was spent.
 
-**P:** "This is Our Table. Two people sit side by side at a screen that is also a table. They each tell the other about a meal that reminds them of someone. Then they tell each other what they heard."
+What the fixtures contain:
 
-### 2. Two connections · 0:20–0:40 (20 s)
+- **Our pair's turns:** our own two memories and listening answers, as typed for the 30 November run.
+- **The dish:** drawn by the app's food library (`web/src/server/food-art.ts`) from forms, colours and positions chosen by hand in `make-fixtures.mts`. It is not a Claude output.
+- **The link line** ("A parent's cooking from each side…") is fixture wording, written for the capture.
+- **The two traces** reuse the paraphrases Claude wrote in the logged 30 November typed run.
+- **The 30 earlier pairs** on the cloth and open table are invented for the capture.
 
-On screen: two-stage diagram. Stage 1: left seat ↔ right seat, "through listening". Stage 2: our plate → an earlier plate, MoMA's collection, "after naming".
-
-**A:** "We read the prompt as two connections. First, between the two people at the table, through listening. Second, beyond them: to people who sat there before, and to MoMA's collection."
-
-### 3. Two meal memories · 0:40–1:10 (30 s)
-
-On screen: clip V1 first half (warm-up, Meal A, Meal B), with its recorded-sample label. Prompt text large: "What's a meal that reminds you of someone?"
-
-**A:** "Here is our own pair. My memory is my father's fried fish with coconut–tomato sauce. He went into business, but he wanted to be a chef, and he kept cooking for us."
-
-**P:** "Mine is my mother's vegetable Maggi. Some people would never add vegetables. For her, it was how she fed me well."
-
-### 4. What stayed with you · 1:10–1:40 (30 s)
-
-On screen: clip V1 second half (Listening A and B). Prompt text large: "What's one detail from their story that stayed with you? And why that one?"
-
-**P:** "Then each of us answers a second question, out loud, to the other person. I said what stayed with me was that her father kept his wish to cook alive at home."
-
-**A:** "And what stayed with me was how his mother's care is still with him. Those answers are the part we care about."
-
-### 5. Same plate, two layers · 1:40–2:25 (45 s)
-
-On screen: live `/table` reveal, or clip V2. Hidden, then shown, then hidden. Caption: "Layer 1: one food image, from both meal memories. Layer 2: words and drawing, from listening."
-
-**P:** "The table makes one plate from both memories: vegetable Maggi, crisp fish, coconut–tomato sauce. That image is made once and never changes."
-
-*(Toggle layer on.)*
-
-**A:** "This is the second layer. It comes only from what we said about each other's stories. Watch the plate."
-
-*(Toggle off, then on.)*
-
-**P:** "The food stays the same. The words around it change, because of what each of us heard."
-
-### 6. What the listener changed · 2:25–2:50 (25 s)
-
-On screen: the hidden/shown table from "What the listener changed, exactly", simplified to three rows: Food (unchanged) · Beside the fish: "He kept his wish to cook alive." noticed by Parth · Beside the noodles: "Her care stayed with you." noticed by Alfonssette.
-
-**A:** "Here is everything listening changed. Two phrases, each placed beside the food it came from, each credited to the person who noticed it, and one small drawing. Nothing in the food. The plate shows what each of us heard."
-
-### 7. Name it by hand · 2:50–3:05 (15 s)
-
-On screen: still S8 with photo S8p. Hold up the real card.
-
-**P:** "Then they name it together, on a paper card, with a pen. The screen waits. It doesn't read the card. The handwriting stays theirs."
-
-### 8. An earlier plate · 3:05–3:30 (25 s)
-
-On screen: S9 and S10, "Fictional earlier-pair example" visible.
-
-**A:** "After naming, the table opens outward. You can choose an earlier plate and meet the two stories that made it. A grandfather's Sunday soup and a sister's bread after school. This one is a fictional example we wrote; no visitor stories are stored."
-
-### 9. Our plate at MoMA · 3:30–4:00 (30 s)
-
-On screen: live shelf, or S11 then S12. Caption: "Plain title matches from the MoMA Collection API."
-
-**P:** "Then the plate reaches MoMA's collection. The table searches collection titles for the foods on your plate. For ours it found Jean Painlevé's *Fish in Profile*, and Olalekan Jeyifous's *Made With Love: Noodles*. Each one links to moma.org. The table says plainly that these are title matches, nothing more."
-
-If the live shelf shows different works, name what is on screen instead of the two above.
-
-### 10. How Claude is used · 4:00–4:25 (25 s)
-
-On screen: three boxes. "Meal memories → one plate (Claude)". "Listening → words around it (Claude)". "Rules: every food must quote the speaker's words; quotes that don't match are relabeled paraphrase; spending capped." Label: "Built · first live run pending" (or the V4 label if a run happened).
-
-**A, Version A (no Claude run by December 4):** "We've built a typed version where Claude does both jobs. It can only use foods the speaker actually said. If it calls something a quote and the words don't match, the table relabels it. That version hasn't run yet, so today you're seeing our stored sample."
-
-**A, Version B (only if a logged typed run exists):** "We've run a typed version where Claude does both jobs. It can only use foods the speaker actually said, and if it calls something a quote and the words don't match, the table relabels it. This clip is that run, typed, not spoken."
-
-### 11. What's real · 4:25–4:50 (25 s)
-
-On screen: plate still S7. Two short lists: "Working: the sample table, both layers, naming, earlier plate, MoMA matching." "Not yet: speech, generated images, anyone outside our team at the table."
-
-**P:** "What works today is everything you saw in the sample. The limitation: no one outside our team has sat at this table yet, and it doesn't listen through a microphone yet."
-
-**A:** "Our Table doesn't make the connection for people. It gives them a plate that shows they listened."
-
-## Three-minute version
-
-Same deck order with slides merged. Total 175 seconds, 5 seconds spare. Use this if the slot is three or four minutes.
-
-### 1. Our Table · 0:00–0:20 (20 s)
-
-On screen: storyboard 15 crop, labeled "Concept storyboard"; title, names, prompt; small two-stage diagram.
-
-**P:** "Our Table. Two people sit side by side, tell each other a meal that reminds them of someone, and then say what they heard. That's the first connection. Earlier plates and MoMA's collection are the second."
-
-### 2. Two memories, two answers · 0:20–1:00 (40 s)
-
-On screen: clip V1, full, with its label.
-
-**A:** "Our pair: my father's fried fish with coconut–tomato sauce. He went into business but kept cooking for us."
-
-**P:** "My mother's vegetable Maggi, how she fed me well. Then each of us told the other what stayed with us."
-
-**A:** "I said his mother's care is still with him."
-
-**P:** "I said her father kept his wish to cook alive."
-
-### 3. Same plate, two layers · 1:00–1:40 (40 s)
-
-On screen: live toggle or clip V2; then the three-row "what changed" table.
-
-**A:** "The table makes one food image from both memories. It never changes."
-
-*(Toggle on.)*
-
-**P:** "This layer comes only from listening. 'He kept his wish to cook alive' sits by the fish and credits me. 'Her care stayed with you' sits by the noodles and credits her. Same food. Different words, because of what we heard."
-
-### 4. Name it, then look outward · 1:40–2:05 (25 s)
-
-On screen: S8 with the card held up, then S10.
-
-**A:** "They name the plate on a paper card. Then the table opens to an earlier plate and the two stories behind it. This one is a fictional example we wrote."
-
-### 5. Our plate at MoMA · 2:05–2:30 (25 s)
-
-On screen: S11, or S12 for one work.
-
-**P:** "And to MoMA's collection. The table searches titles for the foods on your plate. For ours: Jean Painlevé's *Fish in Profile*, and *Made With Love: Noodles* by Olalekan Jeyifous. Plain title matches, labeled that way."
-
-### 6. What's real · 2:30–2:55 (25 s)
-
-On screen: S7 and the working / not-yet lists.
-
-**A:** "Everything you saw runs today as a sample of our own stories. The limitation: nobody outside our team has used it, and it doesn't listen through a microphone yet. Claude's typed version is built; its first run is next."
-
-**P:** "Our Table gives two people a plate that shows they listened."
-
-Replace A's third sentence with the slide 10 Version B wording if a logged run exists.
-
-### If the slot is two minutes
-
-Use slides 1, 3, and 6 of the three-minute version (about 85 seconds) and show one MoMA still during slide 6 without narration.
+Every slide with an app frame says "staged with fixture data, no Claude call". The design-study images (`before-after.png`, `forms.png`) come from real Claude runs on test memories and from the authored library. No Pinterest reference image is used.
 
 ## Honest-claims check
 
-Do not say these unless they are true by December 4 and there is evidence in the repo:
+Run on December 1 against every slide and speaker note.
 
-- "The table listens to you", "it transcribes what you say", or any wording implying live speech.
-- "Claude generated this plate", "AI-generated image", or calling the sample illustration generated. It is authored SVG.
-- "Claude composed / wrote this" about the `/table` sample. Only about a logged `/live` run.
-- "We tested it with people", "visitors felt…", "participants recognized…". No testing has happened.
-- "It brings people closer" or "it builds intimacy" as a result. It is a hypothesis.
-- "Claude picked these MoMA works." On `/table` they are title matches with no AI selection.
-- "These are real visitors' plates." The earlier plate is fictional.
-- "Quotes" for the sample traces. They are paraphrases.
-- "A six-minute experience" or "25 cents a pair" as measured. Both are planning targets.
-- Anything about translation, per-seat language, noise handling, touch tables, QR keepsakes, or installation readiness.
-- Calling storyboard images screenshots or the product.
+| Rule | Result |
+| --- | --- |
+| Don't present staged frames as a live run or a visitor's table | Pass. Each frame is labelled staged; slide 1 adds that the other pairs are invented. |
+| Mark the demo and stranger testing as planned, not done | Pass. Slide 8 is labelled "Planned · not yet rehearsed"; slide 10 lists both under "Planned, not done"; the notes say not to claim testing until it has happened. |
+| Only measured figures | Pass. Plate about 3 s, listening layer about 5 s, about $0.0006 per plate on Claude Haiku 5.5. No other numbers except the counts of questions (5), food forms (17) and the 15-dish limit, which come from the code and D22/D26. |
+| Don't call the fixture dish Claude's work | Pass. Slide 4 notes say the dish and link line are fixture data. The app's own caption in the frames ("Drawn by Claude…") is part of the UI and is covered by the staged label. |
+| No "we tested it with people", "visitors felt", "brings people closer" as a result | Pass. The close describes what the table does, not an effect measured on people. |
+| No named art precedent without checking | Pass. Slide 9 names none; the notes say to check any example before saying it. |
+| Don't use other artists' reference images | Pass. Only app captures, our design studies and the linen background. |
 
-**The one limitation to state on stage:** no one outside our team has sat at this table yet, and it does not listen through a microphone yet. What runs today is our own two stories as a stored sample.
+**Limitation to say if asked:** no one outside our team has sat at the table yet. Every frame in the deck is typed and staged.
 
 ## Rubric map
 
 | Criterion | Where |
 | --- | --- |
-| Concept / prompt interpretation | 5-min slide 2 (two connections) · 3-min slide 1 |
-| Vision / innovation | 5-min slides 5–6 (listening as a separate layer over a fixed plate) · 3-min slide 3 |
-| Creative use of technology | 5-min slides 9–10 (MoMA collection, Claude's grounding rules) · 3-min slides 5–6 |
-| Craft / execution | 5-min slides 5, 7, 11 (working toggle, physical card, honest scope) · 3-min slides 3, 6 |
-| Presentation / articulation | Whole talk: one example pair throughout, the toggle as the single demonstration, a stated limitation |
+| Concept / prompt interpretation | Slides 1–2 (a finished table, then how it got there), 10 |
+| Vision / innovation | Slides 5, 7, 9 (listening paints the plate and leaves a trace) |
+| Creative use of technology | Slides 3–5 (Claude as third guest, the authored food library, measured speed and cost) |
+| Craft / execution | Slides 1, 4–7 (painted settings, physical card), 8 if the demo runs |
+| Presentation / articulation | One example pair throughout, one live moment, planned work stated as planned |
 
 ## Rehearsal checklist, December 4 morning
 
 Before 10 a.m.:
 
-- [ ] Confirm which build is on the demo laptop (`git log -1` in the checkout) and that it includes MoMA matching.
-- [ ] Start `/table` locally, reset the sample, step to the reveal, confirm Hide/Show listening layer works and the plate doesn't move.
-- [ ] One MoMA check on the venue network. If it fails or is slow, use S11/S12 and remove live MoMA from the plan for the day.
-- [ ] Do not make a Claude call during rehearsal unless separately decided and within the ledger cap.
-- [ ] Open the deck from the exported file you will submit, not from the editor, and check that clips play and Caveat renders (embedded font or PDF export).
-- [ ] Check every concept image still carries "Concept storyboard".
-- [ ] Check stills for keys, tokens, URL bars, and notifications.
+- [ ] Confirm which build is on the demo laptop (`git log -1`) and that `/table-mode` opens in corner seating.
+- [ ] If the demo stays in: one full encounter on the venue screen with the microphones, within the ledger cap and only if decided.
+- [ ] Open the deck from the exported file you will submit, check that Caveat renders (or use the PDF).
+- [ ] Check stills for keys, tokens, URL bars and notifications.
 - [ ] Paper card and pen in the bag.
-- [ ] Two timed run-throughs of each version, aloud, with a phone timer. Cut words, not speed, if over.
+- [ ] Two timed run-throughs of each version, aloud. Cut words, not speed, if over.
 - [ ] Decide who clicks and the handover phrase for each slide.
 
 At 11:30 guidance:
 
-- [ ] Write down our exact slot length and order. Choose the 5-, 3-, or 2-minute version on the spot.
-- [ ] Ask whether we can connect a laptop to the theater screen. If not, the deck runs alone and the toggle is clip V2.
-- [ ] Ask about theater audio. The clips are silent, so this matters only if that changes.
-
-1–2 p.m. prep:
-
-- [ ] One final run-through in the chosen version.
-- [ ] Laptop on power, notifications off, sleep disabled, `/table` open at the reveal step in a second window.
+- [ ] Write down our exact slot length and order. Choose the 5-, 3- or 2-minute version.
+- [ ] Ask whether a laptop can drive the theater screen and whether a volunteer may come up. If not, drop slide 8.
 
 ## Submission checklist, 1 p.m. cutoff
 
-Open questions for organizers (the 11:30 guidance may answer them):
+Open questions for organizers:
 
 - **Question:** required file format (PDF, PPTX, Keynote, Google Slides link)?
 - **Question:** delivery route (upload form, Discord, email, shared drive)?
-- **Question:** may clips be embedded, and is there a size limit, or should they be separate files?
 - **Question:** will our deck run from an organizer machine or from our laptop?
-- **Question:** may MoMA collection thumbnails appear in submitted and later-displayed materials?
 
 Before submitting:
 
 - [ ] Set an internal cutoff of 12:15 p.m.
-- [ ] Final deck exported in the required format, plus a PDF copy.
-- [ ] Clips V1–V3 (and V4 if used) as MP4 files, labels burned in.
-- [ ] Every concept image labeled; every sample frame shows its sample label; the earlier plate shows "Fictional".
-- [ ] MoMA works credited by artist, title, and moma.org link.
-- [ ] No participant data, transcripts, keys, tokens, or `.env` contents in any file.
+- [ ] Final deck exported in the required format, plus the PDF copy.
+- [ ] Update slide 10 and the "What exists" table if stranger testing or the demo happened, with what actually happened.
+- [ ] No participant data, transcripts, keys, tokens or `.env` contents in any file.
 - [ ] Spoken script re-read against the honest-claims check.
-- [ ] Parth or Alfonssette submits. Submission is their action; this plan doesn't authorize anyone else to send it.
+- [ ] Parth or Alfonssette submits. This plan doesn't authorize anyone else to send it.
 
 ## Not decided here
 
-- Final slide visual design and palette. Apply the project's design guidance when building the deck.
-- Whether to run `/live` before December 4. That depends on Anthropic credit and a separate decision.
-- The name we write on our own card. Don't invent one for the slides; use the card we actually write on December 3.
+- Whether the live demo runs; that depends on the room, the hardware and the 11:30 guidance.
+- The name we write on our own card. Don't invent one for the slides.
+- Which art precedent, if any, to name on slide 9.
