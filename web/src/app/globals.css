@@ -460,3 +460,65 @@ main:has(> .table-mode) { isolation: isolate; }
 .corner-candle { right: auto; left: 32px; top: 24px; transform: none; width: 80px; }
 /* Side-by-side text sits straight on the cloth, so earlier objects stay faint enough to read over. */
 .live-encounter.table-mode:not(.corner-mode) .cloth-trace { opacity: 0.22 !important; }
+
+/* December 1, Parth: white and green, and each seat built round its plate (corner seating).
+   The cloth is the same CC0 knit, washed nearly white. The whole page shares it, so a smaller
+   window never shows a band of another colour. */
+html:has(.table-mode), body:has(.table-mode), main:has(> .table-mode) {
+  background-color: #fdfdfb;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.64)), url("../../public/textures/fabric019.jpg");
+  background-size: auto, 320px 320px; background-blend-mode: normal;
+}
+.table-mode h1, .table-mode .panel-title { color: #2e5233; }
+.table-mode .primary-button { background: #3f6b30; border-color: #3f6b30; color: #fff; }
+.table-mode .primary-button:hover:not(:disabled) { background: #335a27; }
+.table-mode .secondary-button { border-color: #6f9a5a; color: #2e5233; background: #fff; }
+.table-mode .detail-button { border-color: #9dbb8c; }
+
+/* Each seat: napkin and fork | the plate, holding the question and button | knife and spoon,
+   then a narrow side area for what can't be left out. Text inside the plate scales with it. */
+.seats-layout.corner .seat-panel.plate-seat {
+  display: flex; align-items: center; gap: 22px; padding: 16px 22px;
+  background: #fffefa padding-box;
+  box-shadow: inset 0 0 0 10px #fffefa, inset 0 0 0 11.5px rgba(94, 138, 79, 0.75), 0 3px 12px rgba(60, 70, 50, 0.1);
+}
+.plate-seat:not(.has-aside) { justify-content: center; }
+.plate-seat .seat-place { flex: 0 0 auto; height: 100%; display: flex; align-items: center; gap: 4px; }
+.plate-seat .cutlery-art { height: 94%; width: auto; }
+.plate-seat .seat-plate { position: relative; height: 100%; aspect-ratio: 1; container-type: size; }
+.plate-seat .plate-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plate-seat .plate-inside {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 58%; max-height: 58%; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; align-items: center; gap: 2.2cqw; text-align: center;
+}
+.plate-seat .seat-plate.has-dish .plate-inside { top: auto; bottom: 2.5%; transform: translateX(-50%); width: auto; max-height: none; }
+.plate-inside .encounter-heading { margin: 0; }
+.plate-inside h1, .plate-inside .panel-title { font-size: 7.2cqw; line-height: 1.06; margin: 0; }
+.plate-inside p { font-size: 3.5cqw; line-height: 1.35; margin: 0; }
+.plate-inside .stage-announcement, .plate-inside .turn-field > span, .plate-inside .job-line {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.plate-inside .turn-field { width: 100%; margin: 0; }
+.plate-inside .turn-field textarea { width: 100%; font-size: 3.6cqw; min-height: 0; padding: 1.6cqw 2.2cqw; border-radius: 2cqw; border-color: #c9d6bf; background: #fff; }
+.plate-inside .action-row { justify-content: center; gap: 1.8cqw; margin: 0; flex-wrap: wrap; }
+.plate-inside .primary-button, .plate-inside .secondary-button { font-size: 3.6cqw; min-height: 8.6cqw; padding: 0 4.6cqw; border-radius: 99px; }
+.plate-inside .quiet-button { font-size: 3cqw; min-height: 0; }
+.plate-inside .speech-captions { font-size: 3.4cqw; min-height: 3.6em; padding: 1.6cqw 2.2cqw; }
+.plate-inside .seat-waiting .panel-title { font-size: 8cqw; }
+.plate-seat .seat-aside { flex: 1 1 auto; min-width: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding-top: 6px; }
+.plate-seat .seat-aside .encounter-heading h1, .plate-seat .seat-aside .panel-title { font-size: clamp(24px, 2.2vw, 36px); }
+.plate-seat .seat-aside .stage-announcement { font-size: 14px; }
+.seat-notice p { font-size: 14px; line-height: 1.45; color: var(--muted); margin: 0 0 8px; }
+/* During a turn the plate holds the question, the words and the buttons, so everything steps down a size. */
+.plate-seat .plate-inside:has(.turn-field, .speech-turn) { width: 64%; max-height: 64%; gap: 1.6cqw; }
+.plate-inside:has(.turn-field, .speech-turn) h1, .plate-inside:has(.turn-field, .speech-turn) .panel-title { font-size: 5.6cqw; }
+.plate-inside:has(.turn-field, .speech-turn) p { font-size: 3.1cqw; }
+.plate-inside .turn-field textarea { font-size: 3.3cqw; line-height: 1.3; }
+.plate-inside .action-row .secondary-button { background: transparent; border: 0; text-decoration: underline; padding: 0 2cqw; min-height: 0; font-size: 3.1cqw; }
+.seats-layout.corner .plate-inside .turn-field { margin: 0; }
+.seats-layout.corner .plate-inside .turn-field textarea { min-height: 0; font-size: 3.3cqw; }
+.seats-layout.corner .plate-inside p { font-size: 3.1cqw; }
+/* When a seat also needs its side area (notice, notes, saving, exploring), the setting steps back to make room. */
+.plate-seat.has-aside .seat-place { height: 80%; }
+.plate-seat.has-aside .seat-aside { min-width: 300px; }
