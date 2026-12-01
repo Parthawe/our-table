@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
 import { Candle, CutleryArt, PlateArt, TableSettings, type SeatProgress } from "./table-settings";
+import { pickRims } from "../lib/rims";
 import { ClothTraces } from "./cloth-traces";
 import { EarlierFeed } from "./earlier-feed";
 import { FoodIllustration } from "./sample-encounter";
@@ -69,6 +70,9 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   const [stage, setStage] = useState<Stage>("warmup");
   const [texts, setTexts] = useState(emptyTexts);
   const [missing, setMissing] = useState<Turn | null>(null);
+  // Which museum plates' rims the two seats get. The first encounter after loading (and the replay) uses
+  // the first two; each new encounter at a live table draws a fresh pair.
+  const [rims, setRims] = useState<[number, number]>([0, 1]);
   const [composition, setComposition] = useState<Job<Composition>>({ state: "idle" });
   const [story, setStory] = useState<Job<StoryLayer>>({ state: "idle" });
   const [view, setView] = useState<View>("plate");
@@ -159,7 +163,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
 
   const reset = () => {
     clearJobs(); textsRef.current = emptyTexts;
-    setStage("warmup"); setTexts(emptyTexts); setMissing(null);
+    setStage("warmup"); setTexts(emptyTexts); setMissing(null); if (!replay) setRims(pickRims());
     setView("plate"); setSelected(null); setEarlierNote("closed");
     setLayerVisible(true); setNamed(false); setEndPending(false);
     setShare("undecided"); setShareError(""); setSavedId(null); setKeep({ state: "idle" });
@@ -375,8 +379,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   // After the turns (reveal onward), a turn stays coloured if it was answered, so the settings never fade.
   const turnDone = (item: Turn) => position >= 0 ? position > flow.indexOf(item) : !!result || texts[item].trim().length >= 3;
   const progress: SeatProgress = {
-    A: { meal: turnDone("meal_a"), listening: turnDone("listening_a") },
-    B: { meal: turnDone("meal_b"), listening: turnDone("listening_b") },
+    A: { meal: turnDone("meal_a"), listening: turnDone("listening_a"), rim: rims[0] },
+    B: { meal: turnDone("meal_b"), listening: turnDone("listening_b"), rim: rims[1] },
   };
   const lit = turnDone("listening_b");
 
@@ -861,6 +865,18 @@ function BackToPlate({ plate, onBack }: { plate: Composition; onBack: () => void
 async function dishPng(svg: SVGSVGElement, size = 1024): Promise<string> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  // An SVG drawn as an image can't fetch anything, so the museum rim is carried inside it.
+  await Promise.all([...clone.querySelectorAll("image")].map(async (node) => {
+    const href = node.getAttribute("href");
+    if (!href || href.startsWith("data:")) return;
+    const rim = new Image();
+    rim.src = href;
+    await rim.decode().catch(() => { throw new Error("The plate's rim didn't load."); });
+    const canvas = document.createElement("canvas");
+    canvas.width = rim.naturalWidth; canvas.height = rim.naturalHeight;
+    canvas.getContext("2d")?.drawImage(rim, 0, 0);
+    node.setAttribute("href", canvas.toDataURL("image/jpeg", 0.9));
+  }));
   clone.setAttribute("width", String(size));
   clone.setAttribute("height", String(size));
   const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
