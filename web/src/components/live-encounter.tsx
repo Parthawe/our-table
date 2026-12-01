@@ -271,6 +271,9 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
 
   const corner = tableMode && seating === "corner" && !narrow;
   const seats = corner || narrow;
+  // The touchscreen lies flat as the tabletop. In side-by-side table mode each seat's plate, fork and spoon
+  // stay painted at that seat from the warm-up to the end; everything else appears above them.
+  const edge = tableMode && !seats;
 
   const titleFor = (where: View) => where === "moma" ? "From MoMA's collection" : where === "earlier" ? "Explore earlier plates" :
     info ? info.kind === "meal" ? "What's a meal that reminds you of someone?" : "What's one detail from their story that stayed with you? And why that one?" :
@@ -295,7 +298,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const flow: Stage[] = ["warmup", "notice", ...turnOrder, "waiting"];
   const position = flow.indexOf(stage);
   const settingsShown = position >= 0 && view === "plate";
-  const turnDone = (item: Turn) => position > flow.indexOf(item);
+  // After the turns (reveal onward), a turn stays coloured if it was answered, so the settings never fade.
+  const turnDone = (item: Turn) => position >= 0 ? position > flow.indexOf(item) : !!result || texts[item].trim().length >= 3;
   const progress: SeatProgress = {
     A: { meal: turnDone("meal_a"), listening: turnDone("listening_a") },
     B: { meal: turnDone("meal_b"), listening: turnDone("listening_b") },
@@ -467,7 +471,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     const traces = result && (layerVisible ? <>{own.map(traceView)}
       {ownMotifs.length > 0 && <div className="layer-controls">{ownMotifs.map(motifView)}</div>}</> : layerOff);
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
-      {(!result || !viewHere) && <div className="seat-dish"><TableSettings progress={progress} only={slot} /></div>}
+      <div className="seat-dish"><TableSettings progress={progress} only={slot} /></div>
       {corner ? <div className="seat-main">
         {viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> :
           !result ? <>
@@ -509,11 +513,12 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
         {statusBar}
         {stage === "notice" && speechOn && micSetup}
         <div className="corner-centre">
-          {result && plate ? <figure className="plate-figure corner-plate">
+          {result && plate && <figure className="plate-figure corner-plate">
             {plateFigure}
             <div className="corner-plate-side">{plateCaption}{layerToggle}</div>
-          </figure> : <Candle lit={lit} />}
+          </figure>}
         </div>
+        <div className="corner-candle"><Candle lit={lit || !!result} /></div>
         {endControls}
       </div>
       {seatPanel("B")}
@@ -537,12 +542,18 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       {endControls}
     </div>}
 
-    {!seats && <>
+    {edge && <div className="table-edge" aria-hidden="true">
+      <TableSettings progress={progress} only="A" />
+      <Candle lit={lit || !!result} />
+      <TableSettings progress={progress} only="B" />
+    </div>}
+
+    {!seats && <div className={edge ? "table-surface" : "table-flow"}>
       {heading(view, true)}
-      {!result && view === "plate" && <div className={settingsShown && stage !== "warmup" ? "pre-reveal with-settings" : "pre-reveal"} inert={endPending || undefined}>
-        {stage === "warmup" && <><TableSettings progress={progress} />{continueButton}</>}
+      {!result && view === "plate" && <div className={!edge && settingsShown && stage !== "warmup" ? "pre-reveal with-settings" : "pre-reveal"} inert={endPending || undefined}>
+        {stage === "warmup" && <>{!edge && <TableSettings progress={progress} />}{continueButton}</>}
         {stage !== "warmup" && <div className="pre-reveal-main">{turnForm}{sharedStage}</div>}
-        {settingsShown && stage !== "warmup" && <TableSettings progress={progress} compact />}
+        {!edge && settingsShown && stage !== "warmup" && <TableSettings progress={progress} compact />}
       </div>}
 
       {result && plate && layer && view === "plate" && <div className="table-scene">
@@ -562,7 +573,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       {result && view === "moma" && momaView}
       {result && view === "earlier" && earlierView}
       {endControls}
-    </>}
+    </div>}
   </div>;
 }
 

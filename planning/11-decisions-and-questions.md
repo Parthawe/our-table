@@ -24,6 +24,7 @@ Adopted November 28, 2026: reduced sprint scope, two-layer plate, and physical h
 | D17 | November 30: the table display is a ViewSonic TD2465 24-inch touchscreen, bought by Alfonssette for testing on December 1. |
 | D18 | November 30: Parth wants a "corner" seating mode for the live table: the two people sit at a table corner, one on each adjacent edge, each with their dish on their own side. On phones, the two dishes stack vertically, and a phone can still enter the live mode. |
 | D19 | November 30: keep project details private for now (Alfonssette's request). Don't publish descriptions, links, or a public demo without both agreeing. |
+| D20 | December 1: the touchscreen lies flat and is the tabletop (Parth). Each seat's plate, fork and spoon, and the candle, stay at fixed positions from the warm-up to the end of an encounter. Questions, the shared plate, MoMA and earlier plates appear in the space between and scroll on their own. |
 | D16 | November 30: Claude calls use Claude Haiku 5.5 for the pilot to keep cost low (Sonnet 5.5 was the original pick). Deepgram is skipped for now; typed turns stand in for speech. |
 
 ## Deferred
