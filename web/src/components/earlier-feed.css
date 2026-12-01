@@ -1,16 +1,20 @@
-/* Earlier pairs' dishes as one diagonal stream across the corner table (after naming).
-   The layer covers the whole screen under the two placemats, so dishes leaving the open table
-   slide beneath the mats or off the edge of the cloth. The mats keep their size and place. */
+/* Earlier pairs' dishes as a staggered grid across the corner table (after naming).
+   The layer covers the screen; the dishes are cut by the top and right edges and fade out beside
+   the left setting and just above the bottom one, as if sliding under the table edge.
+   The fade lines are set from the settings' measured edges (see earlier-feed.tsx). */
 .earlier-feed {
-  position: absolute; top: 0; right: 0;
-  left: calc(-1 * var(--edge)); bottom: calc(-1 * var(--edge));
-  z-index: 1; overflow: clip; touch-action: none; overscroll-behavior: none;
-  /* Each mat has a transparent rim; clipping at the mats' outer edges keeps a dish from showing in
-     the gap between them, so it reads as passing under the mat. */
-  clip-path: inset(0 0 var(--edge) var(--edge));
+  position: fixed; inset: 0; z-index: 1; overflow: clip;
+  touch-action: none; overscroll-behavior: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  --feed-left: 0px; --feed-left-solid: 0px; --feed-solid: 100%; --feed-gone: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent var(--feed-left), #000 var(--feed-left-solid)),
+    linear-gradient(to bottom, #000 var(--feed-solid), transparent var(--feed-gone));
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent var(--feed-left), #000 var(--feed-left-solid)),
+    linear-gradient(to bottom, #000 var(--feed-solid), transparent var(--feed-gone));
+  mask-composite: intersect;
 }
-/* The placemats lie on top of the stream; the status line, candle and end buttons stay above it too. */
+/* The seats lie on top of the stream; the status line, candle and end buttons stay above it too. */
 .seats-layout.corner .seat-panel { z-index: 2; }
 .corner-shared > .encounter-status, .corner-shared > .corner-candle, .corner-shared > .end-controls,
 .corner-shared > .speech-setup { z-index: 3; }
