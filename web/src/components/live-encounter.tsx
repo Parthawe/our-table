@@ -532,6 +532,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {stage === "naming" && <><p>{primaryInPlate ? "Write its name together on the paper card." : "Write it together on the paper card. The handwritten name stays on your card."}</p>
       {!primaryInPlate && sharedButton()}</>}
     {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} lean={corner} buttons={primaryInPlate ? null : shareButtons()} />}
+    {!primaryInPlate && share === "saved" && <KeepCode keep={keep} onRetry={savedId ? () => keepDish(savedId) : undefined} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       {(status?.moma || !primaryInPlate) && <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>}
       <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
