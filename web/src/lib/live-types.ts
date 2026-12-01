@@ -79,7 +79,9 @@ export type LiveStatus = {
   model: string;
   budget: { limit: number; spent: number; reserved: number; remaining: number };
   // Deepgram live transcription: configured means DEEPGRAM_API_KEY is set (and not in public demo mode).
-  speech: { configured: boolean; budget: { limit: number; spent: number; reserved: number; remaining: number; rate_per_minute: number } };
+  speech: { configured: boolean; browser: boolean; budget: { limit: number; spent: number; reserved: number; remaining: number; rate_per_minute: number } };
+  // A passcode-protected copy on a web host (OUR_TABLE_HOSTED=1): live mode works, nothing is saved.
+  hosted: boolean;
 };
 
 export type ApiError = { error: string; detail?: string };

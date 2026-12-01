@@ -9,6 +9,9 @@ import { earlierPlate } from "../lib/sample-data";
 import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
 import { CaptureStatus, MicSetup, SpeechTurn, useSpeechCapture } from "./speech-capture";
 import { captureCommand, turnText } from "../lib/speech/capture";
+import { hasBrowserRecognition } from "../lib/speech/browser-recognition";
+
+const noSubscribe = () => () => {};
 
 type Turn = "meal_a" | "meal_b" | "listening_a" | "listening_b";
 type Stage = "warmup" | "notice" | Turn | "waiting" | "reveal" | "naming" | "complete" | "finished" | "incomplete" | "ended";
@@ -80,6 +83,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const [tapSeat, setTapSeat] = useState<Slot>("A");
   const seating = useSyncExternalStore(subscribeSeating, readSeating, () => "side" as Seating);
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(narrowQuery).matches, () => false);
+  const browserSpeech = useSyncExternalStore(noSubscribe, hasBrowserRecognition, () => false);
   // Live speech: on when DEEPGRAM_API_KEY is set, until this encounter switches to typing.
   const { capture, snapshot: speechSnap } = useSpeechCapture();
   const [typedOnly, setTypedOnly] = useState(false);
@@ -179,15 +183,19 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const component = plate?.components.find((item) => item.id === selected) ?? null;
   const live = status?.claude ?? false;
 
-  const speechOn = !!status?.speech?.configured && !typedOnly;
+  // Deepgram when its key is set; otherwise the browser's own recognizer, where the browser has one.
+  const engine = status?.speech?.configured ? "deepgram" : status?.speech?.browser && browserSpeech ? "browser" : null;
+  const speechOn = !!engine && !typedOnly;
+  const hosted = !!status?.hosted;
   const activeSlot = info?.slot ?? null;
   // Capture runs only during the four recorded turns (and the operator's level check on the notice
   // screen). Every other stage, including the warm-up, stops the stream and every track.
   useEffect(() => {
+    if (engine) capture.setEngine(engine);
     const command = captureCommand(stage, speechOn);
     if (command === "start" && turn && activeSlot) void capture.startTurn(turn, activeSlot);
     else if (command === "stop") void capture.stopAll();
-  }, [speechOn, turn, activeSlot, stage, capture]);
+  }, [speechOn, engine, turn, activeSlot, stage, capture]);
   // A microphone, Deepgram or allowance failure switches this encounter to typing, keeping what was heard.
   useEffect(() => capture.subscribe(() => {
     const snap = capture.getSnapshot();
@@ -348,15 +356,16 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     {stage === "notice" && <>
       {speechOn ? <>
         <p>Next, take turns sharing a meal memory, then tell each other what stayed with you.</p>
-        <p>Recording starts when you begin and stops after both listening responses. During each turn, only that person&apos;s microphone is sent to Deepgram, a speech-to-text service, with its model-improvement program turned off. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs.</p>
+        {engine === "deepgram" ? <p>Recording starts when you begin and stops after both listening responses. During each turn, only that person&apos;s microphone is sent to Deepgram, a speech-to-text service, with its model-improvement program turned off. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p> :
+          <p>Recording starts when you begin and stops after both listening responses. During each turn, this browser&apos;s speech recognition listens through the microphone; in Chrome, the audio is sent to Google to be turned into text. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p>}
         {/* Corner mode shows this stage on both sides, so the one microphone check sits in the shared centre instead. */}
-        {!corner && micSetup}
+        {!corner && engine === "deepgram" && micSetup}
       </> : <>
       <p>Next, take turns typing a meal memory, then tell each other what stayed with you and type that too.</p>
-      <p>When you press Done, your typed words are sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. The microphone stays off. Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs.</p>
+      <p>When you press Done, your typed words are sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. The microphone stays off. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p>
       </>}
       <p>You can pass or end at any point. A missing turn means no plate is made.</p>
-      {!live && <p className="config-note" role="note">Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>. The stored sample at <a href="/table">/table</a> works without it.</p>}
+      {!live && <p className="config-note" role="note">{hosted ? <>Live mode needs <code>ANTHROPIC_API_KEY</code> in this host&apos;s settings.</> : <>Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>.</>} The stored sample at <a href="/table">/table</a> works without it.</p>}
       <button className="primary-button" disabled={!live} onClick={() => setStage("meal_a")}>Begin</button>
     </>}
     {stage === "waiting" && <WaitingPanel composition={composition} story={story} ready={ready}
@@ -390,7 +399,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const resultActions = (from?: Slot) => <div className="result-actions">
     {stage === "reveal" && <button className="primary-button" onClick={() => { setSelected(null); setStage("naming"); }}>Name our plate</button>}
     {stage === "naming" && <><p>Write it together on the paper card. The handwritten name stays on your card.</p>
-      <button className="primary-button" onClick={() => { setNamed(true); setStage("complete"); }}>We&apos;ve named our plate</button></>}
+      <button className="primary-button" onClick={() => { setNamed(true); setStage("complete"); if (hosted) setShare("private"); }}>We&apos;ve named our plate</button></>}
     {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} onAgree={savePlate} onPrivate={() => setShare("private")} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>
@@ -450,8 +459,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
 
   const statusBar = <div className="encounter-status">
     <p>{speechOn ? <CaptureStatus snapshot={speechSnap} /> : <strong>Microphone off · typed mode</strong>}
-      <span>{status ? live ? `${speechOn ? "Deepgram turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
-        "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span></p>
+      <span>{status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
+        hosted ? "Claude isn't connected on this host. Add ANTHROPIC_API_KEY in the host's settings, then reload." : "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span></p>
     <div className="status-actions">
       {tableMode && !narrow && <button className="quiet-button" onClick={() => writeSeating(corner ? "side" : "corner")}>
         {corner ? "Side-by-side seating" : "Corner seating"}</button>}
@@ -511,7 +520,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       {seatPanel("A")}
       <div className="corner-shared">
         {statusBar}
-        {stage === "notice" && speechOn && micSetup}
+        {stage === "notice" && speechOn && engine === "deepgram" && micSetup}
         <div className="corner-centre">
           {result && plate && <figure className="plate-figure corner-plate">
             {plateFigure}

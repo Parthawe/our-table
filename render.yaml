@@ -1,0 +1,26 @@
+# Render Blueprint for the real-time Our Table (hosted live mode). See handoffs/hosted-live.md.
+# Secrets are never in this file: Render asks for every `sync: false` value when the Blueprint is created.
+services:
+  - type: web
+    name: our-table
+    runtime: node
+    plan: free
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    startCommand: NEXT_TELEMETRY_DISABLED=1 npx next start --hostname 0.0.0.0 --port $PORT
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      # Live Claude calls and browser speech on a passcode-protected link. Nothing is saved on the host.
+      - key: OUR_TABLE_HOSTED
+        value: "1"
+      - key: OUR_TABLE_BROWSER_SPEECH
+        value: "1"
+      # Entered in Render's dashboard, never committed.
+      - key: OUR_TABLE_PASSCODE
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: MOMA_API_TOKEN
+        sync: false

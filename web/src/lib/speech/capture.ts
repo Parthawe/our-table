@@ -1,5 +1,6 @@
 import { channelFor, seatLevels, type Seat } from "./channels.ts";
 import { TurnStream, listenUrl, type Segment, type SocketFactory } from "./turn-stream.ts";
+import { BrowserTurnStream, type RecognitionFactory } from "./browser-recognition.ts";
 
 // Live capture for the four recorded turns. One microphone stream is opened after Begin (or by the
 // operator's level check on the notice screen) and kept until listening B ends; each turn opens its
@@ -32,7 +33,17 @@ export type CaptureDeps = {
   openInput(deviceId: string | null): Promise<AudioInput>;
   post<T>(url: string, body: unknown): Promise<T>;
   socket: SocketFactory;
+  recognition?: RecognitionFactory;
+  lang?: string;
 };
+
+// Which service turns speech into text: Deepgram (a key on the server, one seat's channel per turn)
+// or the browser's own recognizer (no key; the default microphone).
+export type SpeechEngine = "deepgram" | "browser";
+// The browser engine has no server allowance, so a turn is capped here instead.
+export const BROWSER_TURN_SECONDS = 180;
+
+type StreamLike = Pick<TurnStream, "open" | "finish" | "abort"> & { send(pcm: ArrayBuffer): void; readonly secondsSent: number };
 
 type Ticket = { access_token: string; reservation: string; max_seconds: number };
 
@@ -72,7 +83,7 @@ export class SpeechCapture {
   private deps: CaptureDeps;
   private input: AudioInput | null = null;
   private opening: Promise<AudioInput> | null = null;
-  private stream: TurnStream | null = null;
+  private stream: StreamLike | null = null;
   private ticket: Ticket | null = null;
   private failState: CaptureState | null = null;
   private generation = 0; // bumps on every stop, so late async work can tell it was cancelled
@@ -80,6 +91,7 @@ export class SpeechCapture {
   private snap: Snapshot = initial;
   deviceId: string | null = null;
   swapped = false;
+  engine: SpeechEngine = "deepgram";
 
   constructor(deps: CaptureDeps) { this.deps = deps; }
 
@@ -93,6 +105,7 @@ export class SpeechCapture {
   levels(): [number, number] { return this.input ? seatLevels(this.input.levels(), this.swapped) : [-Infinity, -Infinity]; }
 
   setDevice(deviceId: string | null) { this.deviceId = deviceId; }
+  setEngine(engine: SpeechEngine) { this.engine = engine; }
 
   setSwapped(swapped: boolean) {
     this.swapped = swapped;
@@ -141,6 +154,7 @@ export class SpeechCapture {
       return;
     }
     if (generation !== this.generation) return;
+    if (this.engine === "browser") { await this.startBrowserTurn(input, generation); return; }
     let ticket: Ticket;
     try {
       ticket = await this.deps.post<Ticket>("/api/live/speech/token", { turn });
@@ -181,6 +195,38 @@ export class SpeechCapture {
     this.set({ state: "recording" });
   }
 
+  private async startBrowserTurn(input: AudioInput, generation: number) {
+    const create = this.deps.recognition;
+    if (!create) { this.fail({ kind: "speech", message: "This browser has no speech recognition. Use Chrome, or type instead." }); return; }
+    const last = this.snap.segments.at(-1)?.seq ?? 0;
+    const stream: BrowserTurnStream = new BrowserTurnStream({
+      create, lang: this.deps.lang ?? "en-US", firstSeq: last + 1,
+      onInterim: (interim) => { if (this.stream === stream) this.set({ interim }); },
+      onFinal: (segment) => { if (this.stream === stream || this.finishingStream === stream) this.set({ segments: [...this.snap.segments, segment] }); },
+      onDrop: (reason) => { if (this.stream === stream) this.fail({ kind: "speech", message: reason }, "interrupted"); },
+    });
+    this.stream = stream;
+    try {
+      await stream.open();
+    } catch (error) {
+      if (this.stream === stream) {
+        this.stream = null;
+        this.fail({ kind: "speech", message: error instanceof Error ? error.message : "Speech recognition couldn't start." });
+      }
+      return;
+    }
+    if (this.stream !== stream || generation !== this.generation) { stream.abort(); return; }
+    // The level meter keeps reading the opened input; the recognizer listens on its own.
+    input.onPcm(() => {
+      if (this.stream === stream && stream.secondsSent >= BROWSER_TURN_SECONDS) {
+        void this.pause(`This turn reached its ${Math.round(BROWSER_TURN_SECONDS / 60)}-minute recording limit. Press Done when you're ready.`);
+      }
+    });
+    await input.setChannel(channelFor(this.snap.seat ?? "A", input.channelCount, this.swapped));
+    if (this.stream !== stream) return;
+    this.set({ state: "recording" });
+  }
+
   // Opens a correction over everything finalized so far. Segments finalized later are kept after it.
   beginCorrection() {
     this.set({ correction: { text: turnText(this.snap), upTo: this.snap.segments.at(-1)?.seq ?? 0 } });
@@ -189,7 +235,7 @@ export class SpeechCapture {
     this.set({ correction: { text, upTo: this.snap.correction?.upTo ?? this.snap.segments.at(-1)?.seq ?? 0 } });
   }
 
-  private finishingStream: TurnStream | null = null;
+  private finishingStream: StreamLike | null = null;
 
   // Done: stop sending this seat's audio, drain every final segment, settle the budget, and return the
   // turn's words. The microphone stays open for the next turn unless stopAll follows.
@@ -222,7 +268,7 @@ export class SpeechCapture {
     await this.settleCurrent(stream);
   }
 
-  private async settleCurrent(stream: TurnStream) {
+  private async settleCurrent(stream: StreamLike) {
     const ticket = this.ticket;
     this.ticket = null;
     if (ticket) await this.settle(ticket, stream.secondsSent);
