@@ -38,22 +38,24 @@ From `web/`: `PATH=/usr/local/bin:$PATH npm run table`, then open `http://127.0.
 - If the QR address is wrong (for example, a second network adapter), set `OUR_TABLE_KEEP_ORIGIN=http://<mac-address>:3100` in `web/.env.local`.
 - The live table on the public page: once Render is set up (`handoffs/hosted-live.md`), add a GitHub repository variable `OUR_TABLE_LIVE_URL` with the Render address (Settings → Secrets and variables → Actions → Variables). The next deploy shows "Sit at the live table" on the public home page. The hosted copy keeps no plates, so it shows no QR codes.
 
-## Left to do
+## Left to do (updated December 1, evening)
 
 | # | Task | Owner | By |
 | --- | --- | --- | --- |
-| 1 | Merge this plan's PR so the public `/replay/` page goes live | Parth (say "merge") | Dec 1 |
-| 2 | Refresh deck captures with the painted food, and rebuild | deck session (running) | Dec 2 |
-| 3 | Re-record the backup video from merged `main` | replay session (running) | Dec 2 |
-| 4 | Capture the midweek images; post the update | midweek session (running); Parth posts | Dec 2, 5 pm |
-| 5 | Set up the ViewSonic flat, corner seating, DJI Mic 2 in split stereo, Chrome mic permission | Parth and Alfonssette | Dec 2 |
-| 6 | Run three pairs of real strangers with the test kit; log findings | Parth and Alfonssette | Dec 2–3 |
-| 7 | Fix what the stranger tests find | Claude, from the logged findings | Dec 3 |
-| 8 | Optional public live link: Anthropic workspace spend limit, then Render Blueprint | Parth | Any time |
-| 9 | Optional: Deepgram key, if browser speech isn't good enough in the tests | Parth | Dec 2 |
-| 10 | Send direct image links for the two plate pins and the style pin | Alfonssette | When convenient |
-| 11 | Rehearse the pitch: finished table, rewind, live demo, close | Parth and Alfonssette | Dec 3 |
-| 12 | Submit by 1 pm | Parth | Dec 4 |
+| 1 | Merge #30 (lean table, QR keepsakes) and #31 (plate and text band) | Parth | Dec 1 |
+| 2 | Earlier dishes as a full-size diagonal feed that slides behind the mats | dish-feed session (running) | Dec 2 |
+| 3 | Curate every page: home, phone keepsake page, operator, 404, the table's open corner | page-curation session (running) | Dec 2 |
+| 4 | Decide on painted food: keep the drawn library, or generate each dish with an image model (FLUX), which needs a Black Forest Labs key and a small budget | Parth | Dec 2 |
+| 5 | Set up the ViewSonic flat, the DJI mics in split stereo, Chrome's microphone permission, and `npm run table` | Parth and Alfonssette | Dec 2 |
+| 6 | Test real speech in Chrome and a real phone scanning the QR on the venue Wi-Fi | Parth and Alfonssette | Dec 2 |
+| 7 | Post the midweek update (`planning/20-midweek-update-draft.md`) | Parth | Dec 2, 5 pm |
+| 8 | Run three pairs of strangers with `planning/30-stranger-test-kit.md`; send findings | Parth and Alfonssette | Dec 2–3 |
+| 9 | Fix what the tests find | Claude | Dec 3 |
+| 10 | Rebuild the deck with the final screens; rehearse the pitch | deck session, then both | Dec 3 |
+| 11 | Optional: live table online (Anthropic spend limit, Render, then the `OUR_TABLE_LIVE_URL` variable) | Parth | Any time |
+| 12 | Optional: translation in the right half of each text band | Decide first | — |
+| 13 | Send the three Pinterest image links (first plate, second plate, style pin) | Alfonssette | When convenient |
+| 14 | Submit by 1 pm | Parth | Dec 4 |
 
 ## Not yet verified
 
