@@ -1,5 +1,6 @@
 import { LiveError, claudeConfigured, structuredCall } from "./claude.ts";
-import { acceptPicks, cleanComposition, cleanSearches, cleanStoryLayer, compositionSchema, pickPool, pickSchema, storySchema, titlePicks } from "./checks.ts";
+import { acceptPicks, cleanPlate, cleanSearches, cleanStoryLayer, pickPool, pickSchema, plateSchema, storySchema, titlePicks } from "./checks.ts";
+import { foodForms } from "./food-art.ts";
 import type { SearchResult, StoryInput } from "./checks.ts";
 import { searchCollection } from "./moma.ts";
 import { motifKeys } from "../lib/live-types.ts";
@@ -21,25 +22,31 @@ Write in plain, warm, concrete English. Refer to the people as "the left seat" (
 
 // ---------- Composition: one food illustration from the two meal memories ----------
 
-const COMPOSE_SYSTEM = `You compose one shared plate for Our Table, an installation where two people seated side by side tell each other a meal memory.
+export const COMPOSE_SYSTEM = `You compose one shared plate for Our Table, an installation where two people seated side by side tell each other a meal memory.
 ${SOURCE_RULES}
 
 Choose the foods each person remembered and arrange them on one shared plate so that both contributions stay recognizable. Distinct portions side by side are fine; never force a mixture that wouldn't make sense. The result is an artwork, not a claim about a real recipe. If a detail like which vegetables were used was not said, draw it generically and don't name it.
 
-Then draw the plate as SVG paths in a 400 by 400 top-down view. The app already draws an empty round plate centred at (200,200) with radius 170; keep all food inside radius 150 of the centre. Style: a warm hand-drawn illustration, flat fills with slightly darker ink outlines (around #3b3027, stroke_width 1.5 to 3), small texture strokes, a cream-and-terracotta palette with the foods' natural colours. No text, letters, faces, hands, cutlery or table. Every shape's component_id must be one of your component ids. Draw back to front.
+Then lay the plate out from authored embroidered drawings, seen from above on a 400 by 400 plate centred at (200,200). Food sits within 150 of the centre. For each food choose the closest form, colours that match the food as described, a position, a size and a turn. Keep each person's food on their own side of the plate when it reads naturally: the left seat towards smaller x, the right seat towards larger x. Foods that were eaten together may overlap, for example vegetables on noodles or sauce under fish; draw the lower one first. Together the foods should cover roughly half of the plate, so most sizes fall between 1.0 and 1.4; leave some plate showing between them. Use two elements for one food only when it helps, such as a curry pool with a fish on top.
 
-If either seat's memory has no food you can identify, set status to needs_review, explain why, and return empty shapes.`;
+Forms:
+${Object.entries(foodForms).map(([key, description]) => `- ${key}: ${description}`).join("\n")}
+
+If either seat's memory has no food you can identify, set status to needs_review, explain why, and return no elements.`;
+
+export const composeUser = (mealA: string, mealB: string) =>
+  `<meal_memory seat="A" position="left seat">\n${mealA}\n</meal_memory>\n<meal_memory seat="B" position="right seat">\n${mealB}\n</meal_memory>`;
 
 export async function composePlate(mealA: string, mealB: string): Promise<Composition> {
   const raw = await structuredCall({
     route: "compose",
     system: COMPOSE_SYSTEM,
-    user: `<meal_memory seat="A" position="left seat">\n${mealA}\n</meal_memory>\n<meal_memory seat="B" position="right seat">\n${mealB}\n</meal_memory>`,
-    schema: compositionSchema,
-    maxTokens: 16000,
-    effort: "high",
+    user: composeUser(mealA, mealB),
+    schema: plateSchema,
+    maxTokens: 4000,
+    effort: "low",
   });
-  return cleanComposition(raw, mealA, mealB);
+  return cleanPlate(raw, mealA, mealB);
 }
 
 // ---------- Story layer: what each listener noticed, independent of the food image ----------

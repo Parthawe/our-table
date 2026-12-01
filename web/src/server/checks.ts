@@ -2,6 +2,7 @@ import { z } from "zod";
 import { motifKeys } from "../lib/live-types.ts";
 import type { CollectionSearch, Composition, MomaWork, PlateShape, Slot, StoryLayer } from "../lib/live-types.ts";
 import type { MomaCandidate } from "./moma.ts";
+import { drawElements, foodColourKeys, foodFormKeys } from "./food-art.ts";
 
 // Pure checks applied to Claude's structured output. No network, no ledger:
 // everything here can be tested offline.
@@ -54,6 +55,28 @@ export const compositionSchema = z.object({
   collection_search_terms: z.array(z.string()).describe("2 to 4 single English words for searching artwork titles: foods, vessels, or kitchen acts actually mentioned"),
 });
 export type RawComposition = z.infer<typeof compositionSchema>;
+
+// What Claude returns now: the same plate, but drawn by choosing authored food forms instead of
+// writing SVG paths. drawElements turns the choices into shapes; cleanComposition then checks them.
+export const plateSchema = compositionSchema.omit({ shapes: true }).extend({
+  elements: z.array(z.object({
+    component_id: z.string(),
+    form: z.enum(foodFormKeys as [string, ...string[]]).describe("The authored drawing closest to this food"),
+    x: z.number().describe("Centre x on the 400 by 400 plate; the plate's centre is 200"),
+    y: z.number().describe("Centre y on the 400 by 400 plate; the plate's centre is 200"),
+    size: z.number().describe("0.6 to 1.6; 1 is about a quarter of the plate across"),
+    rotation: z.number().describe("Degrees, -180 to 180"),
+    main: z.enum(foodColourKeys as [string, ...string[]]),
+    accent: z.enum(foodColourKeys as [string, ...string[]]),
+  })).describe("2 to 8 elements drawn back to front. Every component needs at least one element."),
+});
+export type RawPlate = z.infer<typeof plateSchema>;
+
+export function cleanPlate(raw: RawPlate, mealA: string, mealB: string): Composition {
+  const { elements, ...rest } = raw;
+  const shapes = drawElements(elements as Parameters<typeof drawElements>[0]);
+  return cleanComposition({ ...rest, shapes }, mealA, mealB);
+}
 
 const pathPattern = /^[MmLlHhVvCcSsQqTtAaZz0-9\s,.\-eE]+$/;
 const colorPattern = /^(#[0-9a-fA-F]{6}|none)$/;
