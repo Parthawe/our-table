@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { passcodeMatches } from "./server/passcode";
-import { publicPageDestination } from "./server/public-mode";
+import { hostedLive, publicPageDestination } from "./server/public-mode";
 
 // Passcode gate for a hosted link. Set OUR_TABLE_PASSCODE on the host and every
 // request needs it through the browser's sign-in prompt (any user name).
 // With the variable unset (local use), nothing changes.
 export function proxy(request: NextRequest) {
   const passcode = process.env.OUR_TABLE_PASSCODE;
+  // A hosted live copy spends the Claude allowance, so it never runs without a passcode.
+  if (hostedLive() && !passcode?.trim()) return new NextResponse("This copy of Our Table isn't ready: its passcode hasn't been set.", {
+    status: 503, headers: { "X-Robots-Tag": "noindex, nofollow", "cache-control": "no-store" },
+  });
   if (passcode && !passcodeMatches(request.headers.get("authorization"), passcode)) return new NextResponse("This preview of Our Table is private. Ask Parth or Alfonssette for the passcode.", {
     status: 401,
     headers: { "WWW-Authenticate": 'Basic realm="Our Table preview", charset="UTF-8"', "X-Robots-Tag": "noindex, nofollow", "cache-control": "no-store" },

@@ -1,5 +1,5 @@
 import { PlateStoreError, deletePlate, listPlates, savePlate } from "../../../../server/plates.ts";
-import { publicDemo } from "../../../../server/public-mode.ts";
+import { hostedLive, publicDemo } from "../../../../server/public-mode.ts";
 import { requireLocalRequest } from "../../../../server/request-policy.ts";
 import { LiveError } from "../../../../server/errors.ts";
 
@@ -25,6 +25,8 @@ export async function GET(request: Request) {
   try {
     if (publicDemo()) throw new PlateStoreError("Saved plates are not available on the public demo.", 403);
     requireLocalRequest(request);
+    // A hosted copy keeps no visitor plates; the table shows the fictional example instead.
+    if (hostedLive()) return Response.json({ plates: [] }, { headers: noStore });
     return Response.json({ plates: listPlates() }, { headers: noStore });
   } catch (error) { return failure(error); }
 }
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     if (publicDemo()) throw new PlateStoreError("Plates can't be saved on the public demo.", 403);
+    if (hostedLive()) throw new PlateStoreError("This online copy doesn't keep plates.", 403);
     requireLocalRequest(request);
     const body = await readBody(request);
     if (body.agreement !== "both_seats") throw new PlateStoreError("A plate is saved only when both seats agree.");
@@ -45,7 +48,7 @@ export async function POST(request: Request) {
 // requests that arrive under another host name or from another site.
 export async function DELETE(request: Request) {
   try {
-    if (publicDemo()) throw new PlateStoreError("Saved plates can only be removed from this computer.", 403);
+    if (publicDemo() || hostedLive()) throw new PlateStoreError("Saved plates can only be removed from this computer.", 403);
     requireLocalRequest(request);
     const host = (request.headers.get("host") ?? "").replace(/:\d+$/, "");
     const site = request.headers.get("sec-fetch-site");

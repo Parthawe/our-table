@@ -18,8 +18,11 @@ export type SpeechTurn = (typeof turnKinds)[number];
 // In public demo mode speech is off even if a key is present.
 export function deepgramConfigured() { return !!process.env.DEEPGRAM_API_KEY && !publicDemo(); }
 
+// The browser's own speech recognition (Chrome sends the audio to Google). On unless set to "0".
+export function browserSpeechAllowed() { return process.env.OUR_TABLE_BROWSER_SPEECH !== "0" && !publicDemo(); }
+
 export function speechStatus() {
-  return { configured: deepgramConfigured(), budget: speechBudgetStatus() };
+  return { configured: deepgramConfigured(), browser: browserSpeechAllowed(), budget: speechBudgetStatus() };
 }
 
 export type SpeechTicket = { access_token: string; expires_in: number; reservation: string; max_seconds: number };
