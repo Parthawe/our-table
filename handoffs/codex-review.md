@@ -59,3 +59,18 @@ The checks need no keys and make no network calls. To run the app: `npm run dev 
 - MoMA results vary between searches when several works rank equally.
 - The in-memory `once` map and the ledger lock are per process; a multi-instance host would need shared storage. Public mode avoids Claude for this reason.
 - Error copy in locked public routes still mentions `.env.local`. These routes aren't reachable from the public UI.
+
+## Second review: December 1 changes (#12–#24)
+
+Codex's first review covered `8d32679`; its fixes landed in #12. Since then, the following has merged. Review range: `git diff 2189b6e..main -- web`, plus #12–#15 via `git diff 65f7119..2189b6e -- web` if time allows.
+
+| PR | What changed | Look hardest at |
+| --- | --- | --- |
+| #14 | Hosted live mode (`OUR_TABLE_HOSTED=1`, Render) and browser speech (Web Speech API) | `request-policy.ts`: passcode check, trusting `x-forwarded-proto` only in hosted mode, and the host/port origin fix. Whether any route reachable on a host can spend money or write files without the passcode. The proxy's 503 when hosted without a passcode. |
+| #15 | Plates drawn from 17 authored food forms (`food-art.ts`); compose at low effort | Every path `drawElements` emits must pass `cleanComposition`'s path and colour checks for any model-chosen form, colour, position or size. Clamping keeps food on the plate. |
+| #16, #22 | Gouache/pencil SVG filters; `painted-food.tsx` shared by every plate | Model colours reach the DOM only through validated `#rrggbb` values. Rendering cost of the filters on a 1080p kiosk. |
+| #17 | Q3 unrecorded stage; tablecloth objects from saved plates (`cloth-traces.tsx`) | Capture stops during Q3 (`captureCommand`). The cloth shows only consented saved plates, and no text. |
+| #18, #19 | Corner placemats; dish inside both plates; earlier-dish lanes (`earlier-tray.tsx`) | Stale state after "Next pair". Focus and keyboard access on the rotated left mat. Tray positions for 0, 1 and 15 plates. |
+| #24 | Offline replay (`lib/replay.ts`, `table-backend.ts`, `replay-driver.ts`) | Replay never calls `/api/live`, never writes `.data/`, and can't be mistaken for a live pair. |
+
+Decisions D20–D27 in `planning/11-decisions-and-questions.md` describe the intended behaviour; flag conflicts with them rather than changing them. `npm run check` passes on `main` (112 tests). Make no paid calls.

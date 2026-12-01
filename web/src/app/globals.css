@@ -418,7 +418,7 @@ main:has(> .corner-mode) { overflow: hidden; }
 
 /* Tablecloth and painted settings (Alfonssette's references, December 1). The cloth is ambientCG's
    CC0 Fabric019 knit, warmed by multiplying it over linen cream. Rim motifs paint in one by one. */
-main:has(> .table-mode) { background-color: #efe7d6; background-image: url("/textures/fabric019.jpg"); background-size: 320px 320px; background-blend-mode: multiply; }
+main:has(> .table-mode) { background-color: #efe7d6; background-image: url("../../public/textures/fabric019.jpg"); background-size: 320px 320px; background-blend-mode: multiply; }
 .table-edge { border-top: 0; }
 .rim-motif, .candle-flame { transition: opacity 900ms ease; }
 @media (prefers-reduced-motion: reduce) { .rim-motif, .candle-flame { transition: none; } }
