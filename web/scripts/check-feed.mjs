@@ -44,6 +44,17 @@ try {
   for (const viewport of sizes) {
     const name = `${viewport.width}×${viewport.height}`;
     const page = await browser.newPage({ viewport });
+    // Note how the feed looks at the moment it starts to fade in, before any test input.
+    await page.addInitScript(() => {
+      new MutationObserver((changes) => {
+        for (const change of changes) {
+          const feed = change.target;
+          if (change.attributeName !== "data-ready" || window.__feedReady || !feed.hasAttribute("data-ready")) continue;
+          const dish = feed.querySelector(".feed-dish")?.getBoundingClientRect();
+          window.__feedReady = { opacity: getComputedStyle(feed).opacity, dish: dish && [Math.round(dish.x), Math.round(dish.y)] };
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-ready"] });
+    });
     await page.clock.install();
     await page.goto(`${base}/table-mode?replay=1`);
     for (let i = 0; i < 400 && !(await page.locator(".earlier-feed .feed-dish").count()); i += 1) await page.clock.runFor(500);
@@ -52,6 +63,12 @@ try {
 
     const start = await snapshot(page);
     const [first, second] = start.dishes;
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".earlier-feed")).opacity === "1", null, { timeout: 3000 }).catch(() => {});
+    const fade = await page.evaluate(() => ({ ready: window.__feedReady, now: getComputedStyle(document.querySelector(".earlier-feed")).opacity }));
+    expect(!!fade.ready && Number(fade.ready.opacity) < 0.05, `${name}: the feed starts transparent (${fade.ready?.opacity})`);
+    expect(fade.now === "1", `${name}: the feed has faded in (opacity ${fade.now})`);
+    expect(!!fade.ready?.dish && fade.ready.dish[0] === Math.round(first.x) && fade.ready.dish[1] === Math.round(first.y),
+      `${name}: the newest dish is already in place when the fade starts`);
     expect(start.seats.length === 2, `${name}: two seat plates on the table`);
     expect(start.seats.every((seat) => Math.abs(seat.w - first.w) <= 1), `${name}: dishes match the seat plate size (${Math.round(first.w)}px)`);
     expect(whole(first, start) && first.onTop, `${name}: the newest dish shows whole at rest ${at(first)}`);

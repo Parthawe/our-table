@@ -158,6 +158,8 @@ export function EarlierFeed({ plates }: { plates: SavedPlate[] }) {
       m.s = clamp(m.s, g); m.target = clamp(m.target, g);
       setSize(size);
       paint();
+      // Fade in once, after the dishes are sized and in place, so the grid never moves while it appears.
+      if (!element.hasAttribute("data-ready")) requestAnimationFrame(() => requestAnimationFrame(() => element.setAttribute("data-ready", "")));
     };
     measure();
     const observer = new ResizeObserver(measure);
