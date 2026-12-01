@@ -26,12 +26,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <a className="skip-link" href="#main">Skip to content</a>
           <header className="site-header">
             <Link className="wordmark" href="/">Our Table</Link>
+            {/* The table is the experience: the only routes offered are the table and its sample. */}
             <nav aria-label="Routes">
-              <Link href="/table">Sample table</Link>
-              {!staticDemo && <><Link href="/live">Live table</Link>
-                <Link href="/table-mode">Table mode</Link></>}
-              <Link href="/plate/demo">Sample plate</Link>
-              {!staticDemo && <Link href="/operator">Operator</Link>}
+              {!staticDemo && <Link href="/table-mode">Table</Link>}
+              <Link href={staticDemo ? "/replay" : "/table-mode?replay=1"}>Sample at the table</Link>
             </nav>
           </header>
           <SiteNotice />
