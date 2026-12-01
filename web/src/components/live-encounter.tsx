@@ -17,6 +17,7 @@ import { liveBackend } from "../lib/table-backend";
 import { createReplayBackend, replayLabel } from "../lib/replay";
 import { useReplayDriver } from "./replay-driver";
 import { useSeatReady } from "../lib/seat-ready";
+import "./corner-table.css";
 
 const noSubscribe = () => () => {};
 
@@ -47,9 +48,11 @@ const subscribeNarrow = (listener: () => void) => {
   return () => query.removeEventListener("change", listener);
 };
 
-// Demo replay: leaving it reloads the live table, so no replay state carries over.
+// Demo replay: leaving it reloads the live table, so no replay state carries over. The /replay page
+// (the public copy) has no live table behind it, so leaving goes to the home page instead.
 function leaveReplay() {
   const url = new URL(window.location.href);
+  if (!url.searchParams.has("replay")) { window.location.assign(new URL(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/`, url.origin)); return; }
   url.searchParams.delete("replay");
   window.location.assign(url);
 }
@@ -90,6 +93,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   const [fallback, setFallback] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [speechNote, setSpeechNote] = useState("");
+  // Pass ends the encounter for both, so it asks first, in the band of the person passing.
+  const [passPending, setPassPending] = useState<Turn | null>(null);
   const run = useRef(0);
   // D33: every shared step (Continue, Begin, We've both shared, See our plate, Name our plate, We've
   // named it, saving, Finish, Start again, Clear the table) runs only after a tap from each seat.
@@ -159,7 +164,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     setLayerVisible(true); setNamed(false); setEndPending(false);
     setShare("undecided"); setShareError(""); setSavedId(null); setKeep({ state: "idle" });
     setEarlierList({ state: "idle" }); setEarlierIndex(0); setIdleLeft(null); setTapSeat("A");
-    setTypedOnly(false); setFallback(""); setFinishing(false); setSpeechNote(""); seatsReady.clear(); void capture.reset();
+    setTypedOnly(false); setFallback(""); setFinishing(false); setSpeechNote(""); seatsReady.clear(); setPassPending(null); void capture.reset();
   };
   const resetRef = useRef(reset);
   useEffect(() => { resetRef.current = reset; });
@@ -337,7 +342,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
 
   const fullTitle = (where: View) => where === "moma" ? "From MoMA's collection" : where === "earlier" ? "Explore earlier plates" :
     info ? info.kind === "meal" ? "What's a meal that reminds you of someone?" : "What's one detail from your partner's story that stayed with you, and why?" :
-    ({ warmup: "What did you eat today, and where were you when you ate it?", goodnews: "What's something good that happened to you recently, big or small?", notice: "Two memories, then a moment to listen", waiting: ready ? "Your plate is ready" : "Your plate is being made",
+    ({ warmup: "What did you eat today, and where were you when you ate it?", goodnews: "What's something good that happened to you recently, big or small?", notice: "Two memories, then a moment to listen", waiting: composition.state === "error" ? "The plate didn't come through" : ready ? "Your plate is ready" : "Your plate is being made",
       reveal: "Your shared plate", naming: "What would you name it?",
       complete: share === "saved" ? "Your plate is on the table now" : "Your plate is named", finished: share === "saved" ? "Your plate is on the table now" : "Your plate is named",
       incomplete: "This plate needs both voices", ended: "Encounter ended" } as Record<string, string>)[stage];
@@ -428,10 +433,17 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   </>;
 
   // Pass cancels anything still running for this encounter, including a speech drain in progress.
-  const passTurn = () => { if (turn && !finishing) { run.current += 1; setMissing(turn); setStage("incomplete"); } };
+  const passTurn = () => { if (turn && !finishing) { run.current += 1; setPassPending(null); setMissing(turn); setStage("incomplete"); } };
+  const passConfirm = turn && passPending === turn && <div className="pass-confirm" role="group" aria-label="Pass confirmation">
+    <p>Passing means no plate for either of you.</p>
+    <div className="action-row">
+      <button className="secondary-button" disabled={finishing} onClick={passTurn}>Pass</button>
+      <button className="secondary-button" onClick={() => setPassPending(null)}>Keep going</button>
+    </div>
+  </div>;
   const turnForm = turn && info && <>
-    <p>{corner ? info.kind === "meal" ? "The person, the kitchen, the table." : "It goes on the tablecloth." :
-      info.kind === "meal" ? "Tell us about the person, the kitchen, or the table. A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly. The detail you choose is what goes on the tablecloth." : "Say it to your partner first, then type it here. The detail you choose is what goes on the tablecloth."}</p>
+    <p>{corner ? info.kind === "meal" ? "The person, the kitchen, the table." : "The detail you choose stays beside your plate." :
+      info.kind === "meal" ? "Tell us about the person, the kitchen, or the table. A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly. The detail you choose stays beside your plate." : "Say it to your partner first, then type it here. The detail you choose stays beside your plate."}</p>
     {info.kind === "meal" && !corner && <p className="listener-prompt">{seat(other(info.slot))}: when they press Done, ask them one question about that person.</p>}
     {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
     <label className="turn-field">
@@ -445,9 +457,10 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       {speechOn ? <button className="primary-button" disabled={finishing || speechSnap.state === "starting"} onClick={() => speechDone(turn)}>
         {finishing ? turn === "listening_b" ? "Stopping recording…" : "Finishing…" : "Done"}</button> :
         <button className="primary-button" disabled={texts[turn].trim().length < 3} onClick={() => done(turn)}>Done</button>}
-      <button className="secondary-button" disabled={finishing} onClick={passTurn}>Pass</button>
+      <button className="secondary-button" disabled={finishing} onClick={() => setPassPending(turn)}>Pass</button>
       {speechOn && <button className="quiet-button" disabled={finishing} onClick={typeInstead}>Type instead</button>}
     </div>
+    {passConfirm}
     {info.kind === "listening" && <p className="supporting-copy job-line">
       {composition.state === "pending" ? "Claude is drawing your plate from both meal memories while you listen to each other." :
         composition.state === "ready" && plate ? "The food illustration is ready. What you say now shapes the words around it, not the food." :
@@ -462,14 +475,14 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     <button className="primary-button" disabled={finishing || speechSnap.state === "starting"} onClick={() => speechDone(turn)}>{finishing ? "Finishing…" : "Done"}</button> :
     <button className="primary-button" disabled={texts[turn].trim().length < 3} onClick={() => done(turn)}>Done</button>);
   const turnWords = turn && info && <div className="band-turn">
-    <p className="band-hint">{info.kind === "meal" ? "The person, the kitchen, the table." : "The detail you choose goes on the tablecloth."}</p>
+    <p className="band-hint">{info.kind === "meal" ? "The person, the kitchen, the table." : "The detail you choose stays beside your plate."}</p>
     {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
       <label className="turn-field"><span className="band-label">{info.kind === "meal" ? "Your meal memory" : "What stayed with you, and why"}</span>
-        <textarea key={turn} ref={fieldRef} value={texts[turn]} rows={3} maxLength={2500}
+        <textarea key={turn} ref={fieldRef} value={texts[turn]} rows={info.slot === "A" ? 6 : 3} maxLength={2500}
           onChange={(event) => setTexts((current) => ({ ...current, [turn]: event.target.value }))}
           onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) done(turn); }} /></label>}
     {speechNote && <p role="status">{speechNote}</p>}
-    <div className="band-minor"><button className="quiet-button" disabled={finishing} onClick={passTurn}>Pass</button>{speechOn && <button className="quiet-button" disabled={finishing} onClick={typeInstead}>Type instead</button>}</div>
+    {passConfirm || <div className="band-minor"><button className="quiet-button" disabled={finishing} onClick={() => setPassPending(turn)}>Pass</button>{speechOn && <button className="quiet-button" disabled={finishing} onClick={typeInstead}>Type instead</button>}</div>}
   </div>;
   // An ended or incomplete encounter, or a finished one, always has a way forward.
 
@@ -495,9 +508,9 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   const stoppedCopy = <>
     {stage === "incomplete" && <>
       <p>{missing?.startsWith("meal") ? "We need a meal detail from each of you to make a shared plate." : "No listening response shared. The words around the plate need both of you."}</p>
-      <p>No plate is claimed. Start over to try again.</p>
+      <p>No plate this time.</p>
     </>}
-    {stage === "ended" && <p>The encounter has stopped. Nothing was saved. Start over to begin again.</p>}
+    {stage === "ended" && <p>The encounter has stopped. Nothing was saved.</p>}
   </>;
   // slot: the seat whose plate shows this (corner seating); none on the stacked phone layout.
   const sharedStage = (slot?: Slot) => <>
@@ -508,9 +521,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {(stage === "incomplete" || stage === "ended") && <>{stoppedCopy}{sharedButton(slot)}</>}
   </>;
 
-  const traceView = (trace: StoryLayer["traces"][number]) => <div className={`story-trace seat-${trace.source_slot.toLowerCase()}`} key={trace.id}>
+  // viewer: the seat whose band shows the trace, which is then written to them ("What you noticed").
+  const traceView = (trace: StoryLayer["traces"][number], viewer?: Slot) => <div className={`story-trace seat-${trace.source_slot.toLowerCase()}`} key={trace.id}>
     <p className="trace-words">{trace.wording === "quotation" ? `“${trace.text}”` : trace.text}</p>
-    <p><span className="seat-name">{seat(trace.source_slot)}&apos;s story</span><br />Noticed by the {seat(trace.listener_slot).toLowerCase()} · {trace.wording}</p>
+    {viewer ? <p className="trace-by">{trace.listener_slot === viewer ? "What you noticed in their story" : "What they noticed in your story"}</p> :
+      <p><span className="seat-name">{seat(trace.source_slot)}&apos;s story</span><br />Noticed by the {seat(trace.listener_slot).toLowerCase()}</p>}
   </div>;
   const motifView = (motif: StoryLayer["motifs"][number], index: number) =>
     <span className="motif-caption" key={index}><Motif motif={motif.key} slot={motif.source_slot} />{motif.reason}</span>;
@@ -522,8 +537,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {plate.components.map((item) => <button className="detail-button" data-note-trigger key={item.id} aria-pressed={selected === item.id && (!from || tapSeat === from)}
       onClick={() => { if (from) setTapSeat(from); setSelected(item.id); }}>{item.label}</button>)}
   </div>;
-  const noteSection = plate && layer && <section className="note-area" aria-label="Plate story note">
-    {component ? <PersonalNote component={component} plate={plate} layer={layer} headingRef={noteHeadingRef} onClose={closeNote} /> :
+  const noteSection = (viewer?: Slot) => plate && layer && <section className="note-area" aria-label="Plate story note">
+    {component ? <PersonalNote component={component} plate={plate} layer={layer} viewer={viewer} headingRef={noteHeadingRef} onClose={closeNote} /> :
       <div className="note-invitation"><h2>Choose a food detail to explore.</h2><p>Its meal memory and the detail the partner noticed will open here, beside the plate.</p></div>}
   </section>;
 
@@ -534,7 +549,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} lean={corner} buttons={primaryInPlate ? null : shareButtons()} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       {(status?.moma || !primaryInPlate) && <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>}
-      <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
+      {/* Corner seating shows earlier dishes on the open table instead. */}
+      {!primaryInPlate && <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>}
       {stage === "complete" && sharedButton(from)}
     </div>}
     {named && share !== "undecided" && share !== "saving" && !status?.moma && !primaryInPlate && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
@@ -578,7 +594,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {!earlierPick && !showFictional && <BackToPlate plate={plate} onBack={backToPlate} />}
   </>;
 
-  const endControls = !result && stage !== "ended" && <div className="end-controls">
+  // Nothing to end before the encounter starts, or once it has stopped.
+  const endControls = !result && !["warmup", "incomplete", "ended"].includes(stage) && <div className="end-controls">
     {endPending ? <div role="group" aria-label="End encounter confirmation"><p>End this encounter?</p><div className="action-row">
       <button className="secondary-button" onClick={() => setEndPending(false)}>Keep going</button>
       <button className="secondary-button" onClick={() => { run.current += 1; seatsReady.clear(); setEndPending(false); setStage("ended"); }}>End encounter</button></div></div> :
@@ -606,6 +623,10 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   // A server that never answered also needs the line: otherwise nothing explains the disabled Begin.
   const statusNeeded = (speechOn && ["recording", "interrupted", "unavailable"].includes(speechSnap.state)) || (!live && !replay && (!!status || statusTried));
 
+  // Corner seating: the idle countdown sits at the top of both bands, so each person reads it upright and it never covers a plate.
+  const idleNote = (slot: Slot) => idleLimit !== null && idleLeft !== null &&
+    <p className="idle-note" role={slot === "B" ? "status" : undefined}>The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>;
+
   // One seat's side of the table: its dish, its turn, its own listening trace, and (in corner mode) what it opened.
   const seatPanel = (slot: Slot) => {
     const isTurn = info?.slot === slot;
@@ -614,27 +635,28 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     const main = (info?.slot ?? tapSeat) === slot;
     const viewHere = !!result && view !== "plate" && tapSeat === slot;
     const noteHere = !!result && view === "plate" && !!selected && tapSeat === slot;
-    const traces = result && (layerVisible ? <>{own.map(traceView)}
+    const traces = result && (layerVisible ? <>{own.map((trace) => traceView(trace))}
       {ownMotifs.length > 0 && <div className="layer-controls">{ownMotifs.map(motifView)}</div>}</> : layerOff);
     if (corner) {
       const stopped = stage === "ended" || stage === "incomplete";
       // Inside the plate: the question and the one button that moves on. Nothing else.
       const inside = viewHere ? null : !result ?
         stage === "warmup" || stage === "notice" ? <>{heading("plate", main)}{sharedButton(slot)}</> :
-        turn && info ? isTurn ? <>{heading("plate", true)}{turnDoneButton}</> : <h2 className="panel-title">Listen</h2> :
+        turn && info ? isTurn ? <>{heading("plate", true)}{turnDoneButton}{speechOn && speechSnap.state === "recording" && <p className="plate-recording"><span aria-hidden="true">●</span> Recording</p>}</> : <h2 className="panel-title">Listen</h2> :
         stage === "goodnews" || stopped ? <>{heading("plate", main)}{sharedButton(slot)}</> :
         <>{heading("plate", main)}{sharedStage(slot)}</> :
-        named && (share === "undecided" || share === "saving" || share === "error") ? shareButtons(slot) : stage === "complete" ? null : sharedButton(slot);
+        named && (share === "undecided" || share === "saving" || share === "error") ? shareButtons(slot) : stage === "complete" ? null :
+        replay && replayFinished ? <button className="primary-button" onClick={() => window.location.reload()}>Watch again</button> : sharedButton(slot);
       // Beside the setting, after the spoon: their words and notes.
       const words = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : !result ?
         stage === "warmup" ? <p>Answer out loud, briefly. Nothing is recorded yet.</p> :
-        stage === "notice" ? noticeCopy :
+        stage === "notice" ? <>{noticeCopy}{!live && !replay && (status || statusTried) && <p className="band-reason">Begin stays off until the table is connected. Ask a member of staff.</p>}</> :
         turn && info ? isTurn ? turnWords : <p>{info.kind === "meal" ? "When they finish, ask one question about that person." : "They're telling you what stayed with them from your story."}</p> :
         stage === "goodnews" ? <p>Take turns, out loud. Listener: say what part made you happy for them. Not recorded.</p> :
         stopped ? stoppedCopy : null :
-        noteHere ? noteSection : <>
+        noteHere ? noteSection(slot) : <>
           {heading("plate", main)}
-          {stage === "reveal" && <>{own.map(traceView)}{foodButtons(slot)}</>}
+          {stage === "reveal" && <>{own.map((trace) => traceView(trace, slot))}{foodButtons(slot)}</>}
           {stage !== "reveal" && resultActions(slot, true)}
           {share === "saved" && <KeepCode keep={keep} onRetry={savedId ? () => keepDish(savedId) : undefined} />}
         </>;
@@ -649,7 +671,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
           <CutleryArt slot={slot} side="right" />
         </div>
         {/* The person's words and notes sit right after their spoon, straight on the cloth. */}
-        <div className="seat-words">{words}</div>
+        <div className="seat-words">{idleNote(slot)}{words}</div>
       </section>;
     }
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
@@ -673,7 +695,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
               <div className="seat-story">{heading("plate", main)}{!noteHere && traces}{!noteHere && <div className="layer-controls">{layerToggle}</div>}</div>
               <div className="seat-actions">{foodButtons(slot)}{resultActions(slot)}</div>
             </div>
-            {noteHere && noteSection}
+            {noteHere && noteSection()}
           </>}
       </div> : <div className="seat-main">
         {isTurn && <>{heading("plate", true)}{turnForm}</>}
@@ -694,7 +716,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {!corner && statusBar}
     {!corner && nextPair}
     {fallback && <p className="speech-fallback" role="alert">{fallback}</p>}
-    {idleLimit !== null && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
+    {!corner && idleLimit !== null && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
 
     {corner && <div className="seats-layout corner">
       {seatPanel("A")}
@@ -723,7 +745,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
           {result && <>
             <figure className="plate-figure">{plateFigure}{plateCaption}<div className="layer-controls">{layerToggle}</div></figure>
             {foodButtons()}
-            {selected && noteSection}
+            {selected && noteSection()}
             {resultActions()}
           </>}
         </>}
@@ -755,12 +777,12 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
           {plateFigure}
           {plateCaption}
           <div className="story-layer" aria-label="Listening-driven story layer">
-            {layerVisible ? layer.traces.map(traceView) : layerOff}
+            {layerVisible ? layer.traces.map((trace) => traceView(trace)) : layerOff}
           </div>
           <div className="layer-controls">{layerToggle}{layerVisible && layer.motifs.map(motifView)}</div>
           {foodButtons()}
         </figure>
-        {noteSection}
+        {noteSection()}
         {resultActions()}
       </div>}
 
@@ -790,28 +812,31 @@ function WaitingPanel({ lean = false, composition, story, ready, revealButton, o
         <button className="secondary-button" onClick={onReviseMeals}>Revise the meal memories</button></> :
         <><p>Your plate is kept. You can say again what stayed with you (this sends only that) or end.</p>
         <button className="secondary-button" onClick={onReviseListening}>Revise what stayed with you</button></>}</>}
-    {composition.state === "error" && <><p role="alert">{composition.error}</p><button className="secondary-button" onClick={onRetryCompose}>Try the plate again</button></>}
-    {story.state === "error" && <><p role="alert">{story.error}</p><button className="secondary-button" onClick={onRetryStory}>Try the listening layer again</button></>}
+    {composition.state === "error" && <><p role="alert">{composition.error}</p><button className="primary-button" onClick={onRetryCompose}>Try again</button></>}
+    {story.state === "error" && <><p role="alert">{story.error}</p><button className="primary-button" onClick={onRetryStory}>Try again</button></>}
     {ready ? revealButton :
       !review && composition.state !== "error" && story.state !== "error" && !lean && <p className="supporting-copy" role="status">The microphone is off. This usually takes under a minute.</p>}
   </div>;
 }
 
-function PersonalNote({ component, plate, layer, headingRef, onClose }: {
-  component: Composition["components"][number]; plate: Composition; layer: StoryLayer;
+// viewer: the seat whose band shows the note (corner seating), so the note speaks to them: "You remembered", "What they noticed".
+function PersonalNote({ component, plate, layer, viewer, headingRef, onClose }: {
+  component: Composition["components"][number]; plate: Composition; layer: StoryLayer; viewer?: Slot;
   headingRef: React.RefObject<HTMLHeadingElement | null>; onClose: () => void;
 }) {
   const origin = plate.origins.find((item) => item.slot === component.source_slot);
   const listener = other(component.source_slot);
   const trace = layer.traces.find((item) => item.listener_slot === listener);
+  const storyHeading = viewer ? component.source_slot === viewer ? "You remembered" : "They remembered" : `From the ${seat(component.source_slot).toLowerCase()}'s story`;
+  const noticedHeading = viewer ? listener === viewer ? "What you noticed" : "What they noticed" : `What the ${seat(listener).toLowerCase()} noticed`;
   return <div className="open-note">
     <div className="note-toolbar"><p>Personal note · typed live</p><button className="quiet-button" onClick={onClose}>Close</button></div>
     <h2 ref={headingRef} tabIndex={-1}>{component.label}</h2>
-    <section><h3 className={`seat-name seat-${component.source_slot.toLowerCase()}`}>From the {seat(component.source_slot).toLowerCase()}&apos;s story</h3>
-      {origin?.summary && <p>{origin.summary} <span className="wording-tag">paraphrase</span></p>}
+    <section><h3 className={`seat-name seat-${component.source_slot.toLowerCase()}`}>{storyHeading}</h3>
+      {origin?.summary && <p>{origin.summary}</p>}
       <p className="typed-words">In their words: “{component.evidence_quote}”</p></section>
-    {trace && <section><h3 className={`seat-name seat-${listener.toLowerCase()}`}>What the {seat(listener).toLowerCase()} noticed</h3>
-      <p>{trace.text} <span className="wording-tag">{trace.wording}</span></p>
+    {trace && <section><h3 className={`seat-name seat-${listener.toLowerCase()}`}>{noticedHeading}</h3>
+      <p>{trace.text}</p>
       <p>{trace.explanation}</p></section>}
     <p className="note-interpretation">Interpretation: {plate.combination_explanation}</p>
     <p className="supporting-copy">Food history isn&apos;t available for this detail.</p>
@@ -840,8 +865,10 @@ async function dishPng(svg: SVGSVGElement, size = 1024): Promise<string> {
     canvas.width = canvas.height = size;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("This browser can't draw the dish.");
-    context.fillStyle = "#fdfdfb";
-    context.fillRect(0, 0, size, size);
+    // Transparent outside the plate, so the phone page's cloth shows round it instead of a square.
+    context.beginPath();
+    context.arc(size * 0.505, size * 0.508, size * 0.45, 0, Math.PI * 2);
+    context.clip();
     context.drawImage(image, 0, 0, size, size);
     return canvas.toDataURL("image/png").split(",")[1];
   } finally {
@@ -851,7 +878,7 @@ async function dishPng(svg: SVGSVGElement, size = 1024): Promise<string> {
 
 // The QR code that opens the dish on a phone on the same Wi-Fi. Path data comes from the local server.
 function KeepCode({ keep, onRetry }: { keep: { state: string; data?: Keepsake; error?: string }; onRetry?: () => void }) {
-  if (keep.state === "none") return <p className="keep-note">In a live encounter, a code to keep your dish on your phone appears here.</p>;
+  if (keep.state === "none") return null; // the replay keeps nothing, and its label already says so
   if (keep.state === "pending") return <p className="keep-note" role="status">Making your code…</p>;
   if (keep.state === "error") return <div className="keep-note"><p role="alert">The code couldn&apos;t be made. {keep.error}</p>
     {onRetry && <button className="secondary-button" onClick={onRetry}>Try again</button>}</div>;
@@ -876,7 +903,7 @@ function SeatButtons({ step, tapped, slot, onTap }: { step: { label: string; wai
 
 // buttons: the agree and keep-private buttons, or null where each seat's plate holds its own.
 function SharePanel({ share, error, idSuffix, replay, lean = false, buttons }: { share: Share; error: string; idSuffix: string; replay: boolean; lean?: boolean; buttons: React.ReactNode }) {
-  if (share === "saved" && replay) return <p className="share-result" role="status">Both agreed. In a live encounter the plate would now stay on this table for later pairs. This replay saves nothing.</p>;
+  if (share === "saved" && replay) return <p className="share-result" role="status">Both agreed.</p>;
   if (share === "saved" && lean) return <p className="share-result" role="status">Saved. Later pairs can open your plate.</p>;
   if (share === "saved") return <p className="share-result" role="status">Saved. Later pairs at this table can open your plate. It&apos;s kept on this computer only; ask a member of staff if you&apos;d like it removed.</p>;
   if (share === "private") return <p className="share-result" role="status">{lean ? "Kept just for you. Nothing was saved." : "Kept just for you. Nothing was saved, and your plate leaves this screen when the table is cleared."}</p>;
