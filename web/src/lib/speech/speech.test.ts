@@ -44,6 +44,30 @@ async function finishWith(capture: SpeechCapture, socket: MockSocket, lateFinals
   return finished;
 }
 
+test("reset cancels a draining turn before the next pair starts", async () => {
+  const { capture, server } = setup();
+  const previous = await startAndAccept(capture, "meal_a", "A");
+  previous.result("Fictional first pair's memory.", true);
+  const staleMessage = previous.onmessage;
+  const finished = capture.finishTurn();
+  for (let i = 0; i < 20 && !previous.controls().includes("CloseStream"); i += 1) await tick();
+  await capture.reset();
+  const current = await startAndAccept(capture, "meal_a", "A");
+  try {
+    assert.equal(previous.closedByClient, true, "the draining socket is aborted");
+    current.result("Fictional second pair's memory.", true);
+    // A callback already queued before abort must also be ignored.
+    staleMessage?.({ data: JSON.stringify({ type: "Results", is_final: true,
+      channel: { alternatives: [{ transcript: "Late words from the first pair." }] } }) });
+    assert.equal(await finished, "", "the cancelled caller cannot obtain the new pair's words");
+    assert.equal(turnText(capture.getSnapshot()), "Fictional second pair's memory.");
+    assert.equal(capture.getSnapshot().state, "recording", "old completion cannot stop the new turn");
+    assert.equal(server.calls.filter((call) => call.url.endsWith("/settle")).length, 1);
+    assert.equal(server.calls.find((call) => call.url.endsWith("/settle"))?.body.reservation, "res-1");
+  } finally { await capture.stopAll(); }
+  assert.deepEqual(server.calls.filter((call) => call.url.endsWith("/settle")).map((call) => call.body.reservation), ["res-1", "res-2"]);
+});
+
 test("seats map to receiver channels, with swap, and a mono input carries both seats", () => {
   assert.equal(channelFor("A", 2, false), 0); // left seat: channel 1
   assert.equal(channelFor("B", 2, false), 1); // right seat: channel 2

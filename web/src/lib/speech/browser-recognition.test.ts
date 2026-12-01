@@ -24,6 +24,29 @@ class FakeRecognition implements RecognitionLike {
 }
 const create = () => new FakeRecognition();
 
+test("reset rejects browser finals and completion from the previous pair's draining turn", async () => {
+  FakeRecognition.all = [];
+  const capture = new SpeechCapture({ openInput: async (id) => new MockInput(id), post: mockServer().post,
+    socket: mockSocketFactory, recognition: create });
+  capture.setEngine("browser");
+  await capture.startTurn("meal_a", "A");
+  const previous = FakeRecognition.all[0];
+  previous.stop = () => { previous.stopped = true; }; // Hold Chrome's final result until after reset.
+  const finished = capture.finishTurn();
+  await tick();
+  await capture.reset();
+  await capture.startTurn("meal_a", "A");
+  try {
+    FakeRecognition.all[1].hear("Fictional new pair's meal.", true);
+    previous.hear("Late fictional previous pair's meal.", true);
+    previous.onend?.();
+    assert.equal(await finished, "");
+    assert.equal(previous.aborted, true);
+    assert.equal(capture.getSnapshot().state, "recording");
+    assert.equal(capture.getSnapshot().segments.map((item) => item.text).join(" "), "Fictional new pair's meal.");
+  } finally { previous.onend?.(); await capture.stopAll(); }
+});
+
 test("browser recognition streams interim words, then finals with increasing seq", async () => {
   FakeRecognition.all = [];
   const finals: { seq: number; text: string }[] = [];

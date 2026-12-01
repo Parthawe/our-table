@@ -84,7 +84,7 @@ export class SpeechCapture {
   private input: AudioInput | null = null;
   private opening: Promise<AudioInput> | null = null;
   private stream: StreamLike | null = null;
-  private ticket: Ticket | null = null;
+  private tickets = new WeakMap<StreamLike, Ticket>();
   private failState: CaptureState | null = null;
   private generation = 0; // bumps on every stop, so late async work can tell it was cancelled
   private listeners = new Set<() => void>();
@@ -165,14 +165,14 @@ export class SpeechCapture {
       return;
     }
     if (generation !== this.generation) { void this.settle(ticket, 0); return; }
-    this.ticket = ticket;
     const last = this.snap.segments.at(-1)?.seq ?? 0;
     const stream = new TurnStream({
       url: listenUrl(input.sampleRate), token: ticket.access_token, sampleRate: input.sampleRate, socket: this.deps.socket, firstSeq: last + 1,
-      onInterim: (interim) => { if (this.stream === stream) this.set({ interim }); },
-      onFinal: (segment) => { if (this.stream === stream || this.finishingStream === stream) this.set({ segments: [...this.snap.segments, segment] }); },
+      onInterim: (interim) => { if (generation === this.generation && this.stream === stream) this.set({ interim }); },
+      onFinal: (segment) => { if (generation === this.generation && (this.stream === stream || this.finishingStream === stream)) this.set({ segments: [...this.snap.segments, segment] }); },
       onDrop: (reason) => { if (this.stream === stream) this.fail({ kind: "speech", message: reason }, "interrupted"); },
     });
+    this.tickets.set(stream, ticket);
     this.stream = stream;
     try {
       await stream.open();
@@ -201,8 +201,8 @@ export class SpeechCapture {
     const last = this.snap.segments.at(-1)?.seq ?? 0;
     const stream: BrowserTurnStream = new BrowserTurnStream({
       create, lang: this.deps.lang ?? "en-US", firstSeq: last + 1,
-      onInterim: (interim) => { if (this.stream === stream) this.set({ interim }); },
-      onFinal: (segment) => { if (this.stream === stream || this.finishingStream === stream) this.set({ segments: [...this.snap.segments, segment] }); },
+      onInterim: (interim) => { if (generation === this.generation && this.stream === stream) this.set({ interim }); },
+      onFinal: (segment) => { if (generation === this.generation && (this.stream === stream || this.finishingStream === stream)) this.set({ segments: [...this.snap.segments, segment] }); },
       onDrop: (reason) => { if (this.stream === stream) this.fail({ kind: "speech", message: reason }, "interrupted"); },
     });
     this.stream = stream;
@@ -240,7 +240,9 @@ export class SpeechCapture {
   // Done: stop sending this seat's audio, drain every final segment, settle the budget, and return the
   // turn's words. The microphone stays open for the next turn unless stopAll follows.
   async finishTurn() {
+    const generation = this.generation;
     await this.closeStream(true);
+    if (generation !== this.generation) return "";
     // Nothing is being sent now; the next turn (if any) starts its own stream.
     if (!this.failState) this.set({ state: "off", interim: "" });
     return turnText(this.snap);
@@ -248,29 +250,37 @@ export class SpeechCapture {
 
   // "Stop recording": end this turn's stream (keeping what was heard) and release the microphone.
   async pause(notice = "Recording stopped. Resume when you're ready, or type instead.") {
+    const generation = this.generation;
     await this.closeStream(true);
+    if (generation !== this.generation) return;
     await this.releaseInput();
     if (!this.snap.failure) this.set({ state: "off", interim: "", notice });
   }
 
   private async closeStream(drain: boolean) {
+    const generation = this.generation;
     const stream = this.stream;
     if (!stream) return;
     this.stream = null;
     this.finishingStream = stream;
     if (this.input) await this.input.setChannel(null); // flushes audio already captured into the stream
+    if (generation !== this.generation) {
+      stream.abort();
+      await this.settleCurrent(stream);
+      return;
+    }
     if (drain) {
       const pending = this.snap.segments.length;
       const { drained } = await stream.finish();
-      if (!drained && this.snap.segments.length === pending) this.set({ notice: "Some of the last words may be missing. Check the text before Done." });
+      if (generation === this.generation && !drained && this.snap.segments.length === pending) this.set({ notice: "Some of the last words may be missing. Check the text before Done." });
     } else stream.abort();
-    this.finishingStream = null;
+    if (this.finishingStream === stream) this.finishingStream = null;
     await this.settleCurrent(stream);
   }
 
   private async settleCurrent(stream: StreamLike) {
-    const ticket = this.ticket;
-    this.ticket = null;
+    const ticket = this.tickets.get(stream);
+    this.tickets.delete(stream);
     if (ticket) await this.settle(ticket, stream.secondsSent);
   }
 
@@ -288,9 +298,13 @@ export class SpeechCapture {
   // Used after listening B, on End, Next pair, Start over, Pass, a failure and unmount.
   async stopAll(options: { keepWords?: boolean } = {}) {
     this.generation += 1;
+    const finishing = this.finishingStream;
+    this.finishingStream = null;
+    finishing?.abort();
     const hadSomething = this.active;
     if (hadSomething && !this.failState) this.set({ state: "stopping" });
     await this.closeStream(false);
+    if (finishing) await this.settleCurrent(finishing);
     const opening = this.opening;
     if (opening) await opening.then((input) => input.stop(), () => undefined);
     await this.releaseInput();
