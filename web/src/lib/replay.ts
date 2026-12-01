@@ -82,6 +82,18 @@ const earlierSeeds: EarlierSeed[] = [
   { id: "replay-soup-bread", saved_at: "2026-12-01T11:15:00.000Z", origins: ["Soup from a café near a hospital.", "Bread bought warm at the end of a long walk."],
     foods: [["soup", "Soup", "A", element("soup", "soup", 235, 205, 1.3, 0, "broth_gold", "carrot_orange")], ["bread", "Bread", "B", element("bread", "bread", 130, 215, 1.0, 15, "wheat", "toast_brown")]],
     combination: "Soup with bread for dipping, two meals at the end of something long.", noticed: ["A warm place to sit while waiting.", "The walk made the bread taste better."], motifs: ["steam", "spoon"] },
+  { id: "replay-noodles-greens", saved_at: "2026-12-01T10:40:00.000Z", origins: ["Noodles from a night market stall after a late shift.", "Herbs picked from a grandfather's window box."],
+    foods: [["noodles", "Night-market noodles", "A", element("noodles", "noodles", 170, 195, 1.25, 10, "noodle_yellow", "soy_brown")], ["herbs", "Window-box herbs", "B", element("herbs", "greens", 265, 225, 0.95, -20, "herb_dark_green", "leaf_green")]],
+    combination: "Noodles with a handful of herbs, eaten standing up and grown on a sill.", noticed: ["The stall was open when nothing else was.", "He named every plant out loud."], motifs: ["steam", "leaf"] },
+  { id: "replay-fillet-rice", saved_at: "2026-12-01T10:05:00.000Z", origins: ["Grilled chicken at a cousin's wedding.", "Plain rice an aunt said fixed everything."],
+    foods: [["chicken", "Grilled chicken", "A", element("chicken", "fillet", 250, 195, 1.2, -15, "golden_fried", "dark_crust")], ["rice", "Plain rice", "B", element("rice", "rice", 150, 215, 1.15, 0, "rice_white", "cream")]],
+    combination: "Grilled chicken beside plain rice, one loud day and one quiet cure.", noticed: ["Everyone dancing between courses.", "She believed in it, so it worked."], motifs: ["flame", "spoon"] },
+  { id: "replay-porridge-fruit", saved_at: "2026-12-01T09:30:00.000Z", origins: ["Porridge stirred by a father before school.", "A pear eaten on the steps of a library."],
+    foods: [["porridge", "Porridge", "A", element("porridge", "mound", 175, 205, 1.3, 0, "cream", "wheat")], ["pear", "Pear", "B", element("pear", "fruit", 270, 200, 0.9, 12, "lime", "leaf_green")]],
+    combination: "Porridge and a pear, slow mornings and a quiet afternoon.", noticed: ["He stirred it the whole time, never left it.", "Reading and eating at once, alone and happy."], motifs: ["spoon", "leaf"] },
+  { id: "replay-fries-tomato", saved_at: "2026-12-01T08:55:00.000Z", origins: ["Fries shared in a car after a football match.", "Tomatoes sliced with salt in a summer garden."],
+    foods: [["fries", "Fries", "A", element("fries", "sticks", 165, 200, 1.15, -20, "golden_fried", "toast_brown")], ["tomato", "Salted tomatoes", "B", element("tomato", "slices", 260, 215, 1.0, 0, "tomato_red", "cream")]],
+    combination: "Fries and salted tomatoes, two snacks from two summers.", noticed: ["Losing the match didn't matter by the last fry.", "Eating them warm from the sun."], motifs: ["cup", "fork"] },
 ];
 
 export const replayEarlierPlates: SavedPlate[] = earlierSeeds.map((seed) => ({

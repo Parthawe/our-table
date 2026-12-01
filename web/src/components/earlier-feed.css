@@ -1,0 +1,37 @@
+/* Earlier pairs' dishes as one diagonal stream across the corner table (after naming).
+   The layer covers the whole screen under the two placemats, so dishes leaving the open table
+   slide beneath the mats or off the edge of the cloth. The mats keep their size and place. */
+.earlier-feed {
+  position: absolute; top: 0; right: 0;
+  left: calc(-1 * var(--edge)); bottom: calc(-1 * var(--edge));
+  z-index: 1; overflow: clip; touch-action: none; overscroll-behavior: none;
+  /* Each mat has a transparent rim; clipping at the mats' outer edges keeps a dish from showing in
+     the gap between them, so it reads as passing under the mat. */
+  clip-path: inset(0 0 var(--edge) var(--edge));
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+/* The placemats lie on top of the stream; the status line, candle and end buttons stay above it too. */
+.seats-layout.corner .seat-panel { z-index: 2; }
+.corner-shared > .encounter-status, .corner-shared > .corner-candle, .corner-shared > .end-controls,
+.corner-shared > .speech-setup { z-index: 3; }
+
+.feed-dish {
+  position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none;
+  border-radius: 50%; cursor: grab; will-change: transform; -webkit-tap-highlight-color: transparent;
+}
+.earlier-feed:active .feed-dish { cursor: grabbing; }
+/* LivePlate draws its plate at 86% of its box and the seat plate at 95%, so the painting is enlarged
+   to give both the same visible plate. */
+.feed-dish .live-plate, .table-mode .feed-dish .live-plate {
+  position: absolute; inset: -5.2%; width: 110.4%; height: 110.4%; max-width: none; margin: 0;
+  filter: drop-shadow(0 4px 6px rgba(60, 70, 50, 0.16)); pointer-events: none;
+}
+.feed-dish:focus-visible { outline: 3px solid #3f6b30; outline-offset: 6px; }
+.feed-label {
+  position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%);
+  width: max-content; max-width: 78%; padding: 4px 12px; border-radius: 12px;
+  font-size: 17px; line-height: 1.3; text-align: center; color: #2e3b2a;
+  background: rgba(255, 254, 250, 0.95); box-shadow: 0 0 0 1.5px rgba(94, 138, 79, 0.55);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .feed-dish { will-change: auto; } }
