@@ -1,15 +1,19 @@
 import { useId } from "react";
 import type { PlateShape, Slot } from "../lib/live-types";
 import { PaintFilters, PaintedFood } from "./painted-food";
+import { rimSrc } from "../lib/rims";
 
-export type SeatProgress = Record<Slot, { meal: boolean; listening: boolean }>;
+// `rim` picks which museum plate's rim this seat gets (an index into RIMS); each encounter draws a pair.
+export type SeatProgress = Record<Slot, { meal: boolean; listening: boolean; rim?: number }>;
+
+
 
 // Each seat's place setting, painted in gouache with coloured-pencil and marker details, after
 // Alfonssette's references (December 1): a cream placemat with a wavy rose border, a block-printed
 // linen napkin tied with a cord, fork on the left, knife and spoon on the right, and a cream plate.
 // The plate's rim is plain until that person answers the second question (what stayed with them);
-// then its rim is painted in, motif by motif: cobalt folk flowers and a vine for the left seat,
-// a yellow band with blue olives for the right. The settings never move; only paint is added.
+// then a real museum plate's rim sweeps in around it, like a brush going round. The settings never
+// move; only paint is added.
 
 const seatName = (slot: Slot) => slot === "A" ? "Left seat · A" : "Right seat · B";
 const centres: Record<Slot, number> = { A: 250, B: 750 };
@@ -21,7 +25,6 @@ const silver = "#a9a9a6";
 const silverDark = "#6f6f6c";
 // Server and browser can differ in the last floating-point digit; round so hydration matches.
 const r2 = (value: number) => Math.round(value * 100) / 100;
-const polar = (cx: number, radius: number, angle: number) => [r2(cx + Math.cos(angle) * radius), r2(CY + Math.sin(angle) * radius)] as const;
 
 // Gouache: slightly wobbly edges and a dry, grainy surface. Pencil: a finer, scratchier wobble.
 function Filters({ id }: { id: string }) {
@@ -117,43 +120,19 @@ function Cutlery({ cx, id, only }: { cx: number; id: string; only?: "fork" | "kn
   </g>;
 }
 
-// The two rim paintings. Each motif fades in a moment after the last.
-function FolkRim({ cx, on, id }: { cx: number; on: boolean; id: string }) {
-  const stars = Array.from({ length: 10 }, (_, i) => (i / 10) * Math.PI * 2);
-  return <g className="rim-paint" filter={`url(#${id}-gouache)`}>
-    <circle cx={cx} cy={CY} r="80" fill="none" stroke="#6f9a5a" strokeWidth="1.8" className="rim-motif" style={{ opacity: on ? 0.9 : 0, transitionDelay: "0ms" }} />
-    {stars.map((a, i) => {
-      const [x, y] = polar(cx, 80, a);
-      const [bx, by] = polar(cx, 80, a + 0.31);
-      const [lx, ly] = polar(cx, 82, a + 0.2);
-      return <g key={i} className="rim-motif" style={{ opacity: on ? 1 : 0, transitionDelay: `${150 + i * 140}ms` }}>
-        {[0, 1, 2, 3, 4, 5].map((k) => {
-          const b = a + (k * Math.PI) / 3;
-          const px = r2(x + Math.cos(b) * 4.6), py = r2(y + Math.sin(b) * 4.6);
-          return <ellipse key={k} cx={px} cy={py} rx="3.6" ry="1.9" transform={`rotate(${r2((b * 180) / Math.PI)} ${px} ${py})`} fill="#3d5a9e" />;
-        })}
-        <circle cx={x} cy={y} r="2.2" fill="#d9b452" />
-        <circle cx={bx} cy={by} r="2.4" fill="#c9708a" />
-        <ellipse cx={lx} cy={ly} rx="3.4" ry="1.5" fill="#6f9a5a" transform={`rotate(${r2((a * 180) / Math.PI + 60)} ${lx} ${ly})`} />
-      </g>;
-    })}
-  </g>;
-}
-function OliveRim({ cx, on, id }: { cx: number; on: boolean; id: string }) {
-  const olives = Array.from({ length: 9 }, (_, i) => (i / 9) * Math.PI * 2 + 0.2);
-  return <g className="rim-paint" filter={`url(#${id}-gouache)`}>
-    <circle cx={cx} cy={CY} r="80.5" fill="none" stroke="#e8c14e" strokeWidth="19" className="rim-motif" style={{ opacity: on ? 0.95 : 0, transitionDelay: "0ms" }} />
-    <circle cx={cx} cy={CY} r="90" fill="none" stroke="#4a6fb3" strokeWidth="2" strokeDasharray="1.5 4" strokeLinecap="round" className="rim-motif" style={{ opacity: on ? 1 : 0, transitionDelay: "200ms" }} />
-    {olives.map((a, i) => {
-      const [x, y] = polar(cx, 80, a), deg = r2((a * 180) / Math.PI);
-      const [sx, sy] = polar(cx, 80, a - 0.22), [qx, qy] = polar(cx, 84, a - 0.11), [lx, ly] = polar(cx, 77, a - 0.17);
-      return <g key={i} className="rim-motif" style={{ opacity: on ? 1 : 0, transitionDelay: `${350 + i * 150}ms` }}>
-        <path d={`M${sx} ${sy}Q${qx} ${qy} ${x} ${y}`} stroke="#5f8a45" strokeWidth="1.4" fill="none" />
-        <ellipse cx={lx} cy={ly} rx="5.5" ry="2.2" fill="#5f8a45" transform={`rotate(${r2(deg + 70)} ${lx} ${ly})`} />
-        <ellipse cx={x} cy={y} rx="5" ry="4" fill="#3f5fa8" transform={`rotate(${deg} ${x} ${y})`} />
-        <ellipse cx={r2(x - 1.4)} cy={r2(y - 1.2)} rx="1.4" ry="0.9" fill="#a9c0ea" />
-      </g>;
-    })}
+// The rim of a real plate, shown only on this plate's rim band (radius 66 to 93). When `on` turns true,
+// a mask stroke sweeps once round from the top, so the rim appears as if painted in.
+function MuseumRim({ cx, on, rim, id }: { cx: number; on: boolean; rim: number; id: string }) {
+  const mask = `${id}-rim-${cx}`;
+  return <g className="rim-paint">
+    <defs>
+      <filter id={`${mask}-soft`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.9" /></filter>
+      <mask id={mask} maskUnits="userSpaceOnUse" x={cx - 96} y={CY - 96} width="192" height="192">
+        <circle cx={cx} cy={CY} r="79.4" fill="none" stroke="#fff" strokeWidth="26.4" strokeLinecap="butt" pathLength={100} strokeDasharray="100 100"
+          className="rim-sweep" style={{ strokeDashoffset: on ? 0 : 100 }} transform={`rotate(-90 ${cx} ${CY})`} filter={`url(#${mask}-soft)`} />
+      </mask>
+    </defs>
+    <image href={rimSrc(rim)} x={cx - 94} y={CY - 94} width="188" height="188" preserveAspectRatio="none" mask={`url(#${mask})`} opacity={on ? 1 : 0} />
   </g>;
 }
 
@@ -189,9 +168,9 @@ function PlateBody({ slot, progress, id, food, selected }: { slot: Slot; progres
       <circle cx={cx} cy={CY} r="93" fill={plateWhite} />
       <circle cx={cx} cy={CY} r="66" fill={progress.meal ? "#fdfbf5" : "#fcfbf7"} />
     </g>
+    <MuseumRim cx={cx} on={progress.listening} rim={progress.rim ?? (slot === "A" ? 0 : 1)} id={id} />
     <circle cx={cx} cy={CY} r="66" fill="none" stroke="#d6d3c4" strokeWidth="1.4" filter={`url(#${id}-pencil)`} />
     <circle cx={cx} cy={CY} r="93" fill="none" stroke={ink} strokeOpacity="0.3" strokeWidth="1.2" filter={`url(#${id}-pencil)`} />
-    {slot === "A" ? <FolkRim cx={cx} on={progress.listening} id={id} /> : <OliveRim cx={cx} on={progress.listening} id={id} />}
     {food && <Food cx={cx} shapes={food} selected={selected} id={id} />}
   </g>;
 }
