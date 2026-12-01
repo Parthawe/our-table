@@ -636,3 +636,18 @@ main:has(> .table-mode) { height: 100%; overflow: hidden; }
 .plate-seat .seat-words .share-panel p { font-size: 16px; }
 .seats-layout.corner .plate-inside .action-row { flex-direction: column; align-items: center; gap: 1.6cqw; }
 .seats-layout.corner .plate-inside .secondary-button { font-size: 3.6cqw; min-height: 8cqw; background: #fff; }
+
+/* December 1, Parth (round 5): a clean table. No placemat cards: each setting sits straight on the cloth,
+   larger, with the person's words right after the spoon. The open area belongs to earlier dishes. */
+.seats-layout.corner { --edge: min(460px, 43vh); }
+.seats-layout.corner .seat-panel.plate-seat {
+  flex-direction: row; align-items: center; justify-content: flex-start; gap: 34px;
+  padding: 10px 0 10px 30px; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.seats-layout.corner .seat-panel.seat-a.plate-seat, .seats-layout.corner .seat-panel.seat-b.plate-seat { border-top: 0; }
+.plate-seat .seat-place, .plate-seat.has-aside .seat-place { height: 94%; flex: 0 0 auto; align-self: center; }
+.plate-seat .seat-words { flex: 0 1 380px; max-height: 92%; align-self: center; }
+/* The clean table has nothing drawn across the settings; earlier pairs appear as dishes in the open area. */
+.live-encounter.corner-mode > .cloth-traces { display: none; }
+.plate-seat .seat-words { max-height: 96%; }
+.seats-layout.corner .plate-inside { overflow: visible; max-height: none; }

@@ -529,6 +529,12 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     </div>
   </div>;
 
+  const replayNote = replay && <p className="replay-label" role="note">{replayLabel}{replayFinished ? " · finished" : ""}</p>;
+  const nextPair = tableMode && (replay ? <button className="next-pair" onClick={leaveReplay}>Next pair</button> :
+    <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
+      saved={share === "saved"} onConfirm={reset} />);
+  const statusNeeded = (speechOn && ["recording", "interrupted", "unavailable"].includes(speechSnap.state)) || (!!status && !live && !replay);
+
   // One seat's side of the table: its dish, its turn, its own listening trace, and (in corner mode) what it opened.
   const seatPanel = (slot: Slot) => {
     const isTurn = info?.slot === slot;
@@ -551,7 +557,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
         <>{heading("plate", main)}{sharedStage}</> :
         stage === "finished" ? clearTable :
         named && (share === "undecided" || share === "saving" || share === "error") ? <ShareButtons share={share} onAgree={savePlate} onPrivate={() => setShare("private")} /> : plateAction;
-      // The band along this person's edge: their words and notes on the left, translation on the right.
+      // Beside the setting, after the spoon: their words and notes.
       const words = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : !result ?
         stage === "warmup" ? <p>Answer out loud, briefly. Nothing is recorded yet.</p> :
         stage === "notice" ? noticeCopy :
@@ -574,11 +580,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
           </div>
           <CutleryArt slot={slot} side="right" />
         </div>
-        <div className="seat-band">
-          <div className="seat-words">{words}</div>
-          {/* Reserved for live translation of the partner's words. */}
-          <div className="seat-translation" aria-hidden="true" />
-        </div>
+        {/* The person's words and notes sit right after their spoon, straight on the cloth. */}
+        <div className="seat-words">{words}</div>
       </section>;
     }
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
@@ -618,25 +621,28 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     if (event.key === "Escape" && (selected || earlierNote !== "closed")) { event.preventDefault(); closeNote(); }
   }}>
     {tableMode && <ClothTraces version={savedId ?? "none"} load={backend.listPlates} />}
-    {replay && <p className="replay-label" role="note">{replayLabel}{replayFinished ? " · finished" : ""}</p>}
+    {!corner && replayNote}
     {!corner && statusBar}
-    {tableMode && replay && <button className="next-pair" onClick={leaveReplay}>Next pair</button>}
-    {tableMode && !replay && <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
-      saved={share === "saved"} onConfirm={reset} />}
+    {!corner && nextPair}
     {fallback && <p className="speech-fallback" role="alert">{fallback}</p>}
     {idleEligible && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
 
     {corner && <div className="seats-layout corner">
       {seatPanel("A")}
       <div className="corner-shared">
-        {statusBar}
         {stage === "notice" && speechOn && engine === "deepgram" && micSetup}
-        {/* After naming, earlier pairs' dishes run in one stream across the open table, under the mats. */}
+        {/* After naming, earlier pairs' dishes run in one stream across the open table, under the settings. */}
         {named && earlierList.state === "ready" && <EarlierFeed plates={others} />}
-        <div className="corner-candle"><Candle lit={lit || !!result} /></div>
-        {endControls}
       </div>
       {seatPanel("B")}
+    </div>}
+    {/* Parth's clean table (December 1): only the settings, the words and earlier dishes show. The status line
+        appears only when it needs attention (microphone failed, Claude not connected) or while recording;
+        the replay label and the operator's controls sit small in the bottom-right corner, out of the dish area. */}
+    {corner && <div className="table-corner">
+      {statusNeeded && statusBar}
+      {replayNote}
+      <div className="table-corner-controls">{endControls}{nextPair}</div>
     </div>}
 
     {!corner && seats && <div className="seats-layout stacked">

@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { PageHeading } from "../components/page-heading";
+import { HomeSetting } from "../components/home-setting";
 
 export default function NotFound() {
-  return (
-    <>
-      <PageHeading eyebrow="Local prototype" title="This page is not here">
-        <p>Only the foundation routes are available.</p>
-      </PageHeading>
-      <Link href="/">Return to the sample routes</Link>
-    </>
-  );
+  return <div className="quiet-page">
+    <HomeSetting empty />
+    <h1 className="home-title">Nothing on this plate</h1>
+    <p className="home-line">This page isn&apos;t here.</p>
+    <Link className="quiet-page-link" href="/">Back to the table</Link>
+  </div>;
 }
