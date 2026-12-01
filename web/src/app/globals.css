@@ -426,3 +426,20 @@ main:has(> .table-mode) { isolation: isolate; }
 .cloth-traces { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .cloth-trace { position: absolute; }
 .listener-prompt { font-style: italic; color: var(--muted); }
+
+/* Corner seating, December 1: each seat's panel is its placemat. The left seat's mat runs along the
+   screen's left edge, turned to face east; the bottom seat's runs along the bottom edge, facing north.
+   Everything that person needs sits on their mat: their setting (with the shared dish painted inside
+   their own plate once it's ready), their question, their words, their notes and their buttons. */
+.seats-layout.corner .seat-panel {
+  border: 14px solid transparent; border-radius: 30px; padding: 24px 30px;
+  background: #f6efe0 padding-box;
+  box-shadow: inset 0 0 0 10px #f6efe0, inset 0 0 0 11.5px rgba(196, 134, 139, 0.85), 0 3px 10px rgba(75, 63, 54, 0.12);
+  grid-template-columns: minmax(280px, 0.95fr) minmax(0, 1fr); gap: 28px;
+}
+.seats-layout.corner .seat-panel.seat-a, .seats-layout.corner .seat-panel.seat-b { border-top: 14px solid transparent; }
+.seats-layout.corner .seat-main { max-height: calc(var(--edge) - 104px); }
+.seats-layout.corner .seat-dish { display: flex; flex-direction: column; gap: 6px; }
+.seats-layout.corner .seat-dish .table-settings.single svg { width: 100%; height: auto; }
+.seat-dish-caption { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.seat-dish-caption figcaption { font-size: 13px; text-align: left; line-height: 1.3; }

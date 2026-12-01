@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { Slot } from "../lib/live-types";
+import type { PlateShape, Slot } from "../lib/live-types";
 
 export type SeatProgress = Record<Slot, { meal: boolean; listening: boolean }>;
 
@@ -18,6 +18,9 @@ const cream = "#f6efe0";
 const plateWhite = "#fbf8f1";
 const silver = "#a9a9a6";
 const silverDark = "#6f6f6c";
+// Server and browser can differ in the last floating-point digit; round so hydration matches.
+const r2 = (value: number) => Math.round(value * 100) / 100;
+const polar = (cx: number, radius: number, angle: number) => [r2(cx + Math.cos(angle) * radius), r2(CY + Math.sin(angle) * radius)] as const;
 
 // Gouache: slightly wobbly edges and a dry, grainy surface. Pencil: a finer, scratchier wobble.
 function Filters({ id }: { id: string }) {
@@ -73,7 +76,7 @@ function Napkin({ cx, id }: { cx: number; id: string }) {
       <path d={`M${x + 3} ${y}H${x + w}l-2 ${h}H${x}Z`} fill="#ece2cf" />
       <path d={`M${x + w - 9} ${y}l-2 ${h}`} stroke="#d8ccb4" strokeWidth="5" />
       {flowers.map(([fx, fy], i) => <g key={i} fill="#b0683f" opacity="0.85">
-        {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={x + fx * w + Math.cos((a * Math.PI) / 180) * 3.6} cy={y + fy * h + Math.sin((a * Math.PI) / 180) * 3.6} r="2.6" />)}
+        {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={r2(x + fx * w + Math.cos((a * Math.PI) / 180) * 3.6)} cy={r2(y + fy * h + Math.sin((a * Math.PI) / 180) * 3.6)} r="2.6" />)}
         <circle cx={x + fx * w} cy={y + fy * h} r="1.6" fill="#7c3f24" />
       </g>)}
     </g>
@@ -113,15 +116,18 @@ function FolkRim({ cx, on, id }: { cx: number; on: boolean; id: string }) {
   return <g className="rim-paint" filter={`url(#${id}-gouache)`}>
     <circle cx={cx} cy={CY} r="80" fill="none" stroke="#6f9a5a" strokeWidth="1.8" className="rim-motif" style={{ opacity: on ? 0.9 : 0, transitionDelay: "0ms" }} />
     {stars.map((a, i) => {
-      const x = cx + Math.cos(a) * 80, y = CY + Math.sin(a) * 80;
+      const [x, y] = polar(cx, 80, a);
+      const [bx, by] = polar(cx, 80, a + 0.31);
+      const [lx, ly] = polar(cx, 82, a + 0.2);
       return <g key={i} className="rim-motif" style={{ opacity: on ? 1 : 0, transitionDelay: `${150 + i * 140}ms` }}>
         {[0, 1, 2, 3, 4, 5].map((k) => {
           const b = a + (k * Math.PI) / 3;
-          return <ellipse key={k} cx={x + Math.cos(b) * 4.6} cy={y + Math.sin(b) * 4.6} rx="3.6" ry="1.9" transform={`rotate(${(b * 180) / Math.PI} ${x + Math.cos(b) * 4.6} ${y + Math.sin(b) * 4.6})`} fill="#3d5a9e" />;
+          const px = r2(x + Math.cos(b) * 4.6), py = r2(y + Math.sin(b) * 4.6);
+          return <ellipse key={k} cx={px} cy={py} rx="3.6" ry="1.9" transform={`rotate(${r2((b * 180) / Math.PI)} ${px} ${py})`} fill="#3d5a9e" />;
         })}
         <circle cx={x} cy={y} r="2.2" fill="#d9b452" />
-        <circle cx={cx + Math.cos(a + 0.31) * 80} cy={CY + Math.sin(a + 0.31) * 80} r="2.4" fill="#c9708a" />
-        <ellipse cx={cx + Math.cos(a + 0.2) * 82} cy={CY + Math.sin(a + 0.2) * 82} rx="3.4" ry="1.5" fill="#6f9a5a" transform={`rotate(${(a * 180) / Math.PI + 60} ${cx + Math.cos(a + 0.2) * 82} ${CY + Math.sin(a + 0.2) * 82})`} />
+        <circle cx={bx} cy={by} r="2.4" fill="#c9708a" />
+        <ellipse cx={lx} cy={ly} rx="3.4" ry="1.5" fill="#6f9a5a" transform={`rotate(${r2((a * 180) / Math.PI + 60)} ${lx} ${ly})`} />
       </g>;
     })}
   </g>;
@@ -132,25 +138,43 @@ function OliveRim({ cx, on, id }: { cx: number; on: boolean; id: string }) {
     <circle cx={cx} cy={CY} r="80.5" fill="none" stroke="#e8c14e" strokeWidth="19" className="rim-motif" style={{ opacity: on ? 0.95 : 0, transitionDelay: "0ms" }} />
     <circle cx={cx} cy={CY} r="90" fill="none" stroke="#4a6fb3" strokeWidth="2" strokeDasharray="1.5 4" strokeLinecap="round" className="rim-motif" style={{ opacity: on ? 1 : 0, transitionDelay: "200ms" }} />
     {olives.map((a, i) => {
-      const x = cx + Math.cos(a) * 80, y = CY + Math.sin(a) * 80, deg = (a * 180) / Math.PI;
+      const [x, y] = polar(cx, 80, a), deg = r2((a * 180) / Math.PI);
+      const [sx, sy] = polar(cx, 80, a - 0.22), [qx, qy] = polar(cx, 84, a - 0.11), [lx, ly] = polar(cx, 77, a - 0.17);
       return <g key={i} className="rim-motif" style={{ opacity: on ? 1 : 0, transitionDelay: `${350 + i * 150}ms` }}>
-        <path d={`M${cx + Math.cos(a - 0.22) * 80} ${CY + Math.sin(a - 0.22) * 80}Q${cx + Math.cos(a - 0.11) * 84} ${CY + Math.sin(a - 0.11) * 84} ${x} ${y}`} stroke="#5f8a45" strokeWidth="1.4" fill="none" />
-        <ellipse cx={cx + Math.cos(a - 0.17) * 77} cy={CY + Math.sin(a - 0.17) * 77} rx="5.5" ry="2.2" fill="#5f8a45" transform={`rotate(${deg + 70} ${cx + Math.cos(a - 0.17) * 77} ${CY + Math.sin(a - 0.17) * 77})`} />
+        <path d={`M${sx} ${sy}Q${qx} ${qy} ${x} ${y}`} stroke="#5f8a45" strokeWidth="1.4" fill="none" />
+        <ellipse cx={lx} cy={ly} rx="5.5" ry="2.2" fill="#5f8a45" transform={`rotate(${r2(deg + 70)} ${lx} ${ly})`} />
         <ellipse cx={x} cy={y} rx="5" ry="4" fill="#3f5fa8" transform={`rotate(${deg} ${x} ${y})`} />
-        <ellipse cx={x - 1.4} cy={y - 1.2} rx="1.4" ry="0.9" fill="#a9c0ea" />
+        <ellipse cx={r2(x - 1.4)} cy={r2(y - 1.2)} rx="1.4" ry="0.9" fill="#a9c0ea" />
       </g>;
     })}
   </g>;
 }
 
-function Setting({ slot, progress, id }: { slot: Slot; progress: SeatProgress[Slot]; id: string }) {
+// The shared dish, painted inside this seat's plate. Shapes are drawn for a 400 × 400 plate whose
+// food sits within 152 of the centre; they're scaled into this plate's well.
+function Food({ cx, shapes, selected, id }: { cx: number; shapes: PlateShape[]; selected?: string | null; id: string }) {
+  const s = 70 / 152;
+  return <g className="setting-food" transform={`translate(${r2(cx - 200 * s)} ${r2(CY - 200 * s)}) scale(${r2(s)})`}>
+    {shapes.map((shape, index) => {
+      const opacity = selected && shape.component_id !== selected ? shape.opacity * 0.3 : shape.opacity;
+      const filled = shape.fill !== "none";
+      return <g key={index} className="stitch" style={{ "--i": Math.min(index, 40) } as React.CSSProperties} opacity={opacity}>
+        {filled && <path d={shape.d} fill={shape.fill} filter={`url(#${id}-gouache)`} />}
+        {shape.stroke !== "none" && shape.stroke_width > 0 && <path d={shape.d} fill="none" stroke={filled ? ink : shape.stroke} strokeOpacity={filled ? 0.7 : 1}
+          strokeWidth={filled ? Math.min(2.4, Math.max(1.2, shape.stroke_width * 0.9)) : Math.min(3, Math.max(1.3, shape.stroke_width))} strokeLinejoin="round" strokeLinecap="round" filter={`url(#${id}-pencil)`} />}
+      </g>;
+    })}
+  </g>;
+}
+
+function Setting({ slot, progress, id, mat, food, selected }: { slot: Slot; progress: SeatProgress[Slot]; id: string; mat: boolean; food?: PlateShape[]; selected?: string | null }) {
   const cx = centres[slot];
   return <g>
-    {/* Placemat */}
-    <g filter={`url(#${id}-gouache)`}>
+    {/* Placemat (left out when the page itself draws the mat round this seat's information) */}
+    {mat && <g filter={`url(#${id}-gouache)`}>
       <path d={scallopedMat(cx)} fill={cream} />
-    </g>
-    <path d={wavyBorder(cx)} fill="none" stroke="#c4868b" strokeWidth="1.8" filter={`url(#${id}-pencil)`} />
+    </g>}
+    {mat && <path d={wavyBorder(cx)} fill="none" stroke="#c4868b" strokeWidth="1.8" filter={`url(#${id}-pencil)`} />}
     <Napkin cx={cx} id={id} />
     <Cutlery cx={cx} id={id} />
     {/* Plate: a soft shadow, the rim and the well */}
@@ -162,12 +186,15 @@ function Setting({ slot, progress, id }: { slot: Slot; progress: SeatProgress[Sl
     <circle cx={cx} cy={CY} r="66" fill="none" stroke="#cfc3ab" strokeWidth="1.4" filter={`url(#${id}-pencil)`} />
     <circle cx={cx} cy={CY} r="93" fill="none" stroke={ink} strokeOpacity="0.35" strokeWidth="1.2" filter={`url(#${id}-pencil)`} />
     {slot === "A" ? <FolkRim cx={cx} on={progress.listening} id={id} /> : <OliveRim cx={cx} on={progress.listening} id={id} />}
+    {food && <Food cx={cx} shapes={food} selected={selected} id={id} />}
   </g>;
 }
 
 // The place settings on the tablecloth. Labels underneath say in words what the paint shows.
 // With `only`, it draws just that seat's setting (corner and phone layouts give each seat its own side).
-export function TableSettings({ progress, compact = false, only }: { progress: SeatProgress; compact?: boolean; only?: Slot }) {
+export function TableSettings({ progress, compact = false, only, mat = true, food, selected, label }: {
+  progress: SeatProgress; compact?: boolean; only?: Slot; mat?: boolean; food?: PlateShape[]; selected?: string | null; label?: string;
+}) {
   const id = useId().replace(/:/g, "");
   const lit = progress.A.meal && progress.B.meal && progress.A.listening && progress.B.listening;
   const status = (slot: Slot) => {
@@ -176,9 +203,9 @@ export function TableSettings({ progress, compact = false, only }: { progress: S
   };
   const slots: Slot[] = only ? [only] : ["A", "B"];
   return <div className={`table-settings${compact ? " compact" : ""}${only ? " single" : ""}`}>
-    <svg viewBox={only ? `${centres[only] - 215} 12 430 276` : "0 0 1000 300"} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox={only ? mat ? `${centres[only] - 215} 12 430 276` : `${centres[only] - 192} 46 362 210` : "0 0 1000 300"} {...(food && label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} fill="none" strokeLinecap="round" strokeLinejoin="round">
       <Filters id={id} />
-      {slots.map((slot) => <Setting key={slot} slot={slot} progress={progress[slot]} id={id} />)}
+      {slots.map((slot) => <Setting key={slot} slot={slot} progress={progress[slot]} id={id} mat={mat} food={food} selected={selected} />)}
       {!only && <CandleShape lit={lit} id={id} />}
     </svg>
     <div className="settings-labels">
