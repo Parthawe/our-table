@@ -16,6 +16,7 @@ import { hasBrowserRecognition } from "../lib/speech/browser-recognition";
 import { liveBackend } from "../lib/table-backend";
 import { createReplayBackend, replayLabel } from "../lib/replay";
 import { useReplayDriver } from "./replay-driver";
+import { useSeatReady } from "../lib/seat-ready";
 
 const noSubscribe = () => () => {};
 
@@ -90,6 +91,9 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   const [finishing, setFinishing] = useState(false);
   const [speechNote, setSpeechNote] = useState("");
   const run = useRef(0);
+  // D33: every shared step (Continue, Begin, We've both shared, See our plate, Name our plate, We've
+  // named it, saving, Start again, Clear the table) runs only after a tap from each seat.
+  const seatsReady = useSeatReady();
   const requestIds = useRef({ compose: newId("compose"), story: newId("story") });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const noteHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -155,7 +159,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     setLayerVisible(true); setNamed(false); setEndPending(false);
     setShare("undecided"); setShareError(""); setSavedId(null); setKeep({ state: "idle" });
     setEarlierList({ state: "idle" }); setEarlierIndex(0); setIdleLeft(null); setTapSeat("A");
-    setTypedOnly(false); setFallback(""); setFinishing(false); setSpeechNote(""); void capture.reset();
+    setTypedOnly(false); setFallback(""); setFinishing(false); setSpeechNote(""); seatsReady.clear(); void capture.reset();
   };
   const resetRef = useRef(reset);
   useEffect(() => { resetRef.current = reset; });
@@ -315,12 +319,10 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   }, [replay]);
   const replayStep = stage === "waiting" ? `waiting:${plate && layer ? "ready" : "pending"}` : stage === "complete" ? `complete:${share}` : stage;
   useReplayDriver(replay, replayStep, {
-    toStage: (next) => setStage(next),
     type: (key, text) => setTexts((current) => ({ ...current, [key]: text })),
     done: (key, text) => done(key, text),
     openDetail: (id) => { setTapSeat("A"); setSelected(id); },
-    name: () => { setNamed(true); setStage("complete"); if (corner) loadEarlier(); },
-    agree: savePlate,
+    tap: (slot) => pressShared(slot),
   }, () => setReplayFinished(true));
 
   const others = (earlierList.data ?? []).filter((item) => item.id !== savedId);
@@ -379,13 +381,48 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   };
   const backToPlate = () => { setView("plate"); setEarlierNote("closed"); };
 
-  const continueButton = <button className="primary-button" onClick={() => setStage("notice")}>Continue</button>;
+  // The shared step on screen now, if any. Each seat's plate shows its own button; after a tap that
+  // plate waits, the other is unchanged, and the step runs once both have tapped.
+  const sharedStep: { key: string; label: string; waiting?: string; disabled?: boolean } | null =
+    stage === "warmup" ? { key: "warmup", label: "Continue" } :
+    stage === "notice" ? { key: "notice", label: "Begin", disabled: !live } :
+    stage === "goodnews" ? { key: "goodnews", label: "We've both shared" } :
+    stage === "waiting" && ready ? { key: "waiting", label: "See our plate" } :
+    stage === "reveal" ? { key: "reveal", label: "Name our plate" } :
+    stage === "naming" ? { key: "naming", label: "We've named it" } :
+    stage === "complete" && named && share === "undecided" ? { key: "save", label: "We both agree", waiting: "You agreed · waiting for them" } :
+    stage === "finished" ? { key: "finished", label: "Clear the table" } :
+    stage === "ended" || stage === "incomplete" ? { key: stage, label: "Start again" } : null;
+  // What each shared step does once both seats have tapped.
+  const runShared = (key: string) => {
+    if (key === "warmup") setStage("notice");
+    else if (key === "notice") setStage("meal_a");
+    else if (key === "goodnews") setStage("listening_a");
+    else if (key === "waiting") setStage("reveal");
+    else if (key === "reveal") { setSelected(null); setStage("naming"); }
+    else if (key === "naming") { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); }
+    else if (key === "save") savePlate();
+    else reset();
+  };
+  const pressShared = (slot: Slot) => {
+    if (sharedStep && !sharedStep.disabled) seatsReady.tap(sharedStep.key, slot, () => runShared(sharedStep.key));
+  };
+  const sharedButton = (slot?: Slot) => sharedStep && <SeatButtons step={sharedStep} tapped={seatsReady.tapped(sharedStep.key)} slot={slot} onTap={pressShared} />;
+  // Either person's "Keep it just for us" keeps the plate private for both, even after the other agreed.
+  const keepPrivate = () => { seatsReady.clear(); setShare("private"); };
+  const shareButtons = (slot?: Slot) => <div className="action-row">
+    {share === "undecided" ? sharedButton(slot) :
+      <button className="primary-button" disabled={share === "saving"} onClick={savePlate}>{share === "saving" ? "Saving…" : "Try again"}</button>}
+    <button className="secondary-button" disabled={share === "saving"} onClick={keepPrivate}>Keep it just for us</button>
+  </div>;
+
+  const continueButton = sharedButton();
   const goodNews = <>
     {corner ? <p>Take turns, out loud. Not recorded.</p> : <>
       <p>Take turns, out loud. Listener: tell them what part of it made you happy for them.</p>
       <p className="supporting-copy">This part isn&apos;t typed or recorded. Your plate is being drawn while you talk.</p>
     </>}
-    <button className="primary-button" onClick={() => setStage("listening_a")}>We&apos;ve both shared</button>
+    {sharedButton()}
   </>;
 
   // Pass cancels anything still running for this encounter, including a speech drain in progress.
@@ -432,10 +469,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {speechNote && <p role="status">{speechNote}</p>}
     <div className="band-minor"><button className="quiet-button" disabled={finishing} onClick={passTurn}>Pass</button>{speechOn && <button className="quiet-button" disabled={finishing} onClick={typeInstead}>Type instead</button>}</div>
   </div>;
-  const goodNewsButton = <button className="primary-button" onClick={() => setStage("listening_a")}>We&apos;ve both shared</button>;
   // An ended or incomplete encounter, or a finished one, always has a way forward.
-  const startAgain = <button className="primary-button" onClick={reset}>Start again</button>;
-  const clearTable = <button className="primary-button" onClick={reset}>Clear the table</button>;
 
   const micSetup = <MicSetup capture={capture} snapshot={speechSnap} />;
   // Stages both seats share: the notice, the wait, and the two stopped states.
@@ -456,17 +490,20 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       <p>You can pass or end at any point. A missing turn means no plate is made.</p>
       {!live && <p className="config-note" role="note">{hosted ? <>Live mode needs <code>ANTHROPIC_API_KEY</code> in this host&apos;s settings.</> : <>Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>.</>} The sample at the table works without it.</p>}
   </>;
-  const beginButton = <button className="primary-button" disabled={!live} onClick={() => setStage("meal_a")}>Begin</button>;
-  const sharedStage = <>
-    {stage === "goodnews" && goodNews}
-    {stage === "notice" && <>{noticeCopy}{beginButton}</>}
-    {stage === "waiting" && <WaitingPanel lean={corner} composition={composition} story={story} ready={ready}
-      onReveal={() => setStage("reveal")} onRetryCompose={retryCompose} onRetryStory={retryStory} onReviseMeals={reviseMeals} onReviseListening={reviseListening} />}
+  const stoppedCopy = <>
     {stage === "incomplete" && <>
       <p>{missing?.startsWith("meal") ? "We need a meal detail from each of you to make a shared plate." : "No listening response shared. The words around the plate need both of you."}</p>
       <p>No plate is claimed. Start over to try again.</p>
     </>}
     {stage === "ended" && <p>The encounter has stopped. Nothing was saved. Start over to begin again.</p>}
+  </>;
+  // slot: the seat whose plate shows this (corner seating); none on the stacked phone layout.
+  const sharedStage = (slot?: Slot) => <>
+    {stage === "goodnews" && goodNews}
+    {stage === "notice" && <>{noticeCopy}{sharedButton(slot)}</>}
+    {stage === "waiting" && <WaitingPanel lean={corner} composition={composition} story={story} ready={ready}
+      revealButton={sharedButton(slot)} onRetryCompose={retryCompose} onRetryStory={retryStory} onReviseMeals={reviseMeals} onReviseListening={reviseListening} />}
+    {(stage === "incomplete" || stage === "ended") && <>{stoppedCopy}{sharedButton(slot)}</>}
   </>;
 
   const traceView = (trace: StoryLayer["traces"][number]) => <div className={`story-trace seat-${trace.source_slot.toLowerCase()}`} key={trace.id}>
@@ -488,16 +525,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       <div className="note-invitation"><h2>Choose a food detail to explore.</h2><p>Its meal memory and the detail the partner noticed will open here, beside the plate.</p></div>}
   </section>;
 
-  const toNaming = () => { setSelected(null); setStage("naming"); };
-  const nameDone = () => { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); };
-  // In corner seating these two buttons sit inside the plate, under the dish.
-  const plateAction = stage === "reveal" ? <button className="primary-button" onClick={toNaming}>Name our plate</button> :
-    stage === "naming" ? <button className="primary-button" onClick={nameDone}>We&apos;ve named it</button> : null;
   const resultActions = (from?: Slot, primaryInPlate = false) => <div className="result-actions">
-    {stage === "reveal" && !primaryInPlate && <button className="primary-button" onClick={toNaming}>Name our plate</button>}
+    {stage === "reveal" && !primaryInPlate && sharedButton()}
     {stage === "naming" && <><p>{primaryInPlate ? "Write its name together on the paper card." : "Write it together on the paper card. The handwritten name stays on your card."}</p>
-      {!primaryInPlate && <button className="primary-button" onClick={nameDone}>We&apos;ve named our plate</button>}</>}
-    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} lean={corner} buttonsElsewhere={primaryInPlate} onAgree={savePlate} onPrivate={() => setShare("private")} />}
+      {!primaryInPlate && sharedButton()}</>}
+    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} lean={corner} buttons={primaryInPlate ? null : shareButtons()} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       {(status?.moma || !primaryInPlate) && <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>}
       <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
@@ -547,7 +579,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   const endControls = !result && stage !== "ended" && <div className="end-controls">
     {endPending ? <div role="group" aria-label="End encounter confirmation"><p>End this encounter?</p><div className="action-row">
       <button className="secondary-button" onClick={() => setEndPending(false)}>Keep going</button>
-      <button className="secondary-button" onClick={() => { run.current += 1; setEndPending(false); setStage("ended"); }}>End encounter</button></div></div> :
+      <button className="secondary-button" onClick={() => { run.current += 1; seatsReady.clear(); setEndPending(false); setStage("ended"); }}>End encounter</button></div></div> :
       <button className="quiet-button" onClick={() => setEndPending(true)}>End encounter</button>}
   </div>;
 
@@ -586,21 +618,18 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       const stopped = stage === "ended" || stage === "incomplete";
       // Inside the plate: the question and the one button that moves on. Nothing else.
       const inside = viewHere ? null : !result ?
-        stage === "warmup" ? <>{heading("plate", main)}{continueButton}</> :
-        stage === "notice" ? <>{heading("plate", main)}{beginButton}</> :
+        stage === "warmup" || stage === "notice" ? <>{heading("plate", main)}{sharedButton(slot)}</> :
         turn && info ? isTurn ? <>{heading("plate", true)}{turnDoneButton}</> : <h2 className="panel-title">Listen</h2> :
-        stage === "goodnews" ? <>{heading("plate", main)}{goodNewsButton}</> :
-        stopped ? <>{heading("plate", main)}{startAgain}</> :
-        <>{heading("plate", main)}{sharedStage}</> :
-        stage === "finished" ? clearTable :
-        named && (share === "undecided" || share === "saving" || share === "error") ? <ShareButtons share={share} onAgree={savePlate} onPrivate={() => setShare("private")} /> : plateAction;
+        stage === "goodnews" || stopped ? <>{heading("plate", main)}{sharedButton(slot)}</> :
+        <>{heading("plate", main)}{sharedStage(slot)}</> :
+        named && (share === "undecided" || share === "saving" || share === "error") ? shareButtons(slot) : sharedButton(slot);
       // Beside the setting, after the spoon: their words and notes.
       const words = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : !result ?
         stage === "warmup" ? <p>Answer out loud, briefly. Nothing is recorded yet.</p> :
         stage === "notice" ? noticeCopy :
         turn && info ? isTurn ? turnWords : <p>{info.kind === "meal" ? "When they finish, ask one question about that person." : "They're telling you what stayed with them from your story."}</p> :
         stage === "goodnews" ? <p>Take turns, out loud. Listener: say what part made you happy for them. Not recorded.</p> :
-        stopped ? sharedStage : null :
+        stopped ? stoppedCopy : null :
         noteHere ? noteSection : <>
           {heading("plate", main)}
           {stage === "reveal" && <>{own.map(traceView)}{foodButtons(slot)}</>}
@@ -636,7 +665,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
                 <h2 className="panel-title">{seat(info.slot)} is {speechOn ? "speaking" : "typing"}</h2>
                 <p>{speechOn ? info.kind === "meal" ? `Listen to the ${seat(info.slot).toLowerCase()}'s meal memory.` : `Listen to what stayed with the ${seat(info.slot).toLowerCase()} from your story.` :
                   info.kind === "meal" ? `Listen while the ${seat(info.slot).toLowerCase()} writes their meal memory.` : `The ${seat(info.slot).toLowerCase()} is writing what stayed with them from your story.`}</p>
-              </div> : <>{heading("plate", main)}{sharedStage}</>}
+              </div> : <>{heading("plate", main)}{sharedStage(slot)}</>}
           </> : <>
             <div className="seat-column">
               <div className="seat-story">{heading("plate", main)}{!noteHere && traces}{!noteHere && <div className="layer-controls">{layerToggle}</div>}</div>
@@ -688,7 +717,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       <div className="stacked-shared">
         {result && view !== "plate" ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : <>
           {!turn && heading("plate", true)}
-          {!result && <>{settingsShown && <Candle lit={lit} />}{stage === "warmup" ? continueButton : sharedStage}</>}
+          {!result && <>{settingsShown && <Candle lit={lit} />}{stage === "warmup" ? continueButton : sharedStage()}</>}
           {result && <>
             <figure className="plate-figure">{plateFigure}{plateCaption}<div className="layer-controls">{layerToggle}</div></figure>
             {foodButtons()}
@@ -715,7 +744,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       {heading(view, true)}
       {!result && view === "plate" && <div className={!edge && settingsShown && stage !== "warmup" ? "pre-reveal with-settings" : "pre-reveal"} inert={endPending || undefined}>
         {stage === "warmup" && <>{!edge && <TableSettings progress={progress} />}{continueButton}</>}
-        {stage !== "warmup" && <div className="pre-reveal-main">{turnForm}{sharedStage}</div>}
+        {stage !== "warmup" && <div className="pre-reveal-main">{turnForm}{sharedStage()}</div>}
         {!edge && settingsShown && stage !== "warmup" && <TableSettings progress={progress} compact />}
       </div>}
 
@@ -740,9 +769,9 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   </div>;
 }
 
-function WaitingPanel({ lean = false, composition, story, ready, onReveal, onRetryCompose, onRetryStory, onReviseMeals, onReviseListening }: {
+function WaitingPanel({ lean = false, composition, story, ready, revealButton, onRetryCompose, onRetryStory, onReviseMeals, onReviseListening }: {
   lean?: boolean; composition: Job<Composition>; story: Job<StoryLayer>; ready: boolean;
-  onReveal: () => void; onRetryCompose: () => void; onRetryStory: () => void; onReviseMeals: () => void; onReviseListening: () => void;
+  revealButton: React.ReactNode; onRetryCompose: () => void; onRetryStory: () => void; onReviseMeals: () => void; onReviseListening: () => void;
 }) {
   // Only the flagged part is sent again: the meal memories for the plate, the listening responses for the layer.
   const plateFlagged = composition.data?.status === "needs_review";
@@ -761,7 +790,7 @@ function WaitingPanel({ lean = false, composition, story, ready, onReveal, onRet
         <button className="secondary-button" onClick={onReviseListening}>Revise what stayed with you</button></>}</>}
     {composition.state === "error" && <><p role="alert">{composition.error}</p><button className="secondary-button" onClick={onRetryCompose}>Try the plate again</button></>}
     {story.state === "error" && <><p role="alert">{story.error}</p><button className="secondary-button" onClick={onRetryStory}>Try the listening layer again</button></>}
-    {ready ? <button className="primary-button" onClick={onReveal}>See our plate</button> :
+    {ready ? revealButton :
       !review && composition.state !== "error" && story.state !== "error" && !lean && <p className="supporting-copy" role="status">The microphone is off. This usually takes under a minute.</p>}
   </div>;
 }
@@ -835,14 +864,16 @@ function KeepCode({ keep, onRetry }: { keep: { state: string; data?: Keepsake; e
   </figure>;
 }
 
-function ShareButtons({ share, onAgree, onPrivate }: { share: Share; onAgree: () => void; onPrivate: () => void }) {
-  return <div className="action-row">
-    <button className="primary-button" disabled={share === "saving"} onClick={onAgree}>{share === "saving" ? "Saving…" : share === "error" ? "Try again" : "We both agree"}</button>
-    <button className="secondary-button" disabled={share === "saving"} onClick={onPrivate}>Keep it just for us</button>
-  </div>;
+// A shared step's button (D33). With a slot: that seat's own button, which waits after its tap while the
+// other seat's is unchanged. Without (the stacked phone layout): one button per seat, side by side.
+function SeatButtons({ step, tapped, slot, onTap }: { step: { label: string; waiting?: string; disabled?: boolean }; tapped: Record<Slot, boolean>; slot?: Slot; onTap: (slot: Slot) => void }) {
+  const one = (seatSlot: Slot, text: string) => <button key={seatSlot} className="primary-button" disabled={step.disabled || tapped[seatSlot]}
+    onClick={() => onTap(seatSlot)}>{tapped[seatSlot] ? step.waiting ?? "Ready · waiting for them" : text}</button>;
+  return slot ? one(slot, step.label) : <div className="action-row">{one("A", `${step.label} · left seat`)}{one("B", `${step.label} · right seat`)}</div>;
 }
 
-function SharePanel({ share, error, idSuffix, replay, lean = false, buttonsElsewhere = false, onAgree, onPrivate }: { share: Share; error: string; idSuffix: string; replay: boolean; lean?: boolean; buttonsElsewhere?: boolean; onAgree: () => void; onPrivate: () => void }) {
+// buttons: the agree and keep-private buttons, or null where each seat's plate holds its own.
+function SharePanel({ share, error, idSuffix, replay, lean = false, buttons }: { share: Share; error: string; idSuffix: string; replay: boolean; lean?: boolean; buttons: React.ReactNode }) {
   if (share === "saved" && replay) return <p className="share-result" role="status">Both agreed. In a live encounter the plate would now stay on this table for later pairs. This replay saves nothing.</p>;
   if (share === "saved" && lean) return <p className="share-result" role="status">Saved. Later pairs can open your plate.</p>;
   if (share === "saved") return <p className="share-result" role="status">Saved. Later pairs at this table can open your plate. It&apos;s kept on this computer only; ask a member of staff if you&apos;d like it removed.</p>;
@@ -851,17 +882,14 @@ function SharePanel({ share, error, idSuffix, replay, lean = false, buttonsElsew
     <h2 id={`share-heading${idSuffix}`}>Leave your plate on the table?</h2>
     <p>If you both agree, the drawing and short summaries stay here for later pairs, and you can keep the dish on your phone. Your full answers are never saved.</p>
     {share === "error" && <p role="alert">Not saved yet. {error}</p>}
-    {!buttonsElsewhere && <ShareButtons share={share} onAgree={onAgree} onPrivate={onPrivate} />}
+    {buttons}
   </section>;
   return <section className="share-panel" aria-labelledby={`share-heading${idSuffix}`}>
     <h2 id={`share-heading${idSuffix}`}>Leave our plate on the table for the next pairs?</h2>
     <p>If you both agree, this computer keeps the drawing, the food names, a short paraphrase of each memory, how they were combined, the paraphrased details you noticed in each other&apos;s stories, the drawings beside them, and the time it was saved.</p>
     <p>Your full typed answers and the fields marked as exact quotes aren&apos;t saved. The summaries can still contain personal details, so review both stories before agreeing. The saved plate stays on this computer; saving doesn&apos;t publish it online.</p>
     {share === "error" && <p role="alert">Your plate hasn&apos;t been saved yet. {error}</p>}
-    <div className="action-row">
-      <button className="primary-button" disabled={share === "saving"} onClick={onAgree}>{share === "saving" ? "Saving your plate…" : share === "error" ? "Try saving again" : "Both of us agree"}</button>
-      <button className="secondary-button" disabled={share === "saving"} onClick={onPrivate}>Keep it just for us</button>
-    </div>
+    {buttons}
   </section>;
 }
 

@@ -2,8 +2,8 @@
 //   npm run dev -- --port 3200   (or npm run table)
 //   node scripts/check-replay.mjs [base-url]
 // Checks that the replay reaches its end at 1920×1080, that both seat plates stay in one position
-// and the page never scrolls, and that the keepsake image is drawn from this pair's own dish, not
-// from an earlier pair's dish in the feed. Uses no keys and makes no calls.
+// and the page never scrolls, that every shared step waits for a tap from each seat (D33), and that
+// the keepsake image is drawn from this pair's own dish, not from an earlier pair's dish in the feed. Uses no keys and makes no calls.
 // Set CHROMIUM_PATH if playwright-core can't find a browser on its own.
 import { chromium } from "playwright-core";
 
@@ -43,6 +43,9 @@ try {
     heading: document.querySelector("h1")?.textContent ?? "",
     finished: document.querySelector(".replay-label")?.textContent?.includes("finished") ?? false,
     captured: window.__serialized.length,
+    // Each seat's own shared-step button, inside its plate.
+    buttons: ["a", "b"].map((seat) => { const button = document.querySelector(`.seat-${seat} .plate-inside .primary-button`); return button ? { text: button.textContent, disabled: button.disabled } : null; }),
+    savedShown: !!document.querySelector(".share-result"),
   }));
 
   const first = await layout();
@@ -50,6 +53,8 @@ try {
   const headings = [first.heading];
   let scrolled = false, overflowed = false, finished = false;
   let saved = null;
+  const halfTapped = new Set();
+  let savedBeforeBoth = false;
   for (let i = 0; i < 600 && !finished; i += 1) {
     await page.clock.runFor(500);
     const now = await layout();
@@ -58,6 +63,12 @@ try {
     scrolled ||= now.scroll !== 0;
     overflowed ||= now.overflow;
     finished = now.finished;
+    // One seat has tapped and waits; the other seat's button is unchanged and still live.
+    const [a, b] = now.buttons;
+    if (a?.text.includes("waiting for them") && a.disabled && b && !b.disabled && !b.text.includes("waiting")) {
+      halfTapped.add(b.text);
+      savedBeforeBoth ||= now.savedShown;
+    }
     // Right after the keepsake is drawn, note this pair's dish (seat B) and the earlier dishes on screen.
     if (!saved && now.captured) {
       await page.clock.runFor(200);
@@ -76,6 +87,11 @@ try {
   expect(first.seats.split(" ").length === 2, "two seat plates on the table");
   expect(positions.size === 1, `seat plates stay in one position (${positions.size} position(s) seen)`);
   expect(!scrolled && !overflowed, "the page never scrolls or overflows the screen");
+
+  console.log(`     waited for the right seat on: ${[...halfTapped].join(", ")}`);
+  const sharedSteps = ["Continue", "Begin", "We've both shared", "See our plate", "Name our plate", "We've named it", "We both agree"];
+  expect(sharedSteps.every((label) => halfTapped.has(label)), "every shared step waits for a tap from each seat");
+  expect(!savedBeforeBoth, "nothing is saved after only one seat agrees");
 
   expect(!!saved, "saving draws a keepsake image");
   if (saved) {
