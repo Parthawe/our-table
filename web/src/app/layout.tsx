@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import "./globals.css";
-import { SiteChrome, SiteFooter, SiteNotice } from "../components/site-notice";
+import "./curation.css";
+import { SiteChrome, SiteFooter } from "../components/site-notice";
 import { staticDemo } from "../lib/static-demo";
 
 const caveat = localFont({
@@ -29,10 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* The table is the experience: the only routes offered are the table and its sample. */}
             <nav aria-label="Routes">
               {!staticDemo && <Link href="/table-mode">Table</Link>}
-              <Link href={staticDemo ? "/replay" : "/table-mode?replay=1"}>Sample at the table</Link>
+              <Link href={staticDemo ? "/replay" : "/table-mode?replay=1"}>Sample</Link>
             </nav>
           </header>
-          <SiteNotice />
         </SiteChrome>
         <main id="main" tabIndex={-1}>{children}</main>
         <SiteFooter />
