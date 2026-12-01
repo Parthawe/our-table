@@ -25,7 +25,7 @@ test("the demo replay plays a whole encounter without any request to /api/live/"
     const layer = await backend.story({ requestId: "r2", mealA: replayTexts.meal_a, mealB: replayTexts.meal_b,
       listeningA: replayTexts.listening_a, listeningB: replayTexts.listening_b, components });
     const before = await backend.listPlates();
-    const { plate: saved } = await backend.savePlate({ agreement: "both_seats", plate: {
+    const { plate: saved } = await backend.savePlate({ contributionId: "contribution-replay-test", agreement: "both_seats", plate: {
       components, shapes: plate.shapes, origins: plate.origins, combination_explanation: plate.combination_explanation, traces: layer.traces, motifs: layer.motifs,
     } });
     const after = await backend.listPlates();

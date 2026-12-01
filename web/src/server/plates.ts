@@ -1,7 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { withFileLock } from "./file-lock.ts";
 import { motifKeys } from "../lib/live-types.ts";
 import type { SavedPlate } from "../lib/live-types.ts";
 
@@ -109,13 +110,28 @@ function write(store: Store) {
   renameSync(temp, file);
 }
 
-export function savePlate(input: unknown, now = new Date()): SavedPlate {
+export function savePlate(input: unknown, now = new Date(), identity?: string): SavedPlate {
+  const key = identity === undefined ? undefined : contributionId(identity);
   const plate = toSavedPlate(input, now);
-  const store = load();
-  if (store.plates.length >= MAX_PLATES) throw new PlateStoreError("The table is full. An operator needs to remove older plates first.", 507);
-  store.plates.push(plate);
-  write(store);
-  return plate;
+  // Hash only the normalized public snapshot, excluding generated identity and time.
+  const snapshot = { ...plate, id: undefined, saved_at: undefined };
+  const fingerprint = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
+  return lockedStore(() => {
+    const store = load() as ContributionStore;
+    validateContributions(store.contributions);
+    const previous = key ? store.contributions?.[key] : undefined;
+    if (previous) {
+      if (previous.fingerprint !== fingerprint) throw new PlateStoreError("This contribution id was used for a different plate.", 409);
+      const existing = store.plates.find((item) => item.id === previous.plate_id);
+      if (!existing) throw new PlateStoreError("This contribution was removed from the table.", 410);
+      return existing;
+    }
+    if (store.plates.length >= MAX_PLATES) throw new PlateStoreError("The table is full. An operator needs to remove older plates first.", 507);
+    store.plates.push(plate);
+    if (key) store.contributions = { ...store.contributions, [key]: { plate_id: plate.id, fingerprint } };
+    write(store);
+    return plate;
+  });
 }
 
 // Newest first.
@@ -125,9 +141,35 @@ export function listPlates(): SavedPlate[] {
 
 export function deletePlate(id: string): boolean {
   if (!/^plate-[0-9a-f-]{36}$/.test(id)) throw new PlateStoreError("That isn't a saved plate id.");
-  const store = load();
-  const remaining = store.plates.filter((plate) => plate.id !== id);
-  if (remaining.length === store.plates.length) return false;
-  write({ version: 1, plates: remaining });
-  return true;
+  return lockedStore(() => {
+    const store = load();
+    const remaining = store.plates.filter((plate) => plate.id !== id);
+    if (remaining.length === store.plates.length) return false;
+    // Keep contribution tombstones so retrying a removed contribution cannot recreate it.
+    write({ ...store, plates: remaining });
+    return true;
+  });
+}
+
+type Contribution = { plate_id: string; fingerprint: string };
+type ContributionStore = Store & { contributions?: Record<string, Contribution> };
+
+function validateContributions(value: unknown) {
+  if (value === undefined) return;
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.entries(value).some(([id, entry]) =>
+    !/^contribution-[a-z0-9-]{8,80}$/.test(id) || !entry || !/^plate-[0-9a-f-]{36}$/.test(entry.plate_id) || !/^[0-9a-f]{64}$/.test(entry.fingerprint))) {
+    throw new PlateStoreError("The saved contribution index is damaged. Saving is paused until it is checked.", 500);
+  }
+}
+
+export function contributionId(value: unknown): string {
+  if (typeof value !== "string" || !/^contribution-[a-z0-9-]{8,80}$/.test(value)) throw new PlateStoreError("Saving needs this encounter's contribution id.");
+  return value;
+}
+
+function lockedStore<T>(work: () => T): T {
+  return withFileLock(`${platesFile()}.lock`, work, {
+    waitMs: 2000,
+    busy: () => new PlateStoreError("The saved plates file is busy. Try again.", 503),
+  });
 }

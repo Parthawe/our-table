@@ -103,7 +103,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   // D33: every shared step (Continue, Begin, We've both shared, See our plate, Name our plate, We've
   // named it, saving, Start again, Clear the table) runs only after a tap from each seat.
   const seatsReady = useSeatReady();
-  const requestIds = useRef({ compose: newId("compose"), story: newId("story") });
+  const requestIds = useRef({ compose: newId("compose"), story: newId("story"), contribution: newId("contribution") });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const noteHeadingRef = useRef<HTMLHeadingElement>(null);
   const noteOpenerRef = useRef<HTMLButtonElement | null>(null);
@@ -156,7 +156,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
 
   const clearJobs = () => {
     run.current += 1;
-    requestIds.current = { compose: newId("compose"), story: newId("story") };
+    requestIds.current = { compose: newId("compose"), story: newId("story"), contribution: newId("contribution") };
     plateRef.current = null; listeningDoneRef.current = false; storyStartedRef.current = false;
     setComposition({ state: "idle" }); setStory({ state: "idle" });
   };
@@ -271,7 +271,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     const token = run.current;
     setShare("saving"); setShareError("");
     backend.savePlate({
-      agreement: "both_seats",
+      contributionId: requestIds.current.contribution, agreement: "both_seats",
       plate: {
         components: plate.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
         shapes: plate.shapes, origins: plate.origins, combination_explanation: plate.combination_explanation,

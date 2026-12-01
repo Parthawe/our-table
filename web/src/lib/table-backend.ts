@@ -9,7 +9,7 @@ export type StoryRequest = {
   components: { id: string; label: string; source_slot: "A" | "B" }[];
 };
 // The server rebuilds the saved record from an allowlist; quotation traces arrive with their text blanked.
-export type SaveRequest = { agreement: "both_seats"; plate: Omit<SavedPlate, "id" | "saved_at" | "consent" | "traces"> & { traces: StoryLayer["traces"] } };
+export type SaveRequest = { contributionId: string; agreement: "both_seats"; plate: Omit<SavedPlate, "id" | "saved_at" | "consent" | "traces"> & { traces: StoryLayer["traces"] } };
 
 export type TableBackend = {
   kind: "live" | "replay";
