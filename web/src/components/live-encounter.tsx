@@ -97,7 +97,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   const [passPending, setPassPending] = useState<Turn | null>(null);
   const run = useRef(0);
   // D33: every shared step (Continue, Begin, We've both shared, See our plate, Name our plate, We've
-  // named it, saving, Finish, Start again, Clear the table) runs only after a tap from each seat.
+  // named it, saving, Start again, Clear the table) runs only after a tap from each seat.
   const seatsReady = useSeatReady();
   const requestIds = useRef({ compose: newId("compose"), story: newId("story") });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -396,7 +396,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     stage === "reveal" ? { key: "reveal", label: "Name our plate" } :
     stage === "naming" ? { key: "naming", label: "We've named it" } :
     stage === "complete" && named && share === "undecided" ? { key: "save", label: "We both agree", waiting: "You agreed · waiting for them" } :
-    stage === "complete" && named && share !== "saving" ? { key: "finish", label: "Finish", secondary: true } :
+    // D34: once the save choice is made, Clear the table sits in the plate straight away (no Finish step).
+    stage === "complete" && named && (share === "saved" || share === "private") ? { key: "clear", label: "Clear the table" } :
     stage === "finished" ? { key: "finished", label: "Clear the table" } :
     stage === "ended" || stage === "incomplete" ? { key: stage, label: "Start again" } : null;
   // What each shared step does once both seats have tapped.
@@ -408,7 +409,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     else if (key === "reveal") { setSelected(null); setStage("naming"); }
     else if (key === "naming") { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); }
     else if (key === "save") savePlate();
-    else if (key === "finish") setStage("finished");
+    // The replay's Clear the table ends the replay (Watch again) rather than starting a live table.
+    else if (key === "clear" && replay) setReplayFinished(true);
     else reset();
   };
   const pressShared = (slot: Slot) => {
@@ -551,7 +553,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       {(status?.moma || !primaryInPlate) && <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>}
       {/* Corner seating shows earlier dishes on the open table instead. */}
       {!primaryInPlate && <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>}
-      {stage === "complete" && sharedButton(from)}
+      {stage === "complete" && !primaryInPlate && (share === "saved" || share === "private") && sharedButton()}
     </div>}
     {named && share !== "undecided" && share !== "saving" && !status?.moma && !primaryInPlate && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
     {(!named || share === "undecided") && !primaryInPlate && <p className="supporting-copy">{named ? "Naming confirmed. " : ""}This plate lives only on this screen for now. Nothing is saved or published, and no digital title or keepsake link is created.</p>}
@@ -645,7 +647,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
         turn && info ? isTurn ? <>{heading("plate", true)}{turnDoneButton}{speechOn && speechSnap.state === "recording" && <p className="plate-recording"><span aria-hidden="true">●</span> Recording</p>}</> : <h2 className="panel-title">Listen</h2> :
         stage === "goodnews" || stopped ? <>{heading("plate", main)}{sharedButton(slot)}</> :
         <>{heading("plate", main)}{sharedStage(slot)}</> :
-        named && (share === "undecided" || share === "saving" || share === "error") ? shareButtons(slot) : stage === "complete" ? null :
+        named && (share === "undecided" || share === "saving" || share === "error") ? shareButtons(slot) :
         replay && replayFinished ? <button className="primary-button" onClick={() => window.location.reload()}>Watch again</button> : sharedButton(slot);
       // Beside the setting, after the spoon: their words and notes.
       const words = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : !result ?
@@ -723,7 +725,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
       <div className="corner-shared">
         {stage === "notice" && speechOn && engine === "deepgram" && micSetup}
         {/* After naming, earlier pairs' dishes run in one stream across the open table, under the settings. */}
-        {named && earlierList.state === "ready" && <EarlierFeed plates={others} />}
+        {/* D34: never while "Leave your plate on the table?" is open; only once they've agreed or kept it private. */}
+        {named && (share === "saved" || share === "private") && earlierList.state === "ready" && <EarlierFeed plates={others} />}
       </div>
       {seatPanel("B")}
     </div>}

@@ -4,8 +4,8 @@
 // Runs at 1920×1080 (the table) and 1280×800 (a laptop). At each size it checks that the replay
 // reaches its end, that both seat plates stay in one position and the page never scrolls, that no
 // words, buttons or QR code run off the screen or under the operator corner, that every shared step
-// waits for a tap from each seat (D33), and that the keepsake image is drawn from this pair's own
-// dish, not from an earlier pair's dish in the feed. Uses no keys and makes no calls.
+// waits for a tap from each seat (D33), that earlier dishes appear only after the save choice (D34),
+// and that the keepsake image is drawn from this pair's own dish, not from an earlier pair's dish. Uses no keys and makes no calls.
 // Set CHROMIUM_PATH if playwright-core can't find a browser on its own.
 import { chromium } from "playwright-core";
 
@@ -15,7 +15,7 @@ const failures = [];
 const expect = (ok, message) => { console.log(`${ok ? "ok  " : "FAIL"} ${message}`); if (!ok) failures.push(message); };
 
 // The shared steps the replay passes through, each needing a tap from both seats (D33).
-const sharedSteps = ["Continue", "Begin", "We've both shared", "See our plate", "Name our plate", "We've named it", "We both agree", "Finish"];
+const sharedSteps = ["Continue", "Begin", "We've both shared", "See our plate", "Name our plate", "We've named it", "We both agree", "Clear the table"];
 const paths = (markup) => [...markup.matchAll(/\sd="([^"]+)"/g)].map((match) => match[1]);
 
 async function replayAt(width, height) {
@@ -65,6 +65,8 @@ async function replayAt(width, height) {
         // Each seat's buttons, in its plate and beside it.
         buttons: ["a", "b"].map((seat) => [...document.querySelectorAll(`.seat-${seat} button`)].map((button) => ({ text: button.textContent, disabled: button.disabled }))),
         savedShown: !!document.querySelector(".share-result"),
+        // D34: earlier dishes only after the save choice.
+        dishesDuringQuestion: !!document.querySelector(".share-panel") && document.querySelectorAll(".earlier-feed .feed-dish").length > 0,
       };
     });
 
@@ -76,7 +78,7 @@ async function replayAt(width, height) {
     let saved = null;
     const halfTapped = new Set();
     let lastButtons = [[], []];
-    let savedBeforeBoth = false;
+    let savedBeforeBoth = false, dishesDuringQuestion = false;
     for (let i = 0; i < 700 && !finished; i += 1) {
       await page.clock.runFor(500);
       const now = await layout();
@@ -87,6 +89,7 @@ async function replayAt(width, height) {
       now.offScreen.forEach((item) => offScreen.add(`${now.heading}: ${item}`));
       if (now.overlaps) overlapsAt.add(now.heading);
       if (now.wide) wideAt.add(now.heading);
+      dishesDuringQuestion ||= now.dishesDuringQuestion;
       finished = now.finished;
       // One seat has tapped and waits; the other seat's button is unchanged and still live.
       const [a, b] = now.buttons;
@@ -122,7 +125,8 @@ async function replayAt(width, height) {
     console.log(`     waited for the right seat on: ${[...halfTapped].join(", ")}`);
     expect(sharedSteps.every((label) => halfTapped.has(label)), "every shared step waits for a tap from each seat");
     expect(!savedBeforeBoth, "nothing is saved after only one seat agrees");
-    expect(lastButtons.every((seat) => seat.some((button) => ["Clear the table", "Watch again"].includes(button.text))), "after both Finish, each seat has a way forward");
+    expect(!dishesDuringQuestion, "no earlier dish shows while the save question is open");
+    expect(lastButtons.every((seat) => seat.some((button) => button.text === "Watch again")), "after both clear the table, each plate offers Watch again");
 
     expect(!!saved, "saving draws a keepsake image");
     if (saved) {
@@ -133,7 +137,7 @@ async function replayAt(width, height) {
       expect(saved.own.length > 0 && saved.own.every((d) => captured.includes(d)), "the keepsake holds every shape of this pair's dish");
       const ownSet = new Set(saved.own);
       expect(captured.every((d) => ownSet.has(d) || !saved.earlier.flat().includes(d)), "the keepsake holds no shape from an earlier pair's dish");
-      expect(saved.earlier.length > 0, `earlier dishes were on screen when it was drawn (${saved.earlier.length})`);
+      expect(saved.earlier.length > 0, `earlier dishes are on the table once the plate is saved (${saved.earlier.length})`);
     }
   } finally {
     await page.close();
