@@ -31,6 +31,8 @@ await page.addInitScript(() => {
   };
 });
 
+// The shared steps the replay passes through, each needing a tap from both seats (D33).
+const sharedSteps = ["Continue", "Begin", "We've both shared", "See our plate", "Name our plate", "We've named it", "We both agree", "Finish"];
 const paths = (markup) => [...markup.matchAll(/\sd="([^"]+)"/g)].map((match) => match[1]);
 
 try {
@@ -43,8 +45,8 @@ try {
     heading: document.querySelector("h1")?.textContent ?? "",
     finished: document.querySelector(".replay-label")?.textContent?.includes("finished") ?? false,
     captured: window.__serialized.length,
-    // Each seat's own shared-step button, inside its plate.
-    buttons: ["a", "b"].map((seat) => { const button = document.querySelector(`.seat-${seat} .plate-inside .primary-button`); return button ? { text: button.textContent, disabled: button.disabled } : null; }),
+    // Each seat's buttons, in its plate and beside it.
+    buttons: ["a", "b"].map((seat) => [...document.querySelectorAll(`.seat-${seat} button`)].map((button) => ({ text: button.textContent, disabled: button.disabled }))),
     savedShown: !!document.querySelector(".share-result"),
   }));
 
@@ -54,6 +56,7 @@ try {
   let scrolled = false, overflowed = false, finished = false;
   let saved = null;
   const halfTapped = new Set();
+  let lastButtons = [[], []];
   let savedBeforeBoth = false;
   for (let i = 0; i < 600 && !finished; i += 1) {
     await page.clock.runFor(500);
@@ -65,10 +68,13 @@ try {
     finished = now.finished;
     // One seat has tapped and waits; the other seat's button is unchanged and still live.
     const [a, b] = now.buttons;
-    if (a?.text.includes("waiting for them") && a.disabled && b && !b.disabled && !b.text.includes("waiting")) {
-      halfTapped.add(b.text);
-      savedBeforeBoth ||= now.savedShown;
+    const waitingA = a.some((button) => button.text.includes("waiting for them") && button.disabled);
+    const liveB = b.filter((button) => sharedSteps.includes(button.text) && !button.disabled);
+    if (waitingA && liveB.length) {
+      liveB.forEach((button) => halfTapped.add(button.text));
+      savedBeforeBoth ||= now.savedShown && liveB.some((button) => button.text === "We both agree");
     }
+    lastButtons = now.buttons;
     // Right after the keepsake is drawn, note this pair's dish (seat B) and the earlier dishes on screen.
     if (!saved && now.captured) {
       await page.clock.runFor(200);
@@ -89,9 +95,9 @@ try {
   expect(!scrolled && !overflowed, "the page never scrolls or overflows the screen");
 
   console.log(`     waited for the right seat on: ${[...halfTapped].join(", ")}`);
-  const sharedSteps = ["Continue", "Begin", "We've both shared", "See our plate", "Name our plate", "We've named it", "We both agree"];
   expect(sharedSteps.every((label) => halfTapped.has(label)), "every shared step waits for a tap from each seat");
   expect(!savedBeforeBoth, "nothing is saved after only one seat agrees");
+  expect(lastButtons.every((seat) => seat.some((button) => button.text === "Clear the table")), "after both Finish, each seat has Clear the table");
 
   expect(!!saved, "saving draws a keepsake image");
   if (saved) {

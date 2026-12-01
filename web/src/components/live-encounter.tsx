@@ -92,7 +92,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
   const [speechNote, setSpeechNote] = useState("");
   const run = useRef(0);
   // D33: every shared step (Continue, Begin, We've both shared, See our plate, Name our plate, We've
-  // named it, saving, Start again, Clear the table) runs only after a tap from each seat.
+  // named it, saving, Finish, Start again, Clear the table) runs only after a tap from each seat.
   const seatsReady = useSeatReady();
   const requestIds = useRef({ compose: newId("compose"), story: newId("story") });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -383,7 +383,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
 
   // The shared step on screen now, if any. Each seat's plate shows its own button; after a tap that
   // plate waits, the other is unchanged, and the step runs once both have tapped.
-  const sharedStep: { key: string; label: string; waiting?: string; disabled?: boolean } | null =
+  const sharedStep: { key: string; label: string; waiting?: string; disabled?: boolean; secondary?: boolean } | null =
     stage === "warmup" ? { key: "warmup", label: "Continue" } :
     stage === "notice" ? { key: "notice", label: "Begin", disabled: !live } :
     stage === "goodnews" ? { key: "goodnews", label: "We've both shared" } :
@@ -391,6 +391,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     stage === "reveal" ? { key: "reveal", label: "Name our plate" } :
     stage === "naming" ? { key: "naming", label: "We've named it" } :
     stage === "complete" && named && share === "undecided" ? { key: "save", label: "We both agree", waiting: "You agreed · waiting for them" } :
+    stage === "complete" && named && share !== "saving" ? { key: "finish", label: "Finish", secondary: true } :
     stage === "finished" ? { key: "finished", label: "Clear the table" } :
     stage === "ended" || stage === "incomplete" ? { key: stage, label: "Start again" } : null;
   // What each shared step does once both seats have tapped.
@@ -402,6 +403,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     else if (key === "reveal") { setSelected(null); setStage("naming"); }
     else if (key === "naming") { setNamed(true); setStage("complete"); if (hosted) setShare("private"); if (corner) loadEarlier(); }
     else if (key === "save") savePlate();
+    else if (key === "finish") setStage("finished");
     else reset();
   };
   const pressShared = (slot: Slot) => {
@@ -533,7 +535,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
       {(status?.moma || !primaryInPlate) && <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>}
       <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
-      {stage === "complete" && <button className="secondary-button" onClick={() => setStage("finished")}>Finish</button>}
+      {stage === "complete" && sharedButton(from)}
     </div>}
     {named && share !== "undecided" && share !== "saving" && !status?.moma && !primaryInPlate && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
     {(!named || share === "undecided") && !primaryInPlate && <p className="supporting-copy">{named ? "Naming confirmed. " : ""}This plate lives only on this screen for now. Nothing is saved or published, and no digital title or keepsake link is created.</p>}
@@ -622,7 +624,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
         turn && info ? isTurn ? <>{heading("plate", true)}{turnDoneButton}</> : <h2 className="panel-title">Listen</h2> :
         stage === "goodnews" || stopped ? <>{heading("plate", main)}{sharedButton(slot)}</> :
         <>{heading("plate", main)}{sharedStage(slot)}</> :
-        named && (share === "undecided" || share === "saving" || share === "error") ? shareButtons(slot) : sharedButton(slot);
+        named && (share === "undecided" || share === "saving" || share === "error") ? shareButtons(slot) : stage === "complete" ? null : sharedButton(slot);
       // Beside the setting, after the spoon: their words and notes.
       const words = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : !result ?
         stage === "warmup" ? <p>Answer out loud, briefly. Nothing is recorded yet.</p> :
@@ -866,8 +868,8 @@ function KeepCode({ keep, onRetry }: { keep: { state: string; data?: Keepsake; e
 
 // A shared step's button (D33). With a slot: that seat's own button, which waits after its tap while the
 // other seat's is unchanged. Without (the stacked phone layout): one button per seat, side by side.
-function SeatButtons({ step, tapped, slot, onTap }: { step: { label: string; waiting?: string; disabled?: boolean }; tapped: Record<Slot, boolean>; slot?: Slot; onTap: (slot: Slot) => void }) {
-  const one = (seatSlot: Slot, text: string) => <button key={seatSlot} className="primary-button" disabled={step.disabled || tapped[seatSlot]}
+function SeatButtons({ step, tapped, slot, onTap }: { step: { label: string; waiting?: string; disabled?: boolean; secondary?: boolean }; tapped: Record<Slot, boolean>; slot?: Slot; onTap: (slot: Slot) => void }) {
+  const one = (seatSlot: Slot, text: string) => <button key={seatSlot} className={step.secondary ? "secondary-button" : "primary-button"} disabled={step.disabled || tapped[seatSlot]}
     onClick={() => onTap(seatSlot)}>{tapped[seatSlot] ? step.waiting ?? "Ready · waiting for them" : text}</button>;
   return slot ? one(slot, step.label) : <div className="action-row">{one("A", `${step.label} · left seat`)}{one("B", `${step.label} · right seat`)}</div>;
 }

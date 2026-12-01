@@ -146,6 +146,6 @@ export const replayTiming = {
   warmup: 5500, notice: 6500, typeStart: 1200, perChar: 38, typedHold: 2600, goodnews: 6500,
   waitingHold: 3000, reveal: 5000, noteOpen: 6000, naming: 5500, shareQuestion: 6000, trayFirst: 3500, traySecond: 4500, close: 6000,
   // The gap between the left seat's tap and the right seat's on each shared step (D33).
-  secondTap: 2200,
+  secondTap: 2200, finishedHold: 4000,
 } as const;
 export const replayStages = ["warmup", "notice", "meal_a", "meal_b", "goodnews", "listening_a", "listening_b", "waiting", "reveal", "naming", "complete"] as const;
