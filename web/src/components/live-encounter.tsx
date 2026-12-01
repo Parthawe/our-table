@@ -30,7 +30,7 @@ const other = (slot: Slot): Slot => slot === "A" ? "B" : "A";
 const emptyTexts: Record<Turn, string> = { meal_a: "", meal_b: "", listening_a: "", listening_b: "" };
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-// Seating layout for table mode: side by side (default) or at a table corner. The choice lives
+// Seating layout for table mode: at a table corner (default, the screen lying flat) or side by side. The choice lives
 // only in the URL (?seating=corner) and this browser's localStorage. Phones always stack the seats.
 type Seating = "side" | "corner";
 const seatingKey = "our-table-seating";
@@ -38,7 +38,7 @@ const seatingListeners = new Set<() => void>();
 function readSeating(): Seating {
   const fromUrl = new URLSearchParams(window.location.search).get("seating");
   if (fromUrl === "corner" || fromUrl === "side") return fromUrl;
-  try { return window.localStorage.getItem(seatingKey) === "corner" ? "corner" : "side"; } catch { return "side"; }
+  try { return window.localStorage.getItem(seatingKey) === "side" ? "side" : "corner"; } catch { return "corner"; }
 }
 function writeSeating(value: Seating) {
   try { window.localStorage.setItem(seatingKey, value); } catch { /* private mode: the URL still carries it */ }
@@ -82,7 +82,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const [earlierIndex, setEarlierIndex] = useState(0);
   const [idleLeft, setIdleLeft] = useState<number | null>(null);
   const [tapSeat, setTapSeat] = useState<Slot>("A");
-  const seating = useSyncExternalStore(subscribeSeating, readSeating, () => "side" as Seating);
+  const seating = useSyncExternalStore(subscribeSeating, readSeating, () => "corner" as Seating);
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(narrowQuery).matches, () => false);
   const browserSpeech = useSyncExternalStore(noSubscribe, hasBrowserRecognition, () => false);
   // Live speech: on when DEEPGRAM_API_KEY is set, until this encounter switches to typing.
@@ -489,7 +489,12 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     const traces = result && (layerVisible ? <>{own.map(traceView)}
       {ownMotifs.length > 0 && <div className="layer-controls">{ownMotifs.map(motifView)}</div>}</> : layerOff);
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
-      <div className="seat-dish"><TableSettings progress={progress} only={slot} /></div>
+      {/* The seat's own setting on its placemat. Once the dish is ready, it is painted inside this plate too. */}
+      <div className="seat-dish">
+        <TableSettings progress={progress} only={slot} mat={!corner} food={corner && result && plate ? plate.shapes : undefined}
+          selected={tapSeat === slot ? selected : null} label={plate ? `Shared plate drawn by Claude: ${plate.components.map((item) => item.label).join(", ")}` : undefined} />
+        {corner && result && <div className="seat-dish-caption">{plateCaption}</div>}
+      </div>
       {corner ? <div className="seat-main">
         {viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> :
           !result ? <>
@@ -501,7 +506,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
               </div> : <>{heading("plate", main)}{sharedStage}</>}
           </> : <>
             <div className="seat-column">
-              <div className="seat-story">{heading("plate", main)}{!noteHere && traces}</div>
+              <div className="seat-story">{heading("plate", main)}{!noteHere && traces}{!noteHere && <div className="layer-controls">{layerToggle}</div>}</div>
               <div className="seat-actions">{foodButtons(slot)}{resultActions(slot)}</div>
             </div>
             {noteHere && noteSection}
@@ -531,12 +536,6 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
       <div className="corner-shared">
         {statusBar}
         {stage === "notice" && speechOn && engine === "deepgram" && micSetup}
-        <div className="corner-centre">
-          {result && plate && <figure className="plate-figure corner-plate">
-            {plateFigure}
-            <div className="corner-plate-side">{plateCaption}{layerToggle}</div>
-          </figure>}
-        </div>
         <div className="corner-candle"><Candle lit={lit || !!result} /></div>
         {endControls}
       </div>
