@@ -28,15 +28,15 @@ function Filters({ id }: { id: string }) {
   return <defs>
     <PaintFilters id={`${id}-food`} />
     <filter id={`${id}-gouache`} x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="warp" />
-      <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="wobble" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="4" result="warp" />
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="6.5" xChannelSelector="R" yChannelSelector="G" result="wobble" />
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="grain" />
       <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.25" result="dry" />
       <feComposite in="wobble" in2="dry" operator="in" />
     </filter>
     <filter id={`${id}-pencil`} x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="scratch" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="scratch" />
       <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.5" result="tooth" />
       <feComposite in="scratch" in2="tooth" operator="in" />
     </filter>
@@ -209,9 +209,10 @@ export function PlateArt({ slot, progress, food, selected, label }: { slot: Slot
 export function CutleryArt({ slot, side }: { slot: Slot; side: "left" | "right" }) {
   const id = useId().replace(/:/g, "");
   const cx = centres[slot];
-  return <svg className={`cutlery-art cutlery-${side}`} viewBox={side === "left" ? `${cx - 190} ${CY - 100} 86 200` : `${cx + 104} ${CY - 100} 62 200`} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+  return <svg className={`cutlery-art cutlery-${side}`} viewBox={side === "left" ? `${cx - 198} ${CY - 108} 100 216` : `${cx + 98} ${CY - 108} 76 216`} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
     <Filters id={id} />
-    {side === "left" ? <><Napkin cx={cx} id={id} /><Cutlery cx={cx} id={id} only="fork" /></> : <Cutlery cx={cx} id={id} only="knife-spoon" />}
+    {side === "left" ? <><g transform={`rotate(-3.5 ${cx - 160} ${CY})`}><Napkin cx={cx} id={id} /></g><g transform={`rotate(2.2 ${cx - 118} ${CY})`}><Cutlery cx={cx} id={id} only="fork" /></g></> :
+      <g transform={`rotate(-1.8 ${cx + 130} ${CY})`}><Cutlery cx={cx} id={id} only="knife-spoon" /></g>}
   </svg>;
 }
 

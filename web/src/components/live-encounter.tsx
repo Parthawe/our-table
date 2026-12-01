@@ -9,6 +9,7 @@ import { EarlierTray } from "./earlier-tray";
 import { FoodIllustration } from "./sample-encounter";
 import { earlierPlate } from "../lib/sample-data";
 import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
+import type { Keepsake } from "../lib/table-backend";
 import { CaptureStatus, MicSetup, SpeechTurn, useSpeechCapture } from "./speech-capture";
 import { captureCommand, turnText } from "../lib/speech/capture";
 import { hasBrowserRecognition } from "../lib/speech/browser-recognition";
@@ -79,6 +80,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   // Live speech: on when DEEPGRAM_API_KEY is set, until this encounter switches to typing.
   const { capture, snapshot: speechSnap } = useSpeechCapture();
   const [typedOnly, setTypedOnly] = useState(false);
+  const [keep, setKeep] = useState<{ state: "idle" | "pending" | "ready" | "none" | "error"; data?: Keepsake; error?: string }>({ state: "idle" });
   const [fallback, setFallback] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [speechNote, setSpeechNote] = useState("");
@@ -144,7 +146,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     setStage("warmup"); setTexts(emptyTexts); setMissing(null);
     setView("plate"); setSelected(null); setEarlierNote("closed");
     setLayerVisible(true); setNamed(false); setEndPending(false);
-    setShare("undecided"); setShareError(""); setSavedId(null);
+    setShare("undecided"); setShareError(""); setSavedId(null); setKeep({ state: "idle" });
     setEarlierList({ state: "idle" }); setEarlierIndex(0); setIdleLeft(null); setTapSeat("A");
     setTypedOnly(false); setFallback(""); setFinishing(false); setSpeechNote(""); void capture.reset();
   };
@@ -233,7 +235,16 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
         shapes: plate.shapes, origins: plate.origins, combination_explanation: plate.combination_explanation,
         traces: layer.traces.map((trace) => trace.wording === "quotation" ? { ...trace, text: "" } : trace), motifs: layer.motifs,
       },
-    }).then(({ plate: saved }) => { if (token === run.current) { setSavedId(saved.id); setShare("saved"); } })
+    }).then(({ plate: saved }) => {
+      if (token !== run.current) return;
+      setSavedId(saved.id); setShare("saved");
+      setKeep({ state: "pending" });
+      const art = document.querySelector<SVGSVGElement>(".seat-b .plate-art, .live-plate");
+      (art ? dishPng(art) : Promise.reject(new Error("The dish isn't on screen.")))
+        .then((png) => backend.keep({ plateId: saved.id, png }))
+        .then((data) => { if (token === run.current) setKeep(data ? { state: "ready", data } : { state: "none" }); })
+        .catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
+    })
       .catch((error: Error) => { if (token === run.current) { setShareError(error.message); setShare("error"); } });
   };
 
@@ -372,7 +383,10 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
 
   const micSetup = <MicSetup capture={capture} snapshot={speechSnap} />;
   // Stages both seats share: the notice, the wait, and the two stopped states.
-  const noticeCopy = <>
+  const leanNotice = <p>{speechOn ? engine === "deepgram" ? "Only your answers are recorded, and the text goes to Claude to draw one shared plate." :
+    "Only your answers are recorded; in Chrome the audio goes to Google to become text, and the text goes to Claude to draw one shared plate." :
+    "Your typed answers go to Claude to draw one shared plate."} {hosted ? "Nothing is kept." : "Nothing is saved unless you both agree at the end."} You can pass or end at any time.</p>;
+  const noticeCopy = corner ? leanNotice : <>
       {speechOn ? <>
         <p>Next, take turns sharing a meal memory, then tell each other what stayed with you. Claude joins as a third guest: it listens for what your two stories share and draws one plate from both.</p>
         {engine === "deepgram" ? <p>Recording starts when you begin and stops after both listening responses. During each turn, only that person&apos;s microphone is sent to Deepgram, a speech-to-text service, with its model-improvement program turned off. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p> :
@@ -384,13 +398,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       <p>When you press Done, your typed words are sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. The microphone stays off. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p>
       </>}
       <p>You can pass or end at any point. A missing turn means no plate is made.</p>
-      {!live && <p className="config-note" role="note">{hosted ? <>Live mode needs <code>ANTHROPIC_API_KEY</code> in this host&apos;s settings.</> : <>Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>.</>} The stored sample at <a href="/table">/table</a> works without it.</p>}
+      {!live && <p className="config-note" role="note">{hosted ? <>Live mode needs <code>ANTHROPIC_API_KEY</code> in this host&apos;s settings.</> : <>Live mode needs <code>ANTHROPIC_API_KEY</code> in <code>web/.env.local</code>.</>} The sample at the table works without it.</p>}
   </>;
   const beginButton = <button className="primary-button" disabled={!live} onClick={() => setStage("meal_a")}>Begin</button>;
   const sharedStage = <>
     {stage === "goodnews" && goodNews}
     {stage === "notice" && <>{noticeCopy}{beginButton}</>}
-    {stage === "waiting" && <WaitingPanel composition={composition} story={story} ready={ready}
+    {stage === "waiting" && <WaitingPanel lean={corner} composition={composition} story={story} ready={ready}
       onReveal={() => setStage("reveal")} onRetryCompose={retryCompose} onRetryStory={retryStory} onRevise={reviseMeals} />}
     {stage === "incomplete" && <>
       <p>{missing?.startsWith("meal") ? "We need a meal detail from each of you to make a shared plate." : "No listening response shared. The words around the plate need both of you."}</p>
@@ -427,13 +441,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     {stage === "reveal" && !primaryInPlate && <button className="primary-button" onClick={toNaming}>Name our plate</button>}
     {stage === "naming" && <><p>{primaryInPlate ? "Write its name together on the paper card." : "Write it together on the paper card. The handwritten name stays on your card."}</p>
       {!primaryInPlate && <button className="primary-button" onClick={nameDone}>We&apos;ve named our plate</button>}</>}
-    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} onAgree={savePlate} onPrivate={() => setShare("private")} />}
+    {named && <SharePanel share={share} error={shareError} idSuffix={from ?? ""} replay={replay} lean={corner} onAgree={savePlate} onPrivate={() => setShare("private")} />}
     {named && share !== "undecided" && share !== "saving" && <div className="action-row">
-      <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>
+      {(status?.moma || !primaryInPlate) && <button className="primary-button" disabled={!status?.moma} onClick={() => { if (from) setTapSeat(from); setSelected(null); setView("moma"); }}>Find our plate at MoMA</button>}
       <button className="secondary-button" onClick={() => { if (from) setTapSeat(from); setView("earlier"); setSelected(null); setEarlierNote("closed"); loadEarlier(); }}>Meet an earlier plate</button>
       {stage === "complete" && <button className="secondary-button" onClick={() => setStage("finished")}>Finish</button>}
     </div>}
-    {named && share !== "undecided" && share !== "saving" && !status?.moma && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
+    {named && share !== "undecided" && share !== "saving" && !status?.moma && !primaryInPlate && <p className="supporting-copy">MoMA search needs <code>MOMA_API_TOKEN</code> in <code>web/.env.local</code>.</p>}
     {(!named || share === "undecided") && !primaryInPlate && <p className="supporting-copy">{named ? "Naming confirmed. " : ""}This plate lives only on this screen for now. Nothing is saved or published, and no digital title or keepsake link is created.</p>}
   </div>;
 
@@ -486,8 +500,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
 
   const statusBar = <div className="encounter-status">
     <p>{speechOn ? <CaptureStatus snapshot={speechSnap} /> : <strong>Microphone off · typed mode</strong>}
-      <span>{replay ? "Authored test memories and an authored plate. Nothing is sent to Claude, recorded or saved." : status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
-        hosted ? "Claude isn't connected on this host. Add ANTHROPIC_API_KEY in the host's settings, then reload." : "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span></p>
+      {(!tableMode || (status && !live && !replay)) && <span>{replay ? "Authored test memories and an authored plate. Nothing is sent to Claude, recorded or saved." : status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
+        hosted ? "Claude isn't connected on this host. Add ANTHROPIC_API_KEY in the host's settings, then reload." : "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span>}</p>
     <div className="status-actions">
       {!tableMode && !narrow && <a className="quiet-link" href="/table-mode">Table mode</a>}
       {!tableMode && <button className="quiet-button" onClick={reset}>Start over</button>}
@@ -512,11 +526,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
         </div> : <>{heading("plate", main)}{stage === "notice" ? beginButton : sharedStage}</> : plateAction;
       const aside = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> :
         !result ? stage === "notice" ? <div className="seat-notice">{noticeCopy}</div> : null : <>
-          {heading("plate", main)}
-          {noteHere ? noteSection : <>{traces}<div className="layer-controls">{layerToggle}</div></>}
-          {foodButtons(slot)}
-          {resultActions(slot, true)}
-          <div className="seat-dish-caption">{plateCaption}</div>
+          {/* One thing at a time beside the plate: what was noticed, then naming, then saving and what's next. */}
+          {noteHere ? noteSection : <>
+            {heading("plate", main)}
+            {stage === "reveal" && <>{own.map(traceView)}{foodButtons(slot)}</>}
+            {stage !== "reveal" && resultActions(slot, true)}
+            {share === "saved" && <KeepCode keep={keep} />}
+          </>}
         </>;
       return <section className={`seat-panel seat-${slot.toLowerCase()} plate-seat`} aria-label={`${seat(slot)} · ${slot}`}>
         <div className="seat-place">
@@ -642,24 +658,24 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   </div>;
 }
 
-function WaitingPanel({ composition, story, ready, onReveal, onRetryCompose, onRetryStory, onRevise }: {
-  composition: Job<Composition>; story: Job<StoryLayer>; ready: boolean;
+function WaitingPanel({ lean = false, composition, story, ready, onReveal, onRetryCompose, onRetryStory, onRevise }: {
+  lean?: boolean; composition: Job<Composition>; story: Job<StoryLayer>; ready: boolean;
   onReveal: () => void; onRetryCompose: () => void; onRetryStory: () => void; onRevise: () => void;
 }) {
   const review = composition.data?.status === "needs_review" ? composition.data.review_reason : story.data?.status === "needs_review" ? story.data.review_reason : null;
   return <div className="waiting-panel">
-    <ul className="job-list">
+    {!lean && <ul className="job-list">
       <li><strong>Food illustration</strong> · {composition.state === "pending" ? "Claude is still drawing it." : composition.state === "error" ? "It couldn't be made." :
         composition.data?.status === "needs_review" ? "Held for review." : "Ready."}</li>
       <li><strong>Listening layer</strong> · {story.state === "idle" ? "Starts once the plate is ready." : story.state === "pending" ? "Claude is writing what each of you noticed." :
         story.state === "error" ? "It couldn't be written." : story.data?.status === "needs_review" ? "Held for review." : "Ready."}</li>
-    </ul>
+    </ul>}
     {review && <><p role="alert">Claude flagged this: {review}</p><p>No plate is shown in its place. You can revise the memories (this sends them again) or end.</p>
       <button className="secondary-button" onClick={onRevise}>Revise the meal memories</button></>}
     {composition.state === "error" && <><p role="alert">{composition.error}</p><button className="secondary-button" onClick={onRetryCompose}>Try the plate again</button></>}
     {story.state === "error" && <><p role="alert">{story.error}</p><button className="secondary-button" onClick={onRetryStory}>Try the listening layer again</button></>}
     {ready ? <button className="primary-button" onClick={onReveal}>See our plate</button> :
-      !review && composition.state !== "error" && story.state !== "error" && <p className="supporting-copy" role="status">The microphone is off. This usually takes under a minute.</p>}
+      !review && composition.state !== "error" && story.state !== "error" && !lean && <p className="supporting-copy" role="status">The microphone is off. This usually takes under a minute.</p>}
   </div>;
 }
 
@@ -691,10 +707,60 @@ function BackToPlate({ plate, onBack }: { plate: Composition; onBack: () => void
   </div></div>;
 }
 
-function SharePanel({ share, error, idSuffix, replay, onAgree, onPrivate }: { share: Share; error: string; idSuffix: string; replay: boolean; onAgree: () => void; onPrivate: () => void }) {
+// The painted dish as a PNG (base64), drawn from the plate on screen, so the keepsake is exactly what they saw.
+async function dishPng(svg: SVGSVGElement, size = 1024): Promise<string> {
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(size));
+  clone.setAttribute("height", String(size));
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser can't draw the dish.");
+    context.fillStyle = "#fdfdfb";
+    context.fillRect(0, 0, size, size);
+    context.drawImage(image, 0, 0, size, size);
+    return canvas.toDataURL("image/png").split(",")[1];
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// The QR code that opens the dish on a phone on the same Wi-Fi. Path data comes from the local server.
+function KeepCode({ keep }: { keep: { state: string; data?: Keepsake; error?: string } }) {
+  if (keep.state === "none") return <p className="keep-note">In a live encounter, a code to keep your dish on your phone appears here.</p>;
+  if (keep.state === "pending") return <p className="keep-note" role="status">Making your code…</p>;
+  if (keep.state === "error") return <p className="keep-note" role="alert">The code couldn&apos;t be made. {keep.error}</p>;
+  if (keep.state !== "ready" || !keep.data) return null;
+  const { size, d } = keep.data.qr;
+  return <figure className="keep-code">
+    <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} role="img" aria-label="QR code to keep your dish on your phone" shapeRendering="crispEdges">
+      <rect x="-2" y="-2" width={size + 4} height={size + 4} fill="#ffffff" />
+      <path d={d} fill="#1f2a1c" />
+    </svg>
+    <figcaption>Scan to keep your dish</figcaption>
+  </figure>;
+}
+
+function SharePanel({ share, error, idSuffix, replay, lean = false, onAgree, onPrivate }: { share: Share; error: string; idSuffix: string; replay: boolean; lean?: boolean; onAgree: () => void; onPrivate: () => void }) {
   if (share === "saved" && replay) return <p className="share-result" role="status">Both agreed. In a live encounter the plate would now stay on this table for later pairs. This replay saves nothing.</p>;
+  if (share === "saved" && lean) return <p className="share-result" role="status">Saved. Later pairs can open your plate.</p>;
   if (share === "saved") return <p className="share-result" role="status">Saved. Later pairs at this table can open your plate. It&apos;s kept on this computer only; ask a member of staff if you&apos;d like it removed.</p>;
-  if (share === "private") return <p className="share-result" role="status">Kept just for you. Nothing was saved, and your plate leaves this screen when the table is cleared.</p>;
+  if (share === "private") return <p className="share-result" role="status">{lean ? "Kept just for you. Nothing was saved." : "Kept just for you. Nothing was saved, and your plate leaves this screen when the table is cleared."}</p>;
+  if (lean) return <section className="share-panel" aria-labelledby={`share-heading${idSuffix}`}>
+    <h2 id={`share-heading${idSuffix}`}>Leave your plate on the table?</h2>
+    <p>If you both agree, the drawing, the food names and short summaries stay on this computer for later pairs, and you can keep the dish on your phone. Your full answers are never saved.</p>
+    {share === "error" && <p role="alert">Not saved yet. {error}</p>}
+    <div className="action-row">
+      <button className="primary-button" disabled={share === "saving"} onClick={onAgree}>{share === "saving" ? "Saving…" : share === "error" ? "Try again" : "We both agree"}</button>
+      <button className="secondary-button" disabled={share === "saving"} onClick={onPrivate}>Keep it just for us</button>
+    </div>
+  </section>;
   return <section className="share-panel" aria-labelledby={`share-heading${idSuffix}`}>
     <h2 id={`share-heading${idSuffix}`}>Leave our plate on the table for the next pairs?</h2>
     <p>If you both agree, this computer keeps the drawing, the food names, a short paraphrase of each memory, how they were combined, the paraphrased details you noticed in each other&apos;s stories, the drawings beside them, and the time it was saved.</p>

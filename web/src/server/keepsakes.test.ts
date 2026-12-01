@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { codePattern, keepOrigin, keepsakeImage, qrPath, removeKeepsakesFor, saveKeepsake } from "./keepsakes.ts";
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(120, 7)]).toString("base64");
+const plateId = "plate-0f8fad5b-d9cb-469f-a165-70867728950e";
+
+function withDir(run: () => void | Promise<void>) {
+  const dir = mkdtempSync(path.join(tmpdir(), "our-table-keep-"));
+  const previous = process.env.OUR_TABLE_KEEP_DIR;
+  process.env.OUR_TABLE_KEEP_DIR = dir;
+  return Promise.resolve(run()).finally(() => {
+    if (previous === undefined) delete process.env.OUR_TABLE_KEEP_DIR; else process.env.OUR_TABLE_KEEP_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  });
+}
+
+test("a keepsake is saved only for a real plate, only as a PNG, under an unguessable code", () => withDir(() => {
+  const code = saveKeepsake(plateId, PNG, (id) => id === plateId);
+  assert.match(code, codePattern);
+  assert.ok(keepsakeImage(code)?.length);
+  assert.throws(() => saveKeepsake("plate-not-real", PNG, () => true), /isn't valid/);
+  assert.throws(() => saveKeepsake(plateId, PNG, () => false), /isn't on the table/);
+  assert.throws(() => saveKeepsake(plateId, Buffer.from("<svg/>").toString("base64"), () => true), /isn't a PNG/);
+  assert.equal(keepsakeImage("../../etc/passwd"), null);
+  assert.equal(keepsakeImage("0".repeat(32)), null);
+}));
+
+test("removing a plate removes its keepsake images and links", () => withDir(() => {
+  const code = saveKeepsake(plateId, PNG, () => true);
+  removeKeepsakesFor(plateId);
+  assert.equal(keepsakeImage(code), null);
+}));
+
+test("the phone link uses this computer's network address and the table's port, unless overridden", () => {
+  assert.match(keepOrigin("127.0.0.1:3100"), /^http:\/\/[\d.]+:3100$/);
+  const previous = process.env.OUR_TABLE_KEEP_ORIGIN;
+  process.env.OUR_TABLE_KEEP_ORIGIN = "http://table.local:3100";
+  try { assert.equal(keepOrigin("127.0.0.1:3100"), "http://table.local:3100"); }
+  finally { if (previous === undefined) delete process.env.OUR_TABLE_KEEP_ORIGIN; else process.env.OUR_TABLE_KEEP_ORIGIN = previous; }
+});
+
+test("the QR code is plain path data", () => {
+  const { size, d } = qrPath("http://192.168.1.20:3100/k/" + "a".repeat(32));
+  assert.ok(size >= 21);
+  assert.match(d, /^(M\d+ \d+h1v1h-1z)+$/);
+});
+
+test("the keep route refuses requests from other sites or hosts, and the phone page 404s unknown codes", async () => {
+  const { POST } = await import("../app/api/live/plates/keep/route.ts");
+  const { GET } = await import("../app/k/[code]/route.ts");
+  const body = JSON.stringify({ plateId, png: PNG });
+  const foreign = await POST(new Request("http://127.0.0.1:3100/api/live/plates/keep", { method: "POST", headers: { "content-type": "application/json", origin: "https://elsewhere.example" }, body }));
+  assert.equal(foreign.status, 403);
+  const hosted = await POST(new Request("https://table.example/api/live/plates/keep", { method: "POST", headers: { "content-type": "application/json" }, body }));
+  assert.equal(hosted.status, 403);
+  const missing = await GET(new Request("http://192.168.1.20:3100/k/" + "b".repeat(32)), { params: Promise.resolve({ code: "b".repeat(32) }) });
+  assert.equal(missing.status, 404);
+  const malformed = await GET(new Request("http://192.168.1.20:3100/k/nope"), { params: Promise.resolve({ code: "nope" }) });
+  assert.equal(malformed.status, 404);
+});

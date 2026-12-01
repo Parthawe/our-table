@@ -32,6 +32,9 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build:static
+        env:
+          # Set this repository variable to the Render address to offer the live table from the public page.
+          OUR_TABLE_LIVE_URL: ${{ vars.OUR_TABLE_LIVE_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/out

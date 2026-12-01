@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-server_only=(src/proxy.ts src/app/api src/app/live src/app/table-mode src/app/operator)
+server_only=(src/proxy.ts src/app/api src/app/table-mode src/app/operator src/app/k)
 aside="$(mktemp -d "${TMPDIR:-/tmp}/our-table-static.XXXXXX")"
 
 restore() {

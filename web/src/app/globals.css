@@ -534,3 +534,49 @@ main:has(> .table-mode) { height: 100%; overflow: hidden; }
 .home-card:focus-visible { outline: 3px solid #3f6b30; outline-offset: 3px; }
 .home-card-title { font-family: var(--font-caveat), cursive; font-size: 34px; line-height: 1.1; color: #2e5233; }
 .home-card-text { font-size: 16px; line-height: 1.5; color: var(--muted); }
+
+/* The keepsake QR code on each mat after saving. */
+.keep-code { margin: 10px 0 0; display: flex; align-items: center; gap: 14px; }
+.keep-code svg { width: 128px; height: 128px; flex: 0 0 auto; border-radius: 6px; box-shadow: 0 0 0 1px #c9d6bf; }
+.keep-code figcaption { font-family: var(--font-caveat), cursive; font-size: 26px; color: #2e5233; line-height: 1.1; }
+.keep-note { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+
+/* December 1, Parth: smaller text in the plate, and a spoken turn that always shows Done.
+   During a spoken turn the plate holds only the question, what's being heard, and Done / Type instead.
+   The level meter, word correction and stop button are left out at the table. */
+.plate-inside h1, .plate-inside .panel-title { font-size: 5.6cqw; }
+.plate-inside p { font-size: 2.9cqw; }
+.seats-layout.corner .plate-inside p { font-size: 2.9cqw; }
+.plate-inside:has(.turn-field, .speech-turn) h1, .plate-inside:has(.turn-field, .speech-turn) .panel-title { font-size: 4.8cqw; }
+.plate-inside:has(.turn-field, .speech-turn) p { font-size: 2.7cqw; }
+.plate-inside .primary-button, .plate-inside .secondary-button { font-size: 3.1cqw; min-height: 7.4cqw; }
+.plate-inside .seat-waiting .panel-title { font-size: 6.4cqw; }
+.plate-inside .speech-turn { width: 100%; gap: 1.2cqw; justify-items: center; }
+.plate-inside .speech-captions, .seats-layout.corner .plate-inside .speech-captions { font-size: 2.9cqw; min-height: 0; max-height: 9em; overflow-y: auto; padding: 1.4cqw 2cqw; }
+.plate-inside .speech-active-meter, .plate-inside .speech-correction, .plate-inside .speech-turn > .quiet-button { display: none; }
+.plate-inside .speech-turn > .supporting-copy { font-size: 2.5cqw; }
+.plate-seat .seat-aside { font-size: 14px; }
+.plate-seat .seat-aside .story-trace .trace-words { font-size: 22px; }
+.plate-seat .seat-aside .encounter-heading h1, .plate-seat .seat-aside .panel-title { font-size: clamp(20px, 1.8vw, 30px); }
+/* Win over the older corner heading rule so the smaller sizes apply inside the plate. */
+.seats-layout.corner .plate-inside .encounter-heading h1, .seats-layout.corner .plate-inside .panel-title { font-size: 5.6cqw; line-height: 1.08; }
+.seats-layout.corner .plate-inside:has(.turn-field, .speech-turn) .encounter-heading h1 { font-size: 4.8cqw; }
+.seats-layout.corner .plate-inside .seat-waiting .panel-title { font-size: 6cqw; }
+.seats-layout.corner .plate-inside .encounter-heading h1, .seats-layout.corner .plate-inside .panel-title { font-size: 7cqw; }
+.seats-layout.corner .plate-inside:has(.turn-field, .speech-turn) .encounter-heading h1 { font-size: 6.2cqw; }
+.seats-layout.corner .plate-inside .seat-waiting .panel-title { font-size: 7cqw; }
+
+/* Beside the plate, one short thing at a time. A food note keeps the food, the story it came from,
+   their words and what the other person noticed; the rest stays out at the table. */
+.seats-layout.corner .plate-seat .seat-aside { font-size: 13px; }
+.seats-layout.corner .plate-seat .seat-aside p { font-size: 13px; line-height: 1.4; }
+.plate-seat .note-area { padding: 0; border: 0; background: none; min-height: 0; }
+.plate-seat .note-toolbar p, .plate-seat .note-interpretation, .plate-seat .open-note > .supporting-copy, .plate-seat .wording-tag, .plate-seat .open-note section:last-of-type p + p { display: none; }
+.plate-seat .note-toolbar { justify-content: flex-end; margin: 0; }
+.plate-seat .open-note h2 { font-size: 24px; margin: 0 0 6px; }
+.plate-seat .open-note h3 { font-size: 13px; margin: 8px 0 2px; }
+.plate-seat .share-panel h2 { font-size: 22px; margin: 0 0 6px; }
+.plate-seat .share-panel .action-row, .plate-seat .result-actions .action-row { gap: 8px; margin-top: 8px; }
+.plate-seat .result-actions { margin-top: 6px; padding-top: 0; border: 0; }
+.plate-seat .story-trace { margin: 6px 0; }
+.plate-seat .seat-aside .primary-button, .plate-seat .seat-aside .secondary-button { min-height: 40px; font-size: 15px; padding-inline: 16px; }

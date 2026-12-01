@@ -1,0 +1,77 @@
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
+import path from "node:path";
+import QRCode from "qrcode";
+import { LiveError } from "./errors.ts";
+
+// Keepsakes: when both people agree to leave their plate on the table, the table also saves the dish
+// as an image and shows a QR code. Scanning it on a phone on the same Wi-Fi opens /k/<code>, where the
+// image can be kept. The image is only the painted dish: no words, names or answers. Each code is a
+// random 128-bit value, so a link can't be guessed. Everything stays on this computer.
+
+const dir = () => process.env.OUR_TABLE_KEEP_DIR || path.join(process.cwd(), ".data", "keepsakes");
+const indexFile = () => path.join(dir(), "index.json");
+const MAX_PNG_BYTES = 4 * 1024 * 1024;
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+export const codePattern = /^[0-9a-f]{32}$/;
+
+type Entry = { code: string; plate_id: string; saved_at: string };
+
+function readIndex(): Entry[] {
+  if (!existsSync(indexFile())) return [];
+  const parsed = JSON.parse(readFileSync(indexFile(), "utf8"));
+  if (!Array.isArray(parsed)) throw new LiveError("The keepsake list is unreadable.", 500);
+  return parsed as Entry[];
+}
+function writeIndex(entries: Entry[]) {
+  const tmp = `${indexFile()}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(entries, null, 2));
+  renameSync(tmp, indexFile());
+}
+
+// Saves a PNG for a plate that exists. Returns the code for its link.
+export function saveKeepsake(plateId: unknown, pngBase64: unknown, plateExists: (id: string) => boolean): string {
+  if (typeof plateId !== "string" || !/^plate-[0-9a-f-]{36}$/.test(plateId)) throw new LiveError("That plate id isn't valid.", 400);
+  if (!plateExists(plateId)) throw new LiveError("That plate isn't on the table.", 404);
+  if (typeof pngBase64 !== "string" || pngBase64.length > Math.ceil(MAX_PNG_BYTES * 4 / 3) + 4) throw new LiveError("The dish image is missing or too large.", 400);
+  const png = Buffer.from(pngBase64, "base64");
+  if (png.length < 64 || png.length > MAX_PNG_BYTES || !png.subarray(0, 8).equals(PNG_MAGIC)) throw new LiveError("The dish image isn't a PNG.", 400);
+  mkdirSync(dir(), { recursive: true });
+  const code = randomBytes(16).toString("hex");
+  writeFileSync(path.join(dir(), `${code}.png`), png);
+  writeIndex([...readIndex(), { code, plate_id: plateId, saved_at: new Date().toISOString() }]);
+  return code;
+}
+
+export function keepsakeImage(code: string): Buffer | null {
+  if (!codePattern.test(code)) return null;
+  const file = path.join(dir(), `${code}.png`);
+  return existsSync(file) ? readFileSync(file) : null;
+}
+
+// When a plate is removed from the table, its keepsake images and links go too.
+export function removeKeepsakesFor(plateId: string) {
+  const entries = readIndex();
+  const keep = entries.filter((entry) => entry.plate_id !== plateId);
+  for (const entry of entries) if (entry.plate_id === plateId) rmSync(path.join(dir(), `${entry.code}.png`), { force: true });
+  if (keep.length !== entries.length) writeIndex(keep);
+}
+
+// The address a phone on the same network uses to reach this computer. OUR_TABLE_KEEP_ORIGIN overrides it.
+export function keepOrigin(requestHost: string | null): string {
+  const override = process.env.OUR_TABLE_KEEP_ORIGIN?.trim();
+  if (override && /^https?:\/\/[^\s/]+$/.test(override)) return override;
+  const port = requestHost?.match(/:(\d+)$/)?.[1] ?? "3100";
+  const lan = Object.values(networkInterfaces()).flat().find((item) => item && item.family === "IPv4" && !item.internal)?.address;
+  return `http://${lan ?? "127.0.0.1"}:${port}`;
+}
+
+// The QR code as one SVG path (one unit per module), rendered by React as a <path>, never as markup.
+export function qrPath(text: string) {
+  const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
+  const size = qr.modules.size;
+  let d = "";
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) if (qr.modules.get(x, y)) d += `M${x} ${y}h1v1h-1z`;
+  return { size, d };
+}

@@ -18,7 +18,10 @@ export type TableBackend = {
   story(body: StoryRequest): Promise<StoryLayer>;
   savePlate(body: SaveRequest): Promise<{ plate: SavedPlate }>;
   listPlates(): Promise<SavedPlate[]>;
+  // After both agree: store the dish image and get the phone link and its QR code. The replay keeps nothing.
+  keep(body: { plateId: string; png: string }): Promise<Keepsake | null>;
 };
+export type Keepsake = { url: string; qr: { size: number; d: string } };
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -39,4 +42,5 @@ export const liveBackend: TableBackend = {
     if (!response.ok) throw new Error(json.error ?? "The plates couldn't be loaded.");
     return json.plates as SavedPlate[];
   },
+  keep: (body) => post<Keepsake>("/api/live/plates/keep", body),
 };
