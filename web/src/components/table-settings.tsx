@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { PlateShape, Slot } from "../lib/live-types";
 import { PaintFilters, PaintedFood } from "./painted-food";
-import { rimSrc } from "../lib/rims";
+import { rimAt, rimSrc } from "../lib/rims";
 
 // `rim` picks which museum plate's rim this seat gets (an index into RIMS); each encounter draws a pair.
 export type SeatProgress = Record<Slot, { meal: boolean; listening: boolean; rim?: number }>;
@@ -12,8 +12,8 @@ export type SeatProgress = Record<Slot, { meal: boolean; listening: boolean; rim
 // Alfonssette's references (December 1): a cream placemat with a wavy rose border, a block-printed
 // linen napkin tied with a cord, fork on the left, knife and spoon on the right, and a cream plate.
 // The plate's rim is plain until that person answers the second question (what stayed with them);
-// then a real museum plate's rim sweeps in around it, like a brush going round. The settings never
-// move; only paint is added.
+// then a real museum plate's decorated border fades in around it. The settings never move; only paint
+// is added.
 
 const seatName = (slot: Slot) => slot === "A" ? "Left seat · A" : "Right seat · B";
 const centres: Record<Slot, number> = { A: 250, B: 750 };
@@ -120,19 +120,19 @@ function Cutlery({ cx, id, only }: { cx: number; id: string; only?: "fork" | "kn
   </g>;
 }
 
-// The rim of a real plate, shown only on this plate's rim band (radius 66 to 93). When `on` turns true,
-// a mask stroke sweeps once round from the top, so the rim appears as if painted in.
+// The decorated border of a real plate, laid on this plate's outer rim (out to radius 93). It fades in
+// like paint soaking into the glaze when this person answers the fourth question.
 function MuseumRim({ cx, on, rim, id }: { cx: number; on: boolean; rim: number; id: string }) {
-  const mask = `${id}-rim-${cx}`;
-  return <g className="rim-paint">
+  const mask = `${id}-rim-${cx}`, { inner } = rimAt(rim);
+  const r0 = 94 * inner, width = 93 - r0;
+  return <g className="rim-paint" style={{ opacity: on ? 1 : 0 }}>
     <defs>
-      <filter id={`${mask}-soft`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.9" /></filter>
+      <filter id={`${mask}-soft`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.7" /></filter>
       <mask id={mask} maskUnits="userSpaceOnUse" x={cx - 96} y={CY - 96} width="192" height="192">
-        <circle cx={cx} cy={CY} r="79.4" fill="none" stroke="#fff" strokeWidth="26.4" strokeLinecap="butt" pathLength={100} strokeDasharray="100 100"
-          className="rim-sweep" style={{ strokeDashoffset: on ? 0 : 100 }} transform={`rotate(-90 ${cx} ${CY})`} filter={`url(#${mask}-soft)`} />
+        <circle cx={cx} cy={CY} r={r2(r0 + width / 2)} fill="none" stroke="#fff" strokeWidth={r2(width)} filter={`url(#${mask}-soft)`} />
       </mask>
     </defs>
-    <image href={rimSrc(rim)} x={cx - 94} y={CY - 94} width="188" height="188" preserveAspectRatio="none" mask={`url(#${mask})`} opacity={on ? 1 : 0} />
+    <image href={rimSrc(rim)} x={cx - 94} y={CY - 94} width="188" height="188" preserveAspectRatio="none" mask={`url(#${mask})`} />
   </g>;
 }
 
@@ -141,7 +141,8 @@ function MuseumRim({ cx, on, rim, id }: { cx: number; on: boolean; rim: number; 
 function Food({ cx, shapes, selected, id }: { cx: number; shapes: PlateShape[]; selected?: string | null; id: string }) {
   const s = 70 / 152;
   return <g className="setting-food" transform={`translate(${r2(cx - 200 * s)} ${r2(CY - 200 * s)}) scale(${r2(s)})`}>
-    <PaintedFood shapes={shapes} selected={selected} id={`${id}-food`} />
+    {/* The dish fades in (CSS), in its own group so the placement transform stays. */}
+    <g className="dish-in"><PaintedFood shapes={shapes} selected={selected} id={`${id}-food`} /></g>
   </g>;
 }
 
