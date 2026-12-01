@@ -141,7 +141,8 @@ function MuseumRim({ cx, on, rim, id }: { cx: number; on: boolean; rim: number; 
 function Food({ cx, shapes, selected, id }: { cx: number; shapes: PlateShape[]; selected?: string | null; id: string }) {
   const s = 70 / 152;
   return <g className="setting-food" transform={`translate(${r2(cx - 200 * s)} ${r2(CY - 200 * s)}) scale(${r2(s)})`}>
-    <PaintedFood shapes={shapes} selected={selected} id={`${id}-food`} />
+    {/* Set down: the dish settles into the plate (CSS; its own group, so the placement transform stays). */}
+    <g className="dish-in"><PaintedFood shapes={shapes} selected={selected} id={`${id}-food`} /></g>
   </g>;
 }
 

@@ -676,12 +676,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
           <div className={`seat-plate${result ? " has-dish" : ""}`}>
             <PlateArt slot={slot} progress={progress} food={result && plate ? plate.shapes : undefined} selected={tapSeat === slot ? selected : null}
               label={plate ? `Shared plate drawn by Claude: ${plate.components.map((item) => item.label).join(", ")}` : undefined} />
-            {inside && <div className="plate-inside">{inside}</div>}
+            {/* Keyed by step, so each new question writes itself on and its button rises in. */}
+            {inside && <div className="plate-inside" key={`${stage}|${!!result}|${named}|${share}|${replayFinished}|${viewHere}`}>{inside}</div>}
           </div>
           <CutleryArt slot={slot} side="right" />
         </div>
         {/* The person's words and notes sit right after their spoon, straight on the cloth. */}
-        <div className="seat-words">{idleNote(slot)}{words}</div>
+        <div className="seat-words" key={`${stage}|${view}|${noteHere}|${named}|${share}`}>{idleNote(slot)}{words}</div>
       </section>;
     }
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
@@ -919,7 +920,9 @@ function KeepCode({ keep, onRetry }: { keep: { state: string; data?: Keepsake; e
 // A shared step's button (D33). With a slot: that seat's own button, which waits after its tap while the
 // other seat's is unchanged. Without (the stacked phone layout): one button per seat, side by side.
 function SeatButtons({ step, tapped, slot, onTap }: { step: { label: string; waiting?: string; disabled?: boolean; secondary?: boolean }; tapped: Record<Slot, boolean>; slot?: Slot; onTap: (slot: Slot) => void }) {
-  const one = (seatSlot: Slot, text: string) => <button key={seatSlot} className={step.secondary ? "secondary-button" : "primary-button"} disabled={step.disabled || tapped[seatSlot]}
+  // After one seat taps, its button breathes while it waits and the other seat's button rings gently.
+  const state = (seatSlot: Slot) => tapped[seatSlot] ? " is-waiting" : tapped[seatSlot === "A" ? "B" : "A"] && !step.disabled ? " is-nudged" : "";
+  const one = (seatSlot: Slot, text: string) => <button key={seatSlot} className={`${step.secondary ? "secondary-button" : "primary-button"}${state(seatSlot)}`} disabled={step.disabled || tapped[seatSlot]}
     onClick={() => onTap(seatSlot)}>{tapped[seatSlot] ? step.waiting ?? "Ready · waiting for them" : text}</button>;
   return slot ? one(slot, step.label) : <div className="action-row">{one("A", `${step.label} · left seat`)}{one("B", `${step.label} · right seat`)}</div>;
 }

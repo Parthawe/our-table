@@ -93,3 +93,50 @@
   position: fixed; right: calc(32 * var(--u)); bottom: calc(var(--edge) + 16 * var(--u));
 }
 .live-encounter.corner-mode .table-corner .end-controls { display: flex; align-items: center; }
+
+/* Micro-interactions (December 1). Small, quiet motion for a touch table: a button gives under a finger,
+   a shared step shows who it's waiting for, each new question writes itself on, words arrive softly and
+   the dish is set down in the plate. Everything is off for people who ask for reduced motion. */
+.live-encounter.corner-mode :is(.primary-button, .secondary-button, .quiet-button, .detail-button) {
+  transition: scale 160ms cubic-bezier(.3, .7, .3, 1.4), background-color 200ms ease, opacity 200ms ease;
+}
+.live-encounter.corner-mode :is(.primary-button, .secondary-button, .quiet-button, .detail-button):active:not(:disabled) {
+  scale: 0.94; transition-duration: 70ms;
+}
+
+/* A shared step after one tap: the tapped button breathes; the other seat's button rings, slowly. */
+.live-encounter.corner-mode .plate-inside .is-waiting { animation: wait-breathe 2.4s ease-in-out infinite; }
+.live-encounter.corner-mode .plate-inside .is-nudged { animation: nudge-ring 2.6s ease-out infinite; }
+@keyframes wait-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes nudge-ring {
+  0% { box-shadow: 0 0 0 0 rgba(63, 107, 48, 0.5); }
+  55%, 100% { box-shadow: 0 0 0 3cqw rgba(63, 107, 48, 0); }
+}
+
+/* Each new step in the plate: the question writes on, left to right, then the rest rises in. */
+.live-encounter.corner-mode .plate-inside :is(h1, .panel-title) { animation: ink-write 900ms 60ms cubic-bezier(.45, .05, .25, 1) both; }
+.live-encounter.corner-mode .plate-inside > :not(header, h2),
+.live-encounter.corner-mode .plate-inside .action-row { animation: rise-in 460ms 420ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes ink-write { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
+@keyframes rise-in { from { opacity: 0; translate: 0 1.8cqw; } to { opacity: 1; translate: 0 0; } }
+
+/* The person's words after the spoon fade in when the step changes. */
+.live-encounter.corner-mode .plate-seat .seat-words > * { animation: words-in 520ms 180ms ease-out both; }
+@keyframes words-in { from { opacity: 0; translate: 0 calc(6 * var(--u)); } to { opacity: 1; translate: 0 0; } }
+
+/* The dish is set down: it settles into the plate from a touch smaller. */
+.plate-art .dish-in { transform-box: fill-box; transform-origin: center; animation: dish-in 900ms cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes dish-in { from { opacity: 0; transform: scale(0.9) rotate(-4deg); } to { opacity: 1; transform: none; } }
+
+/* Recording: the dot pulses while the microphone listens. */
+.live-encounter.corner-mode .plate-inside .plate-recording span { display: inline-block; animation: rec-pulse 1.4s ease-in-out infinite; }
+@keyframes rec-pulse { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: 0.3; scale: 0.75; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .live-encounter.corner-mode :is(.primary-button, .secondary-button, .quiet-button, .detail-button) { transition: none; }
+  .live-encounter.corner-mode :is(.primary-button, .secondary-button, .quiet-button, .detail-button):active:not(:disabled) { scale: none; }
+  .live-encounter.corner-mode .plate-inside :is(.is-waiting, .is-nudged, h1, .panel-title, *),
+  .live-encounter.corner-mode .plate-seat .seat-words > *,
+  .plate-art .dish-in,
+  .live-encounter.corner-mode .plate-inside .plate-recording span { animation: none; }
+}
