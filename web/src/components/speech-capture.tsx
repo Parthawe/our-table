@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SpeechCapture, captureLabels, turnText, type Snapshot } from "../lib/speech/capture";
 import { meterFill } from "../lib/speech/channels";
 import { browserSocket, listInputs, openBrowserInput } from "../lib/speech/browser-input";
+import { browserRecognition } from "../lib/speech/browser-recognition";
 
 // Live speech capture UI: the operator's microphone setup on the notice screen, the capture status
 // line, and the active seat's captions with a small correction field. Styling lives in globals.css
@@ -24,7 +25,10 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 export function useSpeechCapture() {
-  const [capture] = useState(() => new SpeechCapture({ openInput: openBrowserInput, post, socket: browserSocket }));
+  const [capture] = useState(() => new SpeechCapture({
+    openInput: openBrowserInput, post, socket: browserSocket, recognition: browserRecognition(),
+    lang: typeof navigator === "undefined" ? "en-US" : navigator.language || "en-US",
+  }));
   const snapshot = useSyncExternalStore(capture.subscribe, capture.getSnapshot, capture.getSnapshot);
   useEffect(() => {
     capture.setDevice(read(DEVICE_KEY));

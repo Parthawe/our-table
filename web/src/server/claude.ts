@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { BudgetError, PRICED_MODEL, reserve, settle, worstCase } from "./ledger.ts";
 import { LiveError } from "./errors.ts";
-import { publicDemo } from "./public-mode.ts";
+import { hostedLive, publicDemo } from "./public-mode.ts";
 
 export { LiveError };
 
@@ -15,7 +15,7 @@ let client: Anthropic | null = null;
 // In public demo mode Claude is off even if a key is present, so visitors can't spend the pilot budget.
 export function claudeConfigured() { return !!process.env.ANTHROPIC_API_KEY && !publicDemo(); }
 function getClient() {
-  if (!claudeConfigured()) throw new LiveError("Add ANTHROPIC_API_KEY to web/.env.local to use live mode.", 503);
+  if (!claudeConfigured()) throw new LiveError(`Add ANTHROPIC_API_KEY to ${hostedLive() ? "this host's settings" : "web/.env.local"} to use live mode.`, 503);
   // Retrying an ambiguous response can bill another generation. Any retry must
   // be deliberate and receive its own reservation; SDK retries stay disabled.
   client ??= new Anthropic({ maxRetries: 0, timeout: 180_000 });

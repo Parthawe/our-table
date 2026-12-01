@@ -1,24 +1,47 @@
 import { LiveError } from "./errors.ts";
+import { passcodeMatches } from "./passcode.ts";
+import { hostedLive } from "./public-mode.ts";
 
-// These are local-kiosk boundaries, not operator authentication. Hosted demos
-// must also disable private routes, regardless of their passcode setting.
+// These are kiosk boundaries, not operator accounts. On the installation computer every live route
+// is local-only. A hosted copy (OUR_TABLE_HOSTED=1) is reachable on its web address instead, but only
+// with the shared passcode, which the proxy also checks before any page loads.
+
+// The address the browser used. Behind a web host's proxy the app itself sees plain http, so the
+// forwarded protocol is trusted only in hosted mode.
+function requestOrigin(request: Request) {
+  const target = new URL(request.url);
+  const host = request.headers.get("host");
+  // Assigning URL.host without a port keeps the old one, so copy hostname and port separately.
+  if (host) {
+    const given = new URL(`http://${host}`);
+    target.hostname = given.hostname;
+    target.port = given.port;
+  }
+  if (hostedLive()) {
+    const proto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+    if (proto === "https" || proto === "http") target.protocol = `${proto}:`;
+  }
+  return target;
+}
+
 export function requireSameOrigin(request: Request) {
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") {
     throw new LiveError("This action must come from this table.", 403);
   }
   const origin = request.headers.get("origin");
-  const target = new URL(request.url);
-  const host = request.headers.get("host");
-  if (host) target.host = host;
-  if (origin && origin !== target.origin) throw new LiveError("This action must come from this table.", 403);
+  if (origin && origin !== requestOrigin(request).origin) throw new LiveError("This action must come from this table.", 403);
 }
 
 export function requireLocalRequest(request: Request) {
   requireSameOrigin(request);
-  const url = new URL(request.url);
-  const host = request.headers.get("host");
-  if (host) url.host = host;
+  if (hostedLive()) {
+    const passcode = process.env.OUR_TABLE_PASSCODE;
+    if (!passcode?.trim()) throw new LiveError("This hosted copy needs OUR_TABLE_PASSCODE set before live mode can run.", 503);
+    if (!passcodeMatches(request.headers.get("authorization"), passcode)) throw new LiveError("This table needs its passcode.", 401);
+    return;
+  }
+  const url = requestOrigin(request);
   if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
     throw new LiveError("This action is available only on the local table.", 403);
   }

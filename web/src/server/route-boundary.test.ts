@@ -71,3 +71,57 @@ test("speech token and settle routes reject hosted and cross-site requests befor
     if (previousKey === undefined) delete process.env.DEEPGRAM_API_KEY; else process.env.DEEPGRAM_API_KEY = previousKey;
   }
 });
+
+test("hosted live mode needs the passcode, honours the forwarded https origin, and keeps no plates", async () => {
+  const { GET: status } = await import("../app/api/live/status/route.ts");
+  const keys = ["OUR_TABLE_HOSTED", "OUR_TABLE_PASSCODE", "OUR_TABLE_PUBLIC_DEMO", "OUR_TABLE_LEDGER_FILE", "OUR_TABLE_PLATES_FILE"] as const;
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  const dir = mkdtempSync(path.join(tmpdir(), "our-table-hosted-"));
+  try {
+    delete process.env.OUR_TABLE_PUBLIC_DEMO;
+    process.env.OUR_TABLE_HOSTED = "1";
+    process.env.OUR_TABLE_LEDGER_FILE = path.join(dir, "ledger.json");
+    process.env.OUR_TABLE_PLATES_FILE = path.join(dir, "plates.json");
+    writeFileSync(process.env.OUR_TABLE_PLATES_FILE, "private store must not be read on a host");
+    const url = "http://our-table.onrender.com/api/live/status";
+    const site = { "x-forwarded-proto": "https", origin: "https://our-table.onrender.com" };
+    const auth = { authorization: `Basic ${Buffer.from("table:open-sesame").toString("base64")}` };
+
+    delete process.env.OUR_TABLE_PASSCODE;
+    assert.equal((await status(new Request(url, { headers: site }))).status, 503);
+
+    process.env.OUR_TABLE_PASSCODE = "open-sesame";
+    assert.equal((await status(new Request(url, { headers: site }))).status, 401);
+    const ok = await status(new Request(url, { headers: { ...site, ...auth } }));
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).hosted, true);
+    assert.equal((await status(new Request(url, { headers: { ...site, ...auth, origin: "https://elsewhere.example" } }))).status, 403);
+
+    const plates = await GET(new Request("http://our-table.onrender.com/api/live/plates", { headers: { ...site, ...auth } }));
+    assert.deepEqual(await plates.json(), { plates: [] });
+    const save = await POST(new Request("http://our-table.onrender.com/api/live/plates", { method: "POST", headers: { ...site, ...auth, "content-type": "application/json" }, body: JSON.stringify({ agreement: "both_seats", plate: {} }) }));
+    assert.equal(save.status, 403);
+  } finally {
+    for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a host header without a port matches its origin even when the app listens on another port", async () => {
+  const { requireLocalRequest } = await import("./request-policy.ts");
+  const previous = { hosted: process.env.OUR_TABLE_HOSTED, pass: process.env.OUR_TABLE_PASSCODE };
+  try {
+    process.env.OUR_TABLE_HOSTED = "1";
+    process.env.OUR_TABLE_PASSCODE = "open-sesame";
+    const request = new Request("http://localhost:10000/api/live/compose", { method: "POST", headers: {
+      origin: "https://our-table.onrender.com", "x-forwarded-proto": "https",
+      authorization: `Basic ${Buffer.from("t:open-sesame").toString("base64")}`,
+    } });
+    // Node's Request drops a Host header, so model Next's forwarded host on the headers object directly.
+    const withHost = { url: request.url, headers: new Headers([...request.headers, ["host", "our-table.onrender.com"]]) } as unknown as Request;
+    assert.doesNotThrow(() => requireLocalRequest(withHost));
+  } finally {
+    if (previous.hosted === undefined) delete process.env.OUR_TABLE_HOSTED; else process.env.OUR_TABLE_HOSTED = previous.hosted;
+    if (previous.pass === undefined) delete process.env.OUR_TABLE_PASSCODE; else process.env.OUR_TABLE_PASSCODE = previous.pass;
+  }
+});
