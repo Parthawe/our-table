@@ -33,6 +33,8 @@ const turnInfo: Record<Turn, { slot: Slot; kind: "meal" | "listening" }> = {
 const seat = (slot: Slot) => slot === "A" ? "Left seat" : "Right seat";
 const other = (slot: Slot): Slot => slot === "A" ? "B" : "A";
 const emptyTexts: Record<Turn, string> = { meal_a: "", meal_b: "", listening_a: "", listening_b: "" };
+// Shown when the status request never answers: the server is down, or Chrome opened the table at the Wi-Fi address.
+const serverDown = "The local server isn't answering. Open http://127.0.0.1:3100/table-mode on this computer.";
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 // Table mode is always corner seating: the screen lies flat at a table corner, one seat along the
@@ -53,10 +55,13 @@ function leaveReplay() {
 
 // replay: the offline demo replay (/table-mode?replay=1). It swaps the server for authored fixtures
 // (lib/replay.ts) and plays the encounter itself (replay-driver.ts); nothing is sent or saved.
-export default function LiveEncounter({ tableMode = false, idleSeconds = 180, replay = false }: { tableMode?: boolean; idleSeconds?: number; replay?: boolean }) {
+// idleSeconds: the quiet return once an encounter is over. abandonSeconds: the longer return for every other
+// stage, so a pair who walk away mid-encounter don't leave their words for the next strangers.
+export default function LiveEncounter({ tableMode = false, idleSeconds = 180, abandonSeconds = 480, replay = false }: { tableMode?: boolean; idleSeconds?: number; abandonSeconds?: number; replay?: boolean }) {
   const [backend] = useState(() => replay ? createReplayBackend() : liveBackend);
   const [replayFinished, setReplayFinished] = useState(false);
   const [status, setStatus] = useState<LiveStatus | null>(null);
+  const [statusTried, setStatusTried] = useState(false);
   const [stage, setStage] = useState<Stage>("warmup");
   const [texts, setTexts] = useState(emptyTexts);
   const [missing, setMissing] = useState<Turn | null>(null);
@@ -89,12 +94,14 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   const headingRef = useRef<HTMLHeadingElement>(null);
   const noteHeadingRef = useRef<HTMLHeadingElement>(null);
   const noteOpenerRef = useRef<HTMLButtonElement | null>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  // The pair's own dish, drawn off-screen for the keepsake: only their shapes, no seat rim or ornaments.
+  const keepsakeRef = useRef<HTMLDivElement>(null);
 
   const refreshStatus = useCallback(() => {
-    backend.status().then((data) => { if (data) setStatus(data); }).catch(() => undefined);
+    backend.status().then((data) => { if (data) setStatus(data); }).catch(() => undefined).finally(() => setStatusTried(true));
   }, [backend]);
   useEffect(refreshStatus, [refreshStatus]);
-  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [stage, view, narrow]);
   useEffect(() => { if (selected || earlierNote !== "closed") noteHeadingRef.current?.focus({ preventScroll: true }); }, [selected, earlierNote]);
 
   // The listening layer needs both responses and the plate's components. The food image never waits on it.
@@ -165,8 +172,20 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     if (turn === "listening_b") { listeningDoneRef.current = true; maybeStartStory(); }
   };
 
-  // Revising sends the memories again as a new, deliberate request.
+  // speechDone awaits the speech drain, so it calls the latest done(): by then Pass, End or its
+  // confirmation may have changed the stage, and done() must see that, not the stage at the tap.
+  const doneRef = useRef(done);
+  useEffect(() => { doneRef.current = done; });
+
+  // Revising sends only the flagged part again, as a new, deliberate request. A flagged plate goes
+  // back to the meal memories; a flagged listening layer keeps the plate and asks the listening turns again.
   const reviseMeals = () => { clearJobs(); setStage("meal_a"); };
+  const reviseListening = () => {
+    run.current += 1;
+    requestIds.current.story = newId("story");
+    listeningDoneRef.current = false; storyStartedRef.current = false;
+    setStory({ state: "idle" }); setStage("listening_a");
+  };
   const retryCompose = () => startCompose(texts.meal_a.trim(), texts.meal_b.trim());
   const retryStory = () => { requestIds.current.story = newId("story"); storyStartedRef.current = false; maybeStartStory(); };
 
@@ -183,6 +202,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   const speechOn = !!engine && !typedOnly;
   const hosted = !!status?.hosted;
   const activeSlot = info?.slot ?? null;
+  // Each stage change moves focus to its h1, so a screen reader hears the new question. A typed turn
+  // instead focuses that seat's field (the h1's announcement still reads out through role="status").
+  const typedTurn = !!turn && !speechOn && view === "plate";
+  useEffect(() => {
+    if (typedTurn && fieldRef.current) fieldRef.current.focus({ preventScroll: true });
+    else headingRef.current?.focus({ preventScroll: true });
+  }, [stage, view, narrow, typedTurn]);
   // Capture runs only during the four recorded turns (and the operator's level check on the notice
   // screen). Every other stage, including the warm-up, stops the stream and every track.
   useEffect(() => {
@@ -212,7 +238,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     setFinishing(false);
     if (token !== run.current) return;
     if (!enough) { setSpeechNote("Nothing was heard for this turn yet. Resume recording, or type instead."); return; }
-    done(key, words);
+    doneRef.current(key, words);
   };
   const typeInstead = async () => {
     const key = turn;
@@ -238,14 +264,20 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     }).then(({ plate: saved }) => {
       if (token !== run.current) return;
       setSavedId(saved.id); setShare("saved");
-      setKeep({ state: "pending" });
-      const art = document.querySelector<SVGSVGElement>(".seat-b .plate-art, .live-plate");
-      (art ? dishPng(art) : Promise.reject(new Error("The dish isn't on screen.")))
-        .then((png) => backend.keep({ plateId: saved.id, png }))
-        .then((data) => { if (token === run.current) setKeep(data ? { state: "ready", data } : { state: "none" }); })
-        .catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
+      keepDish(saved.id);
     })
       .catch((error: Error) => { if (token === run.current) { setShareError(error.message); setShare("error"); } });
+  };
+  // The keepsake image is drawn from this pair's own shapes (keepsakeRef), never from a query that
+  // could match an earlier pair's dish in the feed.
+  const keepDish = (plateId: string) => {
+    const token = run.current;
+    setKeep({ state: "pending" });
+    const art = keepsakeRef.current?.querySelector("svg");
+    (art ? dishPng(art) : Promise.reject(new Error("The dish isn't ready to copy.")))
+      .then((png) => backend.keep({ plateId, png }))
+      .then((data) => { if (token === run.current) setKeep(data ? { state: "ready", data } : { state: "none" }); })
+      .catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
   };
 
   const loadEarlier = () => {
@@ -256,22 +288,24 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   };
 
   // Table mode: once an encounter is over (or hasn't started), a few quiet minutes return the table to the warm-up.
-  // Typing, waiting, the reveal, naming and an unanswered save question never time out.
-  const idleEligible = tableMode && !replay && (["notice", "finished", "ended", "incomplete"].includes(stage) ||
-    (stage === "complete" && (share === "saved" || share === "private")));
+  // Every other stage (turns, waiting, the reveal, naming, the save question) returns after a longer quiet spell.
+  // A timeout only clears the table; it never saves.
+  const idleEligible = ["notice", "finished", "ended", "incomplete"].includes(stage) ||
+    (stage === "complete" && (share === "saved" || share === "private"));
+  const idleLimit = !tableMode || replay || stage === "warmup" ? null : idleEligible ? idleSeconds : Math.max(abandonSeconds, idleSeconds);
   useEffect(() => {
-    if (!idleEligible) return;
+    if (idleLimit === null) return;
     let last = Date.now();
     const touch = () => { last = Date.now(); setIdleLeft((left) => left === null ? left : null); };
     const events = ["pointerdown", "keydown", "input", "wheel", "touchstart"] as const;
     events.forEach((name) => window.addEventListener(name, touch, { passive: true }));
     const timer = window.setInterval(() => {
-      const left = Math.ceil(idleSeconds - (Date.now() - last) / 1000);
+      const left = Math.ceil(idleLimit - (Date.now() - last) / 1000);
       if (left <= 0) resetRef.current();
       else setIdleLeft(left <= 30 ? left : null);
     }, 1000);
     return () => { window.clearInterval(timer); setIdleLeft(null); events.forEach((name) => window.removeEventListener(name, touch)); };
-  }, [idleEligible, idleSeconds]);
+  }, [idleLimit]);
 
   useEffect(() => {
     if (!replay) return;
@@ -354,6 +388,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     <button className="primary-button" onClick={() => setStage("listening_a")}>We&apos;ve both shared</button>
   </>;
 
+  // Pass cancels anything still running for this encounter, including a speech drain in progress.
+  const passTurn = () => { if (turn && !finishing) { run.current += 1; setMissing(turn); setStage("incomplete"); } };
   const turnForm = turn && info && <>
     <p>{corner ? info.kind === "meal" ? "The person, the kitchen, the table." : "It goes on the tablecloth." :
       info.kind === "meal" ? "Tell us about the person, the kitchen, or the table. A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly. The detail you choose is what goes on the tablecloth." : "Say it to your partner first, then type it here. The detail you choose is what goes on the tablecloth."}</p>
@@ -361,7 +397,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
     <label className="turn-field">
       <span>{seat(info.slot)} · {info.kind === "meal" ? "your meal memory" : "what stayed with you, and why"}</span>
-      <textarea key={turn} value={texts[turn]} rows={corner ? 2 : 6} maxLength={2500} autoFocus
+      <textarea key={turn} ref={fieldRef} value={texts[turn]} rows={corner ? 2 : 6} maxLength={2500}
         onChange={(event) => setTexts((current) => ({ ...current, [turn]: event.target.value }))}
         onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) done(turn); }} />
     </label>}
@@ -370,8 +406,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       {speechOn ? <button className="primary-button" disabled={finishing || speechSnap.state === "starting"} onClick={() => speechDone(turn)}>
         {finishing ? turn === "listening_b" ? "Stopping recording…" : "Finishing…" : "Done"}</button> :
         <button className="primary-button" disabled={texts[turn].trim().length < 3} onClick={() => done(turn)}>Done</button>}
-      <button className="secondary-button" onClick={() => { setMissing(turn); setStage("incomplete"); }}>Pass</button>
-      {speechOn && <button className="quiet-button" onClick={typeInstead}>Type instead</button>}
+      <button className="secondary-button" disabled={finishing} onClick={passTurn}>Pass</button>
+      {speechOn && <button className="quiet-button" disabled={finishing} onClick={typeInstead}>Type instead</button>}
     </div>
     {info.kind === "listening" && <p className="supporting-copy job-line">
       {composition.state === "pending" ? "Claude is drawing your plate from both meal memories while you listen to each other." :
@@ -383,7 +419,6 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
 
   // Corner seating splits a turn: the question and Done sit in the plate; the person's words sit in the
   // band along their edge of the mat, at a size they can read.
-  const passTurn = () => { if (turn) { setMissing(turn); setStage("incomplete"); } };
   const turnDoneButton = turn && (speechOn ?
     <button className="primary-button" disabled={finishing || speechSnap.state === "starting"} onClick={() => speechDone(turn)}>{finishing ? "Finishing…" : "Done"}</button> :
     <button className="primary-button" disabled={texts[turn].trim().length < 3} onClick={() => done(turn)}>Done</button>);
@@ -391,11 +426,11 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     <p className="band-hint">{info.kind === "meal" ? "The person, the kitchen, the table." : "The detail you choose goes on the tablecloth."}</p>
     {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
       <label className="turn-field"><span className="band-label">{info.kind === "meal" ? "Your meal memory" : "What stayed with you, and why"}</span>
-        <textarea key={turn} value={texts[turn]} rows={3} maxLength={2500} autoFocus
+        <textarea key={turn} ref={fieldRef} value={texts[turn]} rows={3} maxLength={2500}
           onChange={(event) => setTexts((current) => ({ ...current, [turn]: event.target.value }))}
           onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) done(turn); }} /></label>}
     {speechNote && <p role="status">{speechNote}</p>}
-    <div className="band-minor"><button className="quiet-button" onClick={passTurn}>Pass</button>{speechOn && <button className="quiet-button" onClick={typeInstead}>Type instead</button>}</div>
+    <div className="band-minor"><button className="quiet-button" disabled={finishing} onClick={passTurn}>Pass</button>{speechOn && <button className="quiet-button" disabled={finishing} onClick={typeInstead}>Type instead</button>}</div>
   </div>;
   const goodNewsButton = <button className="primary-button" onClick={() => setStage("listening_a")}>We&apos;ve both shared</button>;
   // An ended or incomplete encounter, or a finished one, always has a way forward.
@@ -426,7 +461,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
     {stage === "goodnews" && goodNews}
     {stage === "notice" && <>{noticeCopy}{beginButton}</>}
     {stage === "waiting" && <WaitingPanel lean={corner} composition={composition} story={story} ready={ready}
-      onReveal={() => setStage("reveal")} onRetryCompose={retryCompose} onRetryStory={retryStory} onRevise={reviseMeals} />}
+      onReveal={() => setStage("reveal")} onRetryCompose={retryCompose} onRetryStory={retryStory} onReviseMeals={reviseMeals} onReviseListening={reviseListening} />}
     {stage === "incomplete" && <>
       <p>{missing?.startsWith("meal") ? "We need a meal detail from each of you to make a shared plate." : "No listening response shared. The words around the plate need both of you."}</p>
       <p>No plate is claimed. Start over to try again.</p>
@@ -521,8 +556,9 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
 
   const statusBar = <div className="encounter-status">
     <p>{speechOn ? <CaptureStatus snapshot={speechSnap} /> : <strong>Microphone off · typed mode</strong>}
-      {(!tableMode || (status && !live && !replay)) && <span>{replay ? "Authored test memories and an authored plate. Nothing is sent to Claude, recorded or saved." : status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
-        hosted ? "Claude isn't connected on this host. Add ANTHROPIC_API_KEY in the host's settings, then reload." : "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." : "Checking the local server…"}</span>}</p>
+      {(!tableMode || (!live && !replay && (status || statusTried))) && <span>{replay ? "Authored test memories and an authored plate. Nothing is sent to Claude, recorded or saved." : status ? live ? `${speechOn ? engine === "deepgram" ? "Deepgram turns each spoken turn into text, which goes" : "The browser's speech recognition turns each spoken turn into text, which goes" : "Typed words go"} to Claude (${status.model}) to compose the plate. Pilot allowance left: $${status.budget.remaining.toFixed(2)} of $${status.budget.limit.toFixed(2)}.${speechOn && engine === "deepgram" ? ` Speech allowance left: $${status.speech.budget.remaining.toFixed(2)} of $${status.speech.budget.limit.toFixed(2)}.` : ""}` :
+        hosted ? "Claude isn't connected on this host. Add ANTHROPIC_API_KEY in the host's settings, then reload." : "Claude isn't connected. Add ANTHROPIC_API_KEY to web/.env.local, save, then reload this page." :
+        statusTried ? serverDown : "Checking the local server…"}</span>}</p>
     <div className="status-actions">
       {!tableMode && !narrow && <a className="quiet-link" href="/table-mode">Table mode</a>}
       {!tableMode && <button className="quiet-button" onClick={reset}>Start over</button>}
@@ -533,7 +569,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   const nextPair = tableMode && (replay ? <button className="next-pair" onClick={leaveReplay}>Next pair</button> :
     <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
       saved={share === "saved"} onConfirm={reset} />);
-  const statusNeeded = (speechOn && ["recording", "interrupted", "unavailable"].includes(speechSnap.state)) || (!!status && !live && !replay);
+  // A server that never answered also needs the line: otherwise nothing explains the disabled Begin.
+  const statusNeeded = (speechOn && ["recording", "interrupted", "unavailable"].includes(speechSnap.state)) || (!live && !replay && (!!status || statusTried));
 
   // One seat's side of the table: its dish, its turn, its own listening trace, and (in corner mode) what it opened.
   const seatPanel = (slot: Slot) => {
@@ -568,7 +605,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
           {heading("plate", main)}
           {stage === "reveal" && <>{own.map(traceView)}{foodButtons(slot)}</>}
           {stage !== "reveal" && resultActions(slot, true)}
-          {share === "saved" && <KeepCode keep={keep} />}
+          {share === "saved" && <KeepCode keep={keep} onRetry={savedId ? () => keepDish(savedId) : undefined} />}
         </>;
       return <section className={`seat-panel seat-${slot.toLowerCase()} plate-seat`} aria-label={`${seat(slot)} · ${slot}`}>
         <div className="seat-place">
@@ -620,12 +657,13 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   }} onKeyDown={(event) => {
     if (event.key === "Escape" && (selected || earlierNote !== "closed")) { event.preventDefault(); closeNote(); }
   }}>
-    {tableMode && <ClothTraces version={savedId ?? "none"} load={backend.listPlates} />}
+    {/* Corner seating keeps the cloth clean (#34), so the traces only render, and fetch, on the stacked phone layout. */}
+    {tableMode && !corner && <ClothTraces version={savedId ?? "none"} load={backend.listPlates} />}
     {!corner && replayNote}
     {!corner && statusBar}
     {!corner && nextPair}
     {fallback && <p className="speech-fallback" role="alert">{fallback}</p>}
-    {idleEligible && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
+    {idleLimit !== null && idleLeft !== null && <p className="idle-banner" role="status">The table returns to the start in {idleLeft} seconds. Touch anywhere to stay.</p>}
 
     {corner && <div className="seats-layout corner">
       {seatPanel("A")}
@@ -669,6 +707,10 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
       <TableSettings progress={progress} only="B" />
     </div>}
 
+    {named && plate && <div ref={keepsakeRef} className="keepsake-source" hidden aria-hidden="true">
+      <LivePlate shapes={plate.shapes} label="" />
+    </div>}
+
     {!seats && <div className={edge ? "table-surface" : "table-flow"}>
       {heading(view, true)}
       {!result && view === "plate" && <div className={!edge && settingsShown && stage !== "warmup" ? "pre-reveal with-settings" : "pre-reveal"} inert={endPending || undefined}>
@@ -698,10 +740,12 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
   </div>;
 }
 
-function WaitingPanel({ lean = false, composition, story, ready, onReveal, onRetryCompose, onRetryStory, onRevise }: {
+function WaitingPanel({ lean = false, composition, story, ready, onReveal, onRetryCompose, onRetryStory, onReviseMeals, onReviseListening }: {
   lean?: boolean; composition: Job<Composition>; story: Job<StoryLayer>; ready: boolean;
-  onReveal: () => void; onRetryCompose: () => void; onRetryStory: () => void; onRevise: () => void;
+  onReveal: () => void; onRetryCompose: () => void; onRetryStory: () => void; onReviseMeals: () => void; onReviseListening: () => void;
 }) {
+  // Only the flagged part is sent again: the meal memories for the plate, the listening responses for the layer.
+  const plateFlagged = composition.data?.status === "needs_review";
   const review = composition.data?.status === "needs_review" ? composition.data.review_reason : story.data?.status === "needs_review" ? story.data.review_reason : null;
   return <div className="waiting-panel">
     {!lean && <ul className="job-list">
@@ -710,8 +754,11 @@ function WaitingPanel({ lean = false, composition, story, ready, onReveal, onRet
       <li><strong>Listening layer</strong> · {story.state === "idle" ? "Starts once the plate is ready." : story.state === "pending" ? "Claude is writing what each of you noticed." :
         story.state === "error" ? "It couldn't be written." : story.data?.status === "needs_review" ? "Held for review." : "Ready."}</li>
     </ul>}
-    {review && <><p role="alert">Claude flagged this: {review}</p><p>No plate is shown in its place. You can revise the memories (this sends them again) or end.</p>
-      <button className="secondary-button" onClick={onRevise}>Revise the meal memories</button></>}
+    {review && <><p role="alert">Claude flagged this: {review}</p>
+      {plateFlagged ? <><p>No plate is shown in its place. You can revise the meal memories (this sends them again) or end.</p>
+        <button className="secondary-button" onClick={onReviseMeals}>Revise the meal memories</button></> :
+        <><p>Your plate is kept. You can say again what stayed with you (this sends only that) or end.</p>
+        <button className="secondary-button" onClick={onReviseListening}>Revise what stayed with you</button></>}</>}
     {composition.state === "error" && <><p role="alert">{composition.error}</p><button className="secondary-button" onClick={onRetryCompose}>Try the plate again</button></>}
     {story.state === "error" && <><p role="alert">{story.error}</p><button className="secondary-button" onClick={onRetryStory}>Try the listening layer again</button></>}
     {ready ? <button className="primary-button" onClick={onReveal}>See our plate</button> :
@@ -772,10 +819,11 @@ async function dishPng(svg: SVGSVGElement, size = 1024): Promise<string> {
 }
 
 // The QR code that opens the dish on a phone on the same Wi-Fi. Path data comes from the local server.
-function KeepCode({ keep }: { keep: { state: string; data?: Keepsake; error?: string } }) {
+function KeepCode({ keep, onRetry }: { keep: { state: string; data?: Keepsake; error?: string }; onRetry?: () => void }) {
   if (keep.state === "none") return <p className="keep-note">In a live encounter, a code to keep your dish on your phone appears here.</p>;
   if (keep.state === "pending") return <p className="keep-note" role="status">Making your code…</p>;
-  if (keep.state === "error") return <p className="keep-note" role="alert">The code couldn&apos;t be made. {keep.error}</p>;
+  if (keep.state === "error") return <div className="keep-note"><p role="alert">The code couldn&apos;t be made. {keep.error}</p>
+    {onRetry && <button className="secondary-button" onClick={onRetry}>Try again</button>}</div>;
   if (keep.state !== "ready" || !keep.data) return null;
   const { size, d } = keep.data.qr;
   return <figure className="keep-code">
