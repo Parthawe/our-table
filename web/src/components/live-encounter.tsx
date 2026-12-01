@@ -551,7 +551,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
         <>{heading("plate", main)}{sharedStage}</> :
         stage === "finished" ? clearTable :
         named && (share === "undecided" || share === "saving" || share === "error") ? <ShareButtons share={share} onAgree={savePlate} onPrivate={() => setShare("private")} /> : plateAction;
-      // The band along this person's edge: their words and notes on the left, translation on the right.
+      // Beside the setting, after the spoon: their words and notes.
       const words = viewHere ? <>{heading(view, true)}{view === "moma" ? momaView : earlierView}</> : !result ?
         stage === "warmup" ? <p>Answer out loud, briefly. Nothing is recorded yet.</p> :
         stage === "notice" ? noticeCopy :
@@ -574,11 +574,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, re
           </div>
           <CutleryArt slot={slot} side="right" />
         </div>
-        <div className="seat-band">
-          <div className="seat-words">{words}</div>
-          {/* Reserved for live translation of the partner's words. */}
-          <div className="seat-translation" aria-hidden="true" />
-        </div>
+        {/* The person's words and notes sit right after their spoon, straight on the cloth. */}
+        <div className="seat-words">{words}</div>
       </section>;
     }
     return <section className={`seat-panel seat-${slot.toLowerCase()}${noteHere || viewHere ? " seat-open" : ""}`} aria-label={`${seat(slot)} · ${slot}`}>
