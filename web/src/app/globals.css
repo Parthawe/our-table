@@ -420,3 +420,9 @@ main:has(> .table-mode) { background-color: #efe7d6; background-image: url("/tex
 .table-edge { border-top: 0; }
 .rim-motif, .candle-flame { transition: opacity 900ms ease; }
 @media (prefers-reduced-motion: reduce) { .rim-motif, .candle-flame { transition: none; } }
+
+/* The day's collective tablecloth: earlier pairs' drawn objects, behind everything on the table. */
+main:has(> .table-mode) { isolation: isolate; }
+.cloth-traces { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.cloth-trace { position: absolute; }
+.listener-prompt { font-style: italic; color: var(--muted); }

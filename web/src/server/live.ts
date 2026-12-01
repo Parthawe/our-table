@@ -56,7 +56,7 @@ ${SOURCE_RULES}
 
 Seat A's listening response is about seat B's memory, and seat B's response is about seat A's memory. For each listener, write one short trace that names the detail they noticed, plus a brief explanation of why it mattered to them. Keep the storyteller's memory and the listener's interpretation distinct: the listener noticed it; don't present their reading as the storyteller's own feeling. Prefer paraphrase. Use quotation only for words copied exactly.
 
-The food illustration was already made from the meal memories and will not change. You only choose words and at most three small authored drawings from this fixed set: ${motifKeys.join(", ")}. Choose a drawing only when a spoken detail supports it.`;
+The food illustration was already made from the meal memories and will not change. You only choose words and small authored drawings from this fixed set: ${motifKeys.join(", ")}. These drawings are what each person leaves on the tablecloth, so give each listener one drawing for the detail they chose, set near that detail's food and attributed to the storyteller whose memory it came from. Add a third only if another detail clearly calls for it. Skip a listener's drawing only when nothing they said fits any drawing in the set.`;
 
 export async function writeStoryLayer(input: StoryInput): Promise<StoryLayer> {
   const raw = await structuredCall({

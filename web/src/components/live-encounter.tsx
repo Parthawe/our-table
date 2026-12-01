@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
 import { Candle, TableSettings, type SeatProgress } from "./table-settings";
+import { ClothTraces } from "./cloth-traces";
 import { FoodIllustration } from "./sample-encounter";
 import { earlierPlate } from "../lib/sample-data";
 import type { Composition, LiveStatus, SavedPlate, Slot, StoryLayer } from "../lib/live-types";
@@ -14,7 +15,7 @@ import { hasBrowserRecognition } from "../lib/speech/browser-recognition";
 const noSubscribe = () => () => {};
 
 type Turn = "meal_a" | "meal_b" | "listening_a" | "listening_b";
-type Stage = "warmup" | "notice" | Turn | "waiting" | "reveal" | "naming" | "complete" | "finished" | "incomplete" | "ended";
+type Stage = "warmup" | "notice" | Turn | "goodnews" | "waiting" | "reveal" | "naming" | "complete" | "finished" | "incomplete" | "ended";
 type View = "plate" | "moma" | "earlier";
 type Job<T> = { state: "idle" | "pending" | "ready" | "error"; data?: T; error?: string };
 type Share = "undecided" | "saving" | "saved" | "error" | "private";
@@ -166,7 +167,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
     textsRef.current = next;
     if (spoken !== undefined) setTexts(next);
     if (turn === "meal_b") startCompose(next.meal_a.trim(), next.meal_b.trim());
-    setStage(index < 3 ? turnOrder[index + 1] : "waiting");
+    // After both meal memories comes the unrecorded good-news exchange; the plate is drawn meanwhile.
+    setStage(turn === "meal_b" ? "goodnews" : index < 3 ? turnOrder[index + 1] : "waiting");
     if (turn === "listening_b") { listeningDoneRef.current = true; maybeStartStory(); }
   };
 
@@ -284,8 +286,8 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const edge = tableMode && !seats;
 
   const titleFor = (where: View) => where === "moma" ? "From MoMA's collection" : where === "earlier" ? "Explore earlier plates" :
-    info ? info.kind === "meal" ? "What's a meal that reminds you of someone?" : "What's one detail from their story that stayed with you? And why that one?" :
-    ({ warmup: "What did you eat today?", notice: "Two memories, then a moment to listen", waiting: ready ? "Your plate is ready" : "Your plate is being made",
+    info ? info.kind === "meal" ? "What's a meal that reminds you of someone?" : "What's one detail from your partner's story that stayed with you, and why?" :
+    ({ warmup: "What did you eat today, and where were you when you ate it?", goodnews: "What's something good that happened to you recently, big or small?", notice: "Two memories, then a moment to listen", waiting: ready ? "Your plate is ready" : "Your plate is being made",
       reveal: "Your shared plate", naming: "What would you name it?",
       complete: share === "saved" ? "Your plate is on the table now" : "Your plate is named", finished: share === "saved" ? "Your plate is on the table now" : "Your plate is named",
       incomplete: "This plate needs both voices", ended: "Encounter ended" } as Record<string, string>)[stage];
@@ -303,7 +305,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   </header>;
 
   // Turns completed so far, for the stitched settings. Colour arrives one turn at a time.
-  const flow: Stage[] = ["warmup", "notice", ...turnOrder, "waiting"];
+  const flow: Stage[] = ["warmup", "notice", "meal_a", "meal_b", "goodnews", "listening_a", "listening_b", "waiting"];
   const position = flow.indexOf(stage);
   const settingsShown = position >= 0 && view === "plate";
   // After the turns (reveal onward), a turn stays coloured if it was answered, so the settings never fade.
@@ -324,9 +326,15 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const backToPlate = () => { setView("plate"); setEarlierNote("closed"); };
 
   const continueButton = <button className="primary-button" onClick={() => setStage("notice")}>Continue</button>;
+  const goodNews = <>
+    <p>Take turns, out loud. Listener: tell them what part of it made you happy for them.</p>
+    <p className="supporting-copy">This part isn&apos;t typed or recorded. Your plate is being drawn while you talk.</p>
+    <button className="primary-button" onClick={() => setStage("listening_a")}>We&apos;ve both shared</button>
+  </>;
 
   const turnForm = turn && info && <>
-    <p>{info.kind === "meal" ? "Who were you with? What do you still remember? A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly." : "Say it to your partner first, then type it here."}</p>
+    <p>{info.kind === "meal" ? "Tell us about the person, the kitchen, or the table. A smell, a texture, something somebody said." : speechOn ? "Tell your partner directly. The detail you choose is what goes on the tablecloth." : "Say it to your partner first, then type it here. The detail you choose is what goes on the tablecloth."}</p>
+    {info.kind === "meal" && <p className="listener-prompt">{seat(other(info.slot))}: when they press Done, ask them one question about that person.</p>}
     {speechOn ? <SpeechTurn capture={capture} snapshot={speechSnap} seat={info.slot} onResume={() => { setSpeechNote(""); void capture.startTurn(turn, info.slot); }} /> :
     <label className="turn-field">
       <span>{seat(info.slot)} · {info.kind === "meal" ? "your meal memory" : "what stayed with you, and why"}</span>
@@ -353,15 +361,16 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   const micSetup = <MicSetup capture={capture} snapshot={speechSnap} />;
   // Stages both seats share: the notice, the wait, and the two stopped states.
   const sharedStage = <>
+    {stage === "goodnews" && goodNews}
     {stage === "notice" && <>
       {speechOn ? <>
-        <p>Next, take turns sharing a meal memory, then tell each other what stayed with you.</p>
+        <p>Next, take turns sharing a meal memory, then tell each other what stayed with you. Claude joins as a third guest: it listens for what your two stories share and draws one plate from both.</p>
         {engine === "deepgram" ? <p>Recording starts when you begin and stops after both listening responses. During each turn, only that person&apos;s microphone is sent to Deepgram, a speech-to-text service, with its model-improvement program turned off. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p> :
           <p>Recording starts when you begin and stops after both listening responses. During each turn, this browser&apos;s speech recognition listens through the microphone; in Chrome, the audio is sent to Google to be turned into text. The text is sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p>}
         {/* Corner mode shows this stage on both sides, so the one microphone check sits in the shared centre instead. */}
         {!corner && engine === "deepgram" && micSetup}
       </> : <>
-      <p>Next, take turns typing a meal memory, then tell each other what stayed with you and type that too.</p>
+      <p>Next, take turns typing a meal memory, then tell each other what stayed with you and type that too. Claude joins as a third guest: it reads what your two stories share and draws one plate from both.</p>
       <p>When you press Done, your typed words are sent to Claude, Anthropic&apos;s AI model, to compose one shared plate and the notes around it. The microphone stays off. {hosted ? "This online copy doesn't keep your plate." : "Nothing is saved unless, at the end, you both choose to leave your plate on the table for later pairs."}</p>
       </>}
       <p>You can pass or end at any point. A missing turn means no plate is made.</p>
@@ -510,6 +519,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180 }: 
   }} onKeyDown={(event) => {
     if (event.key === "Escape" && (selected || earlierNote !== "closed")) { event.preventDefault(); closeNote(); }
   }}>
+    {tableMode && <ClothTraces version={savedId ?? "none"} />}
     {!corner && statusBar}
     {tableMode && <NextPair inProgress={!["warmup", "notice", "finished", "ended", "incomplete"].includes(stage) && !(stage === "complete" && share !== "undecided" && share !== "saving")}
       saved={share === "saved"} onConfirm={reset} />}
