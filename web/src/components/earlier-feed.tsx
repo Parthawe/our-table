@@ -17,13 +17,13 @@ const MAX_DISHES = 60;
 const ALONG = 1.05; // spacing along a lane, in plate sizes
 const ACROSS = 2.03; // horizontal distance between lanes, in plate sizes
 const FADE_LEFT = 0.15; // fade beside the left seat's setting, in plate sizes
-const FADE_TOP = 0.55, FADE_END = 0.2; // fade above the bottom seat's setting: opaque above TOP, gone at END
+const FADE_TOP = 0.3, FADE_END = 0.05; // fade above the bottom seat's setting: opaque above TOP, gone at END
 const TAP_SLOP = 8; // px a pointer may move before a tap becomes a drag
 const EASE = 0.2; // share of the remaining distance covered per 16 ms frame
 const FLING = 260; // ms of release velocity carried into the glide
 const RUBBER = 0.35; // how far a drag past either end follows the finger
 
-type Cell = { x: number; y: number; key: number; mid: number }; // rest centre; order key; scroll that centres it
+type Cell = { x: number; y: number; key: number; mid: number }; // rest centre; order; scroll that centres it on its lane
 type Geometry = {
   ux: number; uy: number; // unit direction of a lane, towards the top-right
   size: number; gain: number; max: number; // plate size; screen-to-lane gain; furthest scroll
@@ -35,42 +35,45 @@ const foods = (plate: SavedPlate) => plate.components.map((item) => item.label).
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Lays the lattice over the open table and picks a cell for each dish.
+// A cell is "whole" where the entire plate shows: inside the screen, right of the left fade and above
+// the bottom one. The lattice is anchored on the whole cell nearest the seats' corner, so the newest
+// dishes always start whole and in view. Cells that could only ever show cut or faded are not used.
 function layout(w: number, h: number, size: number, left: number, bottom: number, count: number): Geometry {
   const length = Math.hypot(w, h) || 1;
   const ux = w / length, uy = -h / length;
   const step = size * ALONG, r = size / 2;
-  const fadeLeft = left + size * FADE_LEFT, solidBottom = bottom - size * FADE_TOP, goneBottom = bottom - size * FADE_END;
-  const seen = (x: number, y: number) => x + r > fadeLeft && x - r < w && y + r > 0 && y - r < goneBottom;
-  const whole = (x: number, y: number) => x - r >= fadeLeft && x + r <= w && y - r >= 0 && y + r <= solidBottom;
-  // One lane passes through a point just right of the left setting and above the bottom one.
-  const ax = left + size * 0.68, ay = bottom - size * 0.85;
-  const lanes: { cells: Cell[]; whole: Cell[] }[] = [];
+  const leftSolid = left + size * FADE_LEFT, solid = bottom - size * FADE_TOP;
+  // The first whole place: just right of the left setting, resting on the bottom fade.
+  const ax = leftSolid + r, ay = Math.max(r, solid - r);
+  type Place = Cell & { enters: number; near: number };
+  const atRest: Place[] = [], later: Place[] = [];
   for (let j = -8; j <= 8; j += 1) {
-    const at = (k: number) => ({ x: ax + j * size * ACROSS + k * step * ux, y: ay + k * step * uy });
-    let first = Infinity, last = -Infinity, firstWhole = Infinity, lastWhole = -Infinity;
-    for (let k = -40; k <= 40; k += 1) {
-      const p = at(k);
-      if (seen(p.x, p.y)) { first = Math.min(first, k); last = Math.max(last, k); }
-      if (whole(p.x, p.y)) { firstWhole = Math.min(firstWhole, k); lastWhole = Math.max(lastWhole, k); }
+    const x0 = ax + j * size * ACROSS, y0 = ay;
+    // The stretch of this lane, as a distance t along it, where a whole plate shows.
+    const bounds = [
+      [x0 - r - leftSolid, ux], [w - r - x0, -ux], [y0 - r, uy], [solid - r - y0, -uy],
+    ] as const; // each says room + t * slope >= 0
+    let from = -Infinity, to = Infinity;
+    for (const [room, slope] of bounds) {
+      if (Math.abs(slope) < 1e-9) { if (room < -0.5) { from = Infinity; } continue; }
+      const limit = -room / slope;
+      if (slope > 0) from = Math.max(from, limit); else to = Math.min(to, limit);
     }
-    if (first === Infinity) continue;
-    const middle = firstWhole === Infinity ? (first + last) / 2 : (firstWhole + lastWhole) / 2;
-    // Every cell from the lane's first visible one onwards; those past the top-right come in later.
-    const cells: Cell[] = [], wholeCells: Cell[] = [];
-    for (let k = first; k <= last + count; k += 1) {
-      const p = at(k);
-      const cell = { ...p, key: (k - last) * step, mid: (k - middle) * step };
-      cells.push(cell);
-      if (k >= firstWhole && k <= lastWhole) wholeCells.push(cell);
+    if (!(from <= to + 0.5)) continue;
+    const middle = (from + to) / 2;
+    for (let k = Math.ceil((from - 0.5) / step); k <= Math.ceil((from - 0.5) / step) + count + 40; k += 1) {
+      const t = k * step;
+      const place = { x: x0 + t * ux, y: y0 + t * uy, key: 0, mid: t - middle, enters: Math.max(0, t - to), near: 0 };
+      place.near = Math.hypot(place.x - left, place.y - bottom);
+      (t <= to + 0.5 ? atRest : later).push(place);
     }
-    lanes.push({ cells, whole: wholeCells });
   }
-  // A few dishes take only places where the whole plate shows; more fill the grid in the order
-  // the stream brings places into view.
-  const whole_ = lanes.flatMap((lane) => lane.whole).sort((a, b) => a.key - b.key);
-  const all = lanes.flatMap((lane) => lane.cells).sort((a, b) => a.key - b.key);
-  const cells = (count <= whole_.length ? whole_ : all).slice(0, count);
-  const max = Math.max(0, ...cells.map((cell) => cell.key + step));
+  // Newest first: whole places nearest the seats, then places in the order scrolling brings them in.
+  atRest.sort((a, b) => a.near - b.near);
+  later.sort((a, b) => a.enters - b.enters || a.near - b.near);
+  const cells = [...atRest, ...later].slice(0, count);
+  cells.forEach((cell, index) => { cell.key = index; });
+  const max = Math.max(0, ...cells.map((cell) => (cell as Place).enters));
   return { ux, uy, size, gain: 1 / (Math.abs(ux) + Math.abs(uy)), max, cells, w, h };
 }
 
