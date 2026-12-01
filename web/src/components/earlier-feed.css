@@ -4,6 +4,8 @@
    The fade lines are set from the settings' measured edges (see earlier-feed.tsx). */
 .earlier-feed {
   position: fixed; inset: 0; z-index: 1; overflow: clip;
+  /* Hidden until the first layout has placed every dish, then faded in (see earlier-feed.tsx). */
+  opacity: 0; transition: opacity 700ms ease-out;
   touch-action: none; overscroll-behavior: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   --feed-left: 0px; --feed-left-solid: 0px; --feed-solid: 100%; --feed-gone: 100%;
@@ -38,4 +40,5 @@
   background: rgba(255, 254, 250, 0.95); box-shadow: 0 0 0 1.5px rgba(94, 138, 79, 0.55);
   pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) { .feed-dish { will-change: auto; } }
+.earlier-feed[data-ready] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .earlier-feed { transition: none; } .feed-dish { will-change: auto; } }
