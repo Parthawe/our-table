@@ -5,7 +5,7 @@ import { replayTexts, replayTiming as t } from "../lib/replay";
 
 // Plays the demo replay by doing what a pair would do, one step at a time: Continue, Begin, typing
 // each answer, Done, the reveal, naming, agreeing to leave the plate, tapping two earlier
-// dishes to read their foods, and Finish. Each step waits for the one before it to show on screen. Every shared
+// dishes to read their foods, and clearing the table. Each step waits for the one before it to show on screen. Every shared
 // step takes a tap from each seat (D33): the left seat taps, then the right seat a moment later.
 
 type Turn = keyof typeof replayTexts;
@@ -51,8 +51,9 @@ export function useReplayDriver(active: boolean, step: string, actions: ReplayAc
       const tap = (index: number) => document.querySelectorAll<HTMLButtonElement>(".earlier-feed .feed-dish")[index]?.click();
       at(t.trayFirst, () => tap(1));
       at(t.trayFirst + t.traySecond, () => tap(3));
+      // Then both clear the table, which ends the replay.
       both(t.trayFirst + t.traySecond + t.close);
-    } else if (stage === "finished") at(t.finishedHold, () => latest.current.onFinished());
+    }
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [active, step]);
 }

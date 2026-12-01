@@ -75,3 +75,14 @@ test("the browser engine never asks the server for a Deepgram token and returns 
   assert.ok(BROWSER_TURN_SECONDS >= 60);
   await capture.stopAll();
 });
+
+test("a recognizer that never starts gives up after the start timeout, so the turn can fall back to typing", async () => {
+  class SilentRecognition extends FakeRecognition { start() { this.starts += 1; } }
+  let made: SilentRecognition | null = null;
+  const stream = new BrowserTurnStream({ create: () => (made = new SilentRecognition()), lang: "en-US", startTimeoutMs: 20,
+    onInterim: () => {}, onFinal: () => {}, onDrop: () => assert.fail("no drop") });
+  await assert.rejects(stream.open(), /didn't start/);
+  assert.equal(made!.aborted, true);
+  made!.onend?.();
+  assert.equal(made!.starts, 1, "a late end doesn't restart it");
+});

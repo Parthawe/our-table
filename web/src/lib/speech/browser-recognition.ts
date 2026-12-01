@@ -26,10 +26,14 @@ type Options = {
   lang: string;
   firstSeq?: number;
   now?: () => number;
+  // How long the recognizer may take to start before the turn gives up and falls back to typing.
+  startTimeoutMs?: number;
   onInterim: (text: string) => void;
   onFinal: (segment: Segment) => void;
   onDrop: (reason: string) => void;
 };
+
+export const START_TIMEOUT_MS = 5000;
 
 // Errors that end the turn. "no-speech" (a silent stretch) and "aborted" (our own stop) are not failures.
 const fatal: Record<string, string> = {
@@ -94,8 +98,15 @@ export class BrowserTurnStream {
       this.ended?.();
     };
     return new Promise((resolve, reject) => {
-      recognition.onstart = () => { this.startedAt ||= this.now(); recognition.onstart = null; resolve(); };
-      try { recognition.start(); } catch (error) { reject(error instanceof Error ? error : new Error("Speech recognition couldn't start.")); }
+      // A recognizer that never reports a start would leave Done disabled with no reason given.
+      const timer = setTimeout(() => {
+        recognition.onstart = null;
+        this.finishing = true;
+        try { recognition.abort(); } catch { /* already stopped */ }
+        reject(new Error("Speech recognition didn't start."));
+      }, this.options.startTimeoutMs ?? START_TIMEOUT_MS);
+      recognition.onstart = () => { clearTimeout(timer); this.startedAt ||= this.now(); recognition.onstart = null; resolve(); };
+      try { recognition.start(); } catch (error) { clearTimeout(timer); reject(error instanceof Error ? error : new Error("Speech recognition couldn't start.")); }
     });
   }
 
