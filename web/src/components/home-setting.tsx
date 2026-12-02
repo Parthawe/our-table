@@ -11,8 +11,8 @@ export function HomeSetting({ empty = false }: { empty?: boolean }) {
     // eslint-disable-next-line @next/next/no-img-element -- fixed drawings
     <img className={`piece ${className}`} src={tableArt(name)} alt="" draggable={false} />);
   return <div className={empty ? "home-setting home-setting-empty" : "home-setting"} aria-hidden="true">
-    {art("ot_napkin_seatB_green", "piece-napkin")}{art("ot_fork_seatB_yellow", "piece-fork")}
+    {art("ot_napkin_seatA_yellow", "piece-napkin")}{art("ot_fork_seatB_yellow", "piece-fork")}
     <div className="home-setting-plate"><SharedPlateArt food={empty ? undefined : replayComposition.shapes} /></div>
-    {art("ot_knife_seatB_coral", "piece-knife")}{art("ot_cup", "piece-glass")}
+    {art("ot_knife_seatB_coral", "piece-knife")}{art("ot_cup_seatB", "piece-glass")}
   </div>;
 }
