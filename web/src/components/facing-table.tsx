@@ -7,6 +7,7 @@ import { Fork, Glass, Knife, Napkin, SeatPlateArt, SharedPlateArt, seatColour } 
 import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
+import { FacingMicCheck } from "./facing-mic-check";
 import {
   NOTES, advance, attribute, canSlide, deleteLetter, emptyName, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, typeLetter, type FlowState, type Heard, type SharedName, type SlideContext,
@@ -37,7 +38,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [backend] = useState<TableBackend>(() => replay ? createReplayBackend() : liveBackend);
   const { capture, snapshot } = useSpeechCapture();
   const [status, setStatus] = useState<LiveStatus | null>(null);
-  const [mic, setMic] = useState<"ask" | "opening" | "on" | "off">(replay ? "off" : "ask");
+  const [mic, setMic] = useState<"ask" | "opening" | "check" | "on" | "off">(replay ? "off" : "ask");
   const [micError, setMicError] = useState("");
   const [flow, setFlow] = useState<FlowState>(startFlow);
   const [glow, setGlow] = useState<Record<Slot, boolean>>({ A: false, B: false });
@@ -132,7 +133,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     try {
       capture.setEngine("browser");
       await capture.prepare();
-      setMic("on");
+      setMic("check");
     } catch {
       setMicError("The microphone didn't open. The notes still work; nothing will be transcribed.");
       setMic("off");
@@ -140,7 +141,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   };
 
   useEffect(() => {
-    if (mic !== "on") return;
+    // The plates glow during staff's check too, behind the overlay.
+    if (mic !== "on" && mic !== "check") return;
     let frame = 0;
     const loud: Record<Slot, number> = { A: 0, B: 0 };
     const shown: Record<Slot, boolean> = { A: false, B: false };
@@ -380,10 +382,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
     {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
       <p className="mic-line line-a">Our Table listens while you talk. Nothing is kept unless you both choose.</p>
-      <div className="mic-staff">
+      {mic === "check" ? <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
+        onStart={() => setMic("on")} onSkip={() => { void capture.stopAll(); setMic("off"); }} /> : <div className="mic-staff">
         <button type="button" className="mic-allow" disabled={mic === "opening"} onClick={() => void allowMic()}>{mic === "opening" ? "Opening…" : "Allow microphone"}</button>
         <button type="button" className="mic-skip" onClick={() => setMic("off")}>Continue without it</button>
-      </div>
+      </div>}
       <p className="mic-line line-b">Our Table listens while you talk. Nothing is kept unless you both choose.</p>
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
