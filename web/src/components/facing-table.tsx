@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./facing-table.css";
-import { Fork, Glass, Knife, Napkin, SeatPlateArt, SharedPlateArt, seatColour } from "./facing-setting";
+import { SeatStage, SharedPlateArt, frames, tableArt } from "./facing-setting";
 import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
@@ -47,6 +47,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [composition, setComposition] = useState<Job<Composition>>({ state: "idle" });
   const [name, setName] = useState<SharedName>(emptyName);
   const [moma, setMoma] = useState<MomaWork | null>(null);
+  const [momaShape, setMomaShape] = useState<"landscape" | "portrait">("landscape");
   const [keep, setKeep] = useState<KeepState>({ state: "none" });
   const [replayDone, setReplayDone] = useState(false);
   const [mergedAt, setMergedAt] = useState(false);
@@ -109,7 +110,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     run.current += 1;
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
-    setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setKeep({ state: "none" }); setMergedAt(false);
+    setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
     setReplayDone(false);
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
   }, [capture, mic]);
@@ -253,7 +254,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       },
     }).then(async ({ plate }) => {
       const svg = sharedSvg.current?.querySelector("svg");
-      const keepsake = svg ? await backend.keep({ plateId: plate.id, png: await dishPng(svg, 1024, { x: 0.5, y: 0.5, r: 0.475 }) }) : null;
+      const keepsake = svg ? await backend.keep({ plateId: plate.id, png: await dishPng(svg, 1024) }) : null;
       if (token === run.current) setKeep({ state: "saved", keepsake });
     }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
   }, [kept, dish, keep.state, backend]);
@@ -316,21 +317,16 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     const other: Slot = seat === "A" ? "B" : "A";
     const waiting = slidHere && !flow.slid[other];
     const pileNote = naming ? null : note;
-    return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (orange)" : "Bottom seat (blue)"}>
-      <div className="facing-setting">
-        <div className="setting-left"><Napkin /><Fork /></div>
-        <div className={`seat-plate-wrap${glow[seat] ? " is-glowing" : ""}`} style={{ "--glow": seatColour[seat].main } as React.CSSProperties}>
-          <SeatPlateArt slot={seat} />
-          {pileNote && <NotePile slot={seat} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
-            remaining={Math.max(0, noteIndex("q5") - index - 1)} slid={slidHere} waiting={waiting}
-            canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />}
-          {waiting && <p className="seat-waiting">Waiting for them</p>}
-        </div>
-        <div className="setting-right"><Knife /><Glass /></div>
-      </div>
-      {/* The last notes wait at each person's edge once the plates have come together. */}
+    return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (warm)" : "Bottom seat (cool)"}>
+      {/* The rims paint in once the pair has shared a meal memory (storyboard 06). */}
+      <SeatStage slot={seat} coloured={index >= noteIndex("q3")} glowing={glow[seat]}>
+        {pileNote && <NotePile slot={seat} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
+          slid={slidHere} waiting={waiting} canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />}
+        {pileNote && waiting && <p className="seat-waiting">Waiting for them</p>}
+      </SeatStage>
+      {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
       {naming && note && !(note.key === "keep" && hosted) && <div className="edge-note">
-        <NotePile slot={seat} note={note} next={null} remaining={0} slid={slidHere} waiting={waiting}
+        <NotePile slot={seat} note={note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for them</p>}
       </div>}
@@ -338,16 +334,25 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     </section>;
   };
 
-  const finishedCard = (seat: Slot) => <div key={seat} className={`finished-side side-${seat.toLowerCase()}`}>
-    <p className="finished-name">“{nameText(name) || "Our dish"}”</p>
-    <p className="finished-foods"><span className="by-a">{foodsOf("A")}</span> + <span className="by-b">{foodsOf("B")}</span></p>
-    {moma && <figure className="finished-moma">
+  // The matched work sits in Alfonssette's painted frame, landscape or portrait by its own shape.
+  const frame = frames[momaShape];
+  const finishedCard = <div className="finished-card">
+    <div className="finished-words">
+      <p className="finished-name">{nameText(name) || "Our dish"}</p>
+      <p className="finished-foods"><span className="by-a">{foodsOf("A")}</span> + <span className="by-b">{foodsOf("B")}</span></p>
+    </div>
+    {moma && <figure className={`finished-moma is-${momaShape}`} style={{ aspectRatio: frame.aspect } as React.CSSProperties}>
       {moma.thumbnail && /^https:\/\//.test(moma.thumbnail) && (
         // eslint-disable-next-line @next/next/no-img-element -- MoMA's own image host
-        <img src={moma.thumbnail} alt={`${moma.title} by ${moma.artist}`} />)}
-      <figcaption>{moma.title}, {moma.artist}, {moma.date} · MoMA collection</figcaption>
+        <img className="moma-work" src={moma.thumbnail} alt={`${moma.title} by ${moma.artist}`}
+          style={{ left: `${(frame.hole.left - 0.02) * 100}%`, top: `${(frame.hole.top - 0.02) * 100}%`, width: `${(1.04 - frame.hole.left - frame.hole.right) * 100}%`, height: `${(1.04 - frame.hole.top - frame.hole.bottom) * 100}%` }}
+          onLoad={(event) => { const { naturalWidth: w, naturalHeight: h } = event.currentTarget; if (w && h) setMomaShape(w >= h ? "landscape" : "portrait"); }} />)}
+      {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn frame */}
+      <img className="moma-frame" src={tableArt(frame.file)} alt="" draggable={false} />
+      <figcaption>{moma.title}, {moma.artist}, {moma.date} · MoMA collection<br />
+        <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link></figcaption>
     </figure>}
-    <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
+    {!moma && <Link className="finished-credits is-alone" href="/credits">All credits &amp; public-domain references ›</Link>}
     {keep.state === "saved" && keep.keepsake && <figure className="finished-keep">
       <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
       <figcaption>Scan to keep the dish</figcaption>
@@ -356,12 +361,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
   </div>;
 
-  return <main className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}`}>
+  return <main className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}`}
+    style={{ "--paper-bg": `url("${tableArt("ot_background")}")`, "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
 
     {naming && <div className="shared-centre">
-      <div className={`shared-plate${dish ? " has-dish" : ""}${finished ? " is-white" : ""}`} ref={sharedSvg}>
-        <SharedPlateArt food={dish?.shapes} bleed={!finished} rim={finished} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
+      <div className={`shared-plate${dish ? " has-dish" : ""}`} ref={sharedSvg}>
+        <SharedPlateArt food={dish?.shapes} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
         {composition.state === "pending" && <p className="shared-status">Painting your plate…</p>}
         {composition.state === "error" && <div className="shared-status is-error" role="alert">
           <p>{composition.error}</p>
@@ -372,13 +378,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
           </div>
         </div>}
       </div>
-      {!finished && dish && <div className="name-lines">
-        <div className="name-for-a"><NameLine name={name} placeholder="Name your dish together" /></div>
-        <div className="name-for-b"><NameLine name={name} placeholder="Name your dish together" /></div>
-      </div>}
+      {/* One name line under the plate (storyboard 09), each letter in its writer's colour. */}
+      {!finished && dish && <div className="name-for-b"><NameLine name={name} placeholder="Name your dish together" /></div>}
     </div>}
 
-    {finished && SEATS.map(finishedCard)}
+    {finished && finishedCard}
 
     {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
       <p className="mic-line line-a">Our Table listens while you talk. Nothing is kept unless you both choose.</p>

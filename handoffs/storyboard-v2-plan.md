@@ -36,3 +36,11 @@ Source: "Version 2_Our Table Storyboard-selection.pdf" (Revised flow after QA, "
 3. Recording during Q2 and Q4, and the dish composed after Q4.
 4. Merge, naming keyboards and the finished card with MoMA and credits.
 5. The replay rewritten for the new flow (public site and backup video), then checks at 1920×1080 and 1280×800.
+
+## December 2: Alfonssette's drawings (D38)
+Alfonssette's build guide (a storyboard artifact with every scene composed from the real drawings) replaced the SVG pieces. Built: placemats, white plates that take their painted rims at Q3, drawn glow rings, cutlery, napkins and cups, a drawn note per question with the arrow on the first, the shared plate fading in at the centre, one name line, and the finished screen with the MoMA work in a drawn frame. Files are in `web/public/table` (see its README).
+
+Open with Alfonssette:
+- Seat A's instruction note is a long strip, unlike every other note. The table shows it wider so the text fits.
+- The shared plate exists only with an example dish drawn in it, at 256 px. The table uses its rim with a white centre; a full-size empty shared plate would be sharper.
+- One name line faces seat B, as drawn. Seat A reads it upside down while typing.

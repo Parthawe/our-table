@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import type { Slot } from "../lib/live-types";
-import type { Note } from "../lib/facing-flow";
+import { NOTES, noteIndex, type Note } from "../lib/facing-flow";
+import { arrowArt, noteArt } from "./facing-setting";
 
-// A seat's pile of post-it notes. The top note is the current question; the person slides it off the
-// plate with a finger when they're ready. Under it, a few edges show how many notes are left. After a
-// slide, the next note waits dimmed until the other person has slid theirs.
+// A seat's pile of post-it notes, each one Alfonssette's drawing for that question. The top note is the
+// current question; the person slides it off the plate with a finger when they're ready. The notes
+// still to come lie under it, a little askew, so the pile thins as the meal goes on. After a slide, the
+// next note waits dimmed until the other person has slid theirs.
 //
 // Drags are measured in the seat's own frame: seat A's half of the table is turned 180°, so a
 // movement on the screen is reversed before it moves the note.
@@ -14,21 +16,31 @@ import type { Note } from "../lib/facing-flow";
 const THROW = 110; // px (scaled by --u) a note must travel, or a quick flick, to count as a slide
 const FLICK = 0.6; // px per ms
 
-export function NotePile({ slot, note, next, remaining, slid, waiting, canSlide, onSlide, flyTo }: {
+// A fixed small tilt per note, so the pile looks laid by hand and stays the same on every render.
+const tilt: Record<string, number> = { intro: 0, q1: -5, q2: 3, q3: -3, q4: 4, q5: -4, keep: 3 };
+
+const paper = (slot: Slot, note: Note) => {
+  const art = noteArt(slot, note.key);
+  return { style: { "--paper": `url("${art.src}")`, "--aspect": art.aspect } as React.CSSProperties, light: art.light };
+};
+
+export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlide, onSlide, flyTo }: {
   slot: Slot;
   note: Note | null;
   next: Note | null; // shown dimmed under a slid note
-  remaining: number; // notes left after the current one, for the pile's thickness
+  pile?: boolean; // show the notes still to come under this one (not for the notes waiting at the edge)
   slid: boolean;
   waiting: boolean; // this seat has slid and waits for the other
   canSlide: boolean;
   onSlide: (slot: Slot) => void;
   flyTo?: [number, number]; // where a slid note goes, in the seat's frame (the replay picks a direction)
 }) {
-  const layers = Math.min(remaining, 4);
+  // The notes under this one, up to the naming note, the deepest first. Two show; a thick pile hides the rest.
+  const at = note ? noteIndex(note.key) : -1;
+  const under = pile && at >= 0 ? NOTES.slice(at + 1, noteIndex("q5") + 1).slice(slid ? 1 : 0, (slid ? 1 : 0) + 2).reverse() : [];
   return <div className={`note-pile${waiting ? " is-waiting" : ""}`}>
-    {Array.from({ length: layers }, (_, i) => <div key={i} className="note-edge" style={{ "--i": layers - i } as React.CSSProperties} />)}
-    {next && slid && <div className="post-it is-next" aria-hidden="true"><p>{next.text}</p></div>}
+    {under.map((item) => <div key={item.key} className="note-under" aria-hidden="true" style={{ ...paper(slot, item).style, rotate: `${tilt[item.key]}deg` }} />)}
+    {next && slid && <div className={`post-it is-next${paper(slot, next).light ? " is-light" : ""}`} aria-hidden="true" style={{ ...paper(slot, next).style, rotate: `${tilt[next.key]}deg` }}><p>{next.text}</p></div>}
     {/* Keyed by note, so each new note starts in place. */}
     {note && <TopNote key={note.key} slot={slot} note={note} slid={slid} canSlide={canSlide} onSlide={onSlide} flyTo={flyTo} />}
   </div>;
@@ -74,12 +86,15 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
     }
   };
 
+  const { style: paperStyle, light } = paper(slot, note);
   return <div role="button" tabIndex={0}
     aria-label={canSlide ? `${note.text} Slide this note away when you're ready.` : note.text}
-    className={`post-it${note.key === "intro" ? " is-intro" : ""}${drag ? " is-dragging" : ""}${away ? " is-gone" : ""}${nudge ? ` nudge-${nudge % 2}` : ""}`}
-    style={away ? { translate: `${away[0]}px ${away[1]}px`, rotate: `${away[0] > 0 ? 14 : -14}deg` } : drag ? { translate: `${drag.x}px ${drag.y}px`, rotate: `${drag.x / 30}deg` } : undefined}
+    className={`post-it${note.key === "intro" ? " is-intro" : ""}${light ? " is-light" : ""}${drag ? " is-dragging" : ""}${away ? " is-gone" : ""}${nudge ? ` nudge-${nudge % 2}` : ""}`}
+    style={{ ...paperStyle, ...(away ? { translate: `${away[0]}px ${away[1]}px`, rotate: `${away[0] > 0 ? 14 : -14}deg` } : drag ? { translate: `${drag.x}px ${drag.y}px`, rotate: `${drag.x / 30}deg` } : {}) }}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { pointer.current = null; setDrag(null); }}
     onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && canSlide && !slid) { event.preventDefault(); onSlide(slot); } }}>
-    <p>{note.text}{note.key === "intro" && <span className="note-arrow" aria-hidden="true"> →</span>}</p>
+    <p>{note.text}</p>
+    {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn arrow */}
+    {note.key === "intro" && <img className="note-arrow" src={arrowArt(slot)} alt="" draggable={false} />}
   </div>;
 }

@@ -16,7 +16,8 @@ export async function dishPng(svg: SVGSVGElement, size = 1024, clip?: { x: numbe
     const canvas = document.createElement("canvas");
     canvas.width = rim.naturalWidth; canvas.height = rim.naturalHeight;
     canvas.getContext("2d")?.drawImage(rim, 0, 0);
-    node.setAttribute("href", canvas.toDataURL("image/jpeg", 0.9));
+    // Photos stay JPEG; drawn pieces with transparent edges (the table's plates) stay PNG.
+    node.setAttribute("href", /\.jpe?g(\?|$)/i.test(href) ? canvas.toDataURL("image/jpeg", 0.9) : canvas.toDataURL("image/png"));
   }));
   clone.setAttribute("width", String(size));
   clone.setAttribute("height", String(size));
