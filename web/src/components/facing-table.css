@@ -97,18 +97,18 @@
 @keyframes waiting-in { from { opacity: 0; } }
 @keyframes waiting-breathe { 50% { opacity: 0.6; } }
 
-/* ---- The plate (storyboard 08): the seat plates fade where they are; the shared plate fades in. ---- */
-.facing-table.is-merged .seat-plate, .facing-table.is-merged .art-glow { opacity: 0; pointer-events: none; }
-/* Both plates drift a little towards the middle as they dissolve, just before the shared one appears. */
-.facing-table.is-merged .seat-plate { translate: 0 calc(-46 * var(--u)); }
-.facing-table.is-naming .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; }
-.facing-table.is-naming .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; }
-.facing-table.is-naming .art-placemat { opacity: 0.35; translate: -50% calc(-50% + 70 * var(--u)); }
-.facing-table.is-finished .art-placemat { opacity: 0; }
+/* ---- The plate (storyboard v3, 08–10). The seat plates stay, their notes gone, and carry a line each
+   (08); then the cutlery, napkins and cups slide off and a bubble opens towards each person (08b); the
+   naming happens in the bubbles (09). At the end only the shared plate stays (10). ---- */
+.facing-table.is-merged .art-glow { opacity: 0; }
+.facing-table.is-scene-bubbles .setting-left, .facing-table.is-scene-naming .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
+.facing-table.is-scene-bubbles .setting-right, .facing-table.is-scene-naming .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
+.facing-table.is-finished .art-placemat, .facing-table.is-finished .seat-plate, .facing-table.is-finished .art-glow,
+.facing-table.is-finished .setting-left, .facing-table.is-finished .setting-right { opacity: 0; transition: opacity 800ms ease-out; }
 
 .shared-centre { position: absolute; inset: 0; pointer-events: none; }
 .shared-plate {
-  position: absolute; left: 50%; top: 50%; width: calc(370 * var(--u)); aspect-ratio: 1; translate: -50% -50%;
+  position: absolute; left: 50%; top: 50%; width: calc(332 * var(--u)); aspect-ratio: 1; translate: -50% -50%;
   animation: plate-in 1500ms cubic-bezier(.2, .6, .3, 1) 900ms both;
   transition: translate 1200ms cubic-bezier(.4, 0, .2, 1), width 1200ms cubic-bezier(.4, 0, .2, 1);
 }
@@ -129,8 +129,7 @@
 @keyframes plate-in { from { opacity: 0; scale: 0.9; } to { opacity: 1; scale: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* ---- Naming (storyboard 09): one name line under the plate, a keyboard at each edge. ---- */
-.name-for-b { position: absolute; left: 50%; top: calc(50% + 198 * var(--u)); width: calc(560 * var(--u)); translate: -50% 0; animation: fade-in 600ms ease-out 400ms both; }
+/* ---- Naming (storyboard 09): in the bubbles, a keyboard at each edge. ---- */
 .name-line {
   min-height: calc(64 * var(--u)); padding-bottom: calc(10 * var(--u)); text-align: center; white-space: pre-wrap;
   background: var(--name-line) left bottom / 100% auto no-repeat; animation: line-draw 900ms cubic-bezier(.5, 0, .2, 1) both;
@@ -325,3 +324,52 @@
 .manners-edge .note-pile { width: 100%; }
 .manners-edge .post-it p { font-size: calc(19 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .manners-card { animation: none; } }
+
+/* ---- Storyboard v3 ---- */
+/* 06: the cue line at the centre of the table, once for each person (the top copy turned). */
+.cue-line { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; gap: calc(14 * var(--u)); justify-items: center; pointer-events: none; z-index: 3; }
+.cue-line p {
+  margin: 0; padding: calc(6 * var(--u)) calc(18 * var(--u)); border-radius: calc(8 * var(--u)); background: #fffdf7;
+  font-family: var(--font-caveat), cursive; font-size: calc(30 * var(--u)); line-height: 1.1; color: #2b241d;
+  animation: cue 2800ms ease-in-out both;
+}
+.cue-line .cue-a { rotate: 180deg; }
+@keyframes cue { 0% { opacity: 0; } 14%, 86% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 04–05: symbols, one pen stroke each, drawn on beside the place setting of the person they face. */
+.table-symbol {
+  position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--size) * var(--u)); aspect-ratio: 1;
+  translate: -50% -50%; rotate: var(--tilt); overflow: visible; pointer-events: none; transition: opacity 800ms ease-out;
+}
+.table-symbol path { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: symbol-draw 400ms ease-out both; }
+.table-symbol.from-a path { stroke: var(--a); }
+.table-symbol.from-b path { stroke: var(--b); }
+@keyframes symbol-draw { to { stroke-dashoffset: 0; } }
+.facing-table.is-finished .table-symbol { opacity: 0; }
+
+/* 08: a line on each seat plate, in its white centre, below where the shared plate overlaps it. */
+.seat-message { position: absolute; left: 50%; top: 60%; width: 58%; translate: -50% -50%; text-align: center; z-index: 2; }
+.seat-message p { margin: 0; animation: fade-in 600ms ease-out 1800ms both; }
+.seat-message-line { font-family: var(--font-caveat), cursive; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.08; }
+.seat-message-signature { margin-top: calc(10 * var(--u)) !important; font-size: calc(15 * var(--u)); color: #4b4036; animation-delay: 2100ms !important; }
+.half-a .seat-message-line { color: var(--a-dark); }
+.half-b .seat-message-line { color: var(--b-dark); }
+
+/* 08b–09: the bubble opens from the shared plate towards its person, its tail pointing back at it. */
+.seat-bubble {
+  position: absolute; left: 50%; top: calc(186 * var(--u)); width: calc(520 * var(--u)); translate: -50% 0; z-index: 3;
+  padding: calc(14 * var(--u)) calc(24 * var(--u)); border: calc(2 * var(--u)) solid #2b241d; border-radius: calc(16 * var(--u)); background: #fffdf7;
+  text-align: center; transform-origin: 50% 0; animation: bubble-in 350ms cubic-bezier(.2, .8, .3, 1.3) both;
+}
+.bubble-a { animation-delay: 150ms; }
+.seat-bubble::before {
+  content: ""; position: absolute; left: 50%; top: calc(-15 * var(--u)); width: calc(26 * var(--u)); height: calc(26 * var(--u));
+  translate: -50% 0; rotate: 45deg; background: #fffdf7; border-left: calc(2 * var(--u)) solid #2b241d; border-top: calc(2 * var(--u)) solid #2b241d;
+}
+@keyframes bubble-in { 0% { scale: 0.6; opacity: 0; } 70% { scale: 1.05; opacity: 1; } 100% { scale: 1; } }
+.bubble-text { position: relative; animation: fade-in 300ms ease-out 150ms both; }
+.bubble-text p { margin: 0; }
+.bubble-link { font-family: var(--font-caveat), cursive; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.1; }
+.bubble-line { margin-top: calc(4 * var(--u)) !important; font-size: calc(16 * var(--u)); line-height: 1.35; color: #3b3128; }
+.seat-bubble .name-line { min-height: calc(52 * var(--u)); font-size: calc(40 * var(--u)); }
+@media (prefers-reduced-motion: reduce) { .table-symbol path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }

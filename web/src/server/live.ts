@@ -5,6 +5,8 @@ import type { SearchResult, StoryInput } from "./checks.ts";
 import { searchCollection } from "./moma.ts";
 import { motifKeys } from "../lib/live-types.ts";
 import type { CollectionResult, CollectionSearch, Composition, MomaWork, StoryLayer } from "../lib/live-types.ts";
+import { cleanListening, cleanWords, listeningSchema, wordsSchema } from "./table-words.ts";
+import type { Listening, TableWords } from "../lib/table-words-types.ts";
 
 const MAX_TURN_CHARS = 2500;
 
@@ -112,4 +114,66 @@ async function claudePicks(results: SearchResult[], input: { components: { id: s
     effort: "low",
   });
   return acceptPicks(raw, pool, input.components);
+}
+
+// ---------- Storyboard v3: symbols and the cue line, then the plate messages and bubbles ----------
+
+
+const LISTEN_SYSTEM = `You listen at Our Table, where two people sit facing each other and tell each other stories over a meal.
+${SOURCE_RULES}
+
+From each person's answer, pick up to four concrete, drawable things that carry the memory: places, objects, animals, weather, vehicles, furniture. Never food, dishes, ingredients, kitchens or cooking things. Use the word exactly as they said it, in the order they said it. For each, draw a small doodle as ONE continuous pen stroke: an SVG path in a 100 by 100 box, starting with a single M, at most 12 segments (L, Q or C), no fill, the whole thing recognizable at 60 pixels. If a person said nothing drawable, give them none.
+
+After the meal question only, also write the cue: what the two meal stories have in common, 4 to 6 words, starting "You both". Prefer a place or a person over a food, for example "You both shared a kitchen." or "You both cooked for someone." After any other question, leave the cue empty.`;
+
+export async function listenFor(note: "q2" | "q3", textA: string, textB: string): Promise<Listening> {
+  const question = note === "q2" ? "A meal that reminds you of someone? The person, the kitchen, the table." : "Something good that happened to you recently, big or small?";
+  const raw = await structuredCall({
+    route: "listen",
+    system: LISTEN_SYSTEM,
+    user: [
+      `<question kind="${note === "q2" ? "meal" : "good news"}">${question}</question>`,
+      `<answer seat="A">\n${textA}\n</answer>`,
+      `<answer seat="B">\n${textB}\n</answer>`,
+    ].join("\n"),
+    schema: listeningSchema,
+    maxTokens: 3000,
+    effort: "low",
+  });
+  return cleanListening(raw, note, { A: textA, B: textB });
+}
+
+const WORDS_SYSTEM = `You write the few lines Our Table says when a pair's shared plate arrives. Two people sat facing each other and answered: a meal that reminds them of someone, something good that happened recently, and the one detail from the other's story that stayed with them. The table has already painted one dish from both meals.
+${SOURCE_RULES}
+
+The table speaks as itself, never as an AI.
+
+Plate messages, one per person, 6 to 9 words, in the second person, to that person. Use one real thing from their good news or from the detail the other person kept from their story: name the topic lightly, never retell it. Use a verb of carrying, holding or gladness. Never keep, take, learn or remember; no advice, no questions, no superlatives, never the word stranger. Refer to the other person as "they" (no names are known). Give both equal weight and never the same line twice. Examples of the tone: "They carry your rooftop Sundays now." / "They're glad about your news."
+
+The speech bubble, three lines spoken to both: (1) the link between the two meal stories, at most 7 words, ending "so one plate." (2) the dish as painted: one person's food in or on the other's, with one texture word and one position word, using the plate's own food names. (3) "One plate, because you …" with what they did for each other at this table (listened, laughed, stayed).
+
+The ingredients line: the plate's foods joined by " · ".`;
+
+export async function writeTableWords(input: {
+  mealA: string; mealB: string; newsA: string; newsB: string; listeningA: string; listeningB: string;
+  components: { id: string; label: string; source_slot: "A" | "B" }[];
+}): Promise<TableWords> {
+  const optional = (tag: string, seat: string, text: string, extra = "") => text ? `<${tag} seat="${seat}"${extra}>\n${text}\n</${tag}>` : "";
+  const raw = await structuredCall({
+    route: "words",
+    system: WORDS_SYSTEM,
+    user: [
+      optional("meal_memory", "A", input.mealA),
+      optional("meal_memory", "B", input.mealB),
+      optional("good_news", "A", input.newsA),
+      optional("good_news", "B", input.newsB),
+      optional("detail_kept", "A", input.listeningA, ` about="B's story"`),
+      optional("detail_kept", "B", input.listeningB, ` about="A's story"`),
+      `<plate>\n${input.components.map((item) => `${item.label} (seat ${item.source_slot})`).join("\n")}\n</plate>`,
+    ].filter(Boolean).join("\n"),
+    schema: wordsSchema,
+    maxTokens: 2000,
+    effort: "low",
+  });
+  return cleanWords(raw, input.components.map((item) => item.label));
 }

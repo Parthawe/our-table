@@ -1,9 +1,16 @@
 import type { Composition, LiveStatus, SavedPlate, StoryLayer } from "./live-types.ts";
+import type { Listening, TableWords } from "./table-words-types.ts";
 
 // Everything the live encounter asks of the outside world, in one place. The live table uses the
 // local server's routes; the demo replay (?replay=1) swaps in authored fixtures that make no requests.
 
 export type ComposeRequest = { requestId: string; mealA: string; mealB: string };
+// Storyboard v3: the symbols and cue as a spoken question ends, and the table's lines once the dish is out.
+export type ListenRequest = { requestId: string; note: "q2" | "q3"; textA: string; textB: string };
+export type WordsRequest = {
+  requestId: string; mealA: string; mealB: string; newsA: string; newsB: string; listeningA: string; listeningB: string;
+  components: { id: string; label: string; source_slot: "A" | "B" }[];
+};
 export type StoryRequest = {
   requestId: string; mealA: string; mealB: string; listeningA: string; listeningB: string;
   components: { id: string; label: string; source_slot: "A" | "B" }[];
@@ -16,6 +23,8 @@ export type TableBackend = {
   status(): Promise<LiveStatus | null>;
   compose(body: ComposeRequest): Promise<Composition>;
   story(body: StoryRequest): Promise<StoryLayer>;
+  listen(body: ListenRequest): Promise<Listening>;
+  words(body: WordsRequest): Promise<TableWords>;
   savePlate(body: SaveRequest): Promise<{ plate: SavedPlate }>;
   listPlates(): Promise<SavedPlate[]>;
   // After both agree: store the dish image and get the phone link and its QR code. The replay keeps nothing.
@@ -35,6 +44,8 @@ export const liveBackend: TableBackend = {
   status: () => fetch("/api/live/status", { cache: "no-store" }).then((r) => r.json()).then((data) => data.error ? null : data as LiveStatus),
   compose: (body) => post<Composition>("/api/live/compose", body),
   story: (body) => post<StoryLayer>("/api/live/story", body),
+  listen: (body) => post<Listening>("/api/live/listen", body),
+  words: (body) => post<TableWords>("/api/live/words", body),
   savePlate: (body) => post<{ plate: SavedPlate }>("/api/live/plates", body),
   listPlates: async () => {
     const response = await fetch("/api/live/plates", { cache: "no-store" }).catch(() => { throw new Error("The local server couldn't be reached."); });

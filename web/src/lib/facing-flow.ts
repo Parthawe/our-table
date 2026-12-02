@@ -10,17 +10,18 @@ export type Note = {
   text: string;
   // Spoken questions: the safety net needs both seats to have been heard before a note slides.
   spoken: boolean;
-  // Q2 and Q4 are transcribed; Q1 and Q3 are spoken but never recorded.
-  record: "meal" | "listening" | null;
+  // Q2, Q3 and Q4 are transcribed (storyboard v3 draws symbols from Q3's good news); Q1 is spoken
+  // but never recorded.
+  record: "meal" | "news" | "listening" | null;
 };
 
 export const NOTES: readonly Note[] = [
   { key: "intro", text: "When you're ready, slide this note away. The next one comes when you've both slid yours. Try it", spoken: false, record: null },
   { key: "q1", text: "What did you eat today, and where were you?", spoken: true, record: null },
   { key: "q2", text: "A meal that reminds you of someone? The person, the kitchen, the table.", spoken: true, record: "meal" },
-  { key: "q3", text: "Something good that happened to you recently, big or small?", spoken: true, record: null },
+  { key: "q3", text: "Something good that happened to you recently, big or small?", spoken: true, record: "news" },
   { key: "q4", text: "One detail from their story that stayed with you, and why?", spoken: true, record: "listening" },
-  { key: "q5", text: "What would you name this dish? Name it together. Type below.", spoken: false, record: null },
+  { key: "q5", text: "What would you name this dish? Name it together.", spoken: false, record: null },
   { key: "keep", text: "Keep this plate? Slide this note to leave it on the table and take it on your phone.", spoken: false, record: null },
 ];
 export const noteIndex = (key: NoteKey) => NOTES.findIndex((note) => note.key === key);
