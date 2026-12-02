@@ -17,14 +17,16 @@ export const seatColour: Record<Slot, { main: string; dark: string; tint: string
   B: { main: "#2c55b5", dark: "#1f3d86", tint: "#dfe6f6" },
 };
 
-const seatFiles: Record<Slot, Record<"placemat" | "white" | "colour" | "glow" | "napkin" | "fork" | "knife" | "arrow", string>> = {
+// The napkins are swapped on purpose (storyboard v3): the cool green one on A's warm mat, the warm
+// yellow one on B's cool mat.
+const seatFiles: Record<Slot, Record<"placemat" | "white" | "colour" | "glow" | "napkin" | "fork" | "knife" | "cup" | "arrow", string>> = {
   A: {
     placemat: "ot_placemat_seatA_warm", white: "ot_plate_seatA_1-white", colour: "ot_plate_seatA_2-color", glow: "ot_glow_seatA_warm",
-    napkin: "ot_napkin_seatA_yellow", fork: "ot_fork_seatA_turquoise", knife: "ot_knife_seatA_green", arrow: "ot_note_arrow_seatA",
+    napkin: "ot_napkin_seatB_green", fork: "ot_fork_seatA_turquoise", knife: "ot_knife_seatA_green", cup: "ot_cup_seatA", arrow: "ot_note_arrow_seatA",
   },
   B: {
     placemat: "ot_placemat_seatB_cool", white: "ot_plate_seatB_1-white", colour: "ot_plate_seatB_2-color", glow: "ot_glow_seatB_cool",
-    napkin: "ot_napkin_seatB_green", fork: "ot_fork_seatB_yellow", knife: "ot_knife_seatB_coral", arrow: "ot_note_arrow_seatB",
+    napkin: "ot_napkin_seatA_yellow", fork: "ot_fork_seatB_yellow", knife: "ot_knife_seatB_coral", cup: "ot_cup_seatB", arrow: "ot_note_arrow_seatB",
   },
 };
 export const arrowArt = (slot: Slot) => tableArt(seatFiles[slot].arrow);
@@ -33,8 +35,8 @@ export const arrowArt = (slot: Slot) => tableArt(seatFiles[slot].arrow);
 const noteNumber: Record<NoteKey, string> = { intro: "0-instruction", q1: "1-q1", q2: "2-q2", q3: "3-q3", q4: "4-q4", q5: "5-q5", keep: "5-q5" };
 // Width over height of each drawing, so the paper keeps its shape.
 const noteAspect: Record<Slot, Record<Exclude<NoteKey, "keep">, number>> = {
-  A: { intro: 245 / 112, q1: 296 / 253, q2: 291 / 267, q3: 304 / 278, q4: 293 / 287, q5: 287 / 284 },
-  B: { intro: 268 / 250, q1: 271 / 260, q2: 263 / 261, q3: 265 / 265, q4: 262 / 254, q5: 259 / 253 },
+  A: { intro: 277 / 247, q1: 267 / 223, q2: 266 / 216, q3: 294 / 255, q4: 284 / 257, q5: 269 / 280 },
+  B: { intro: 229 / 221, q1: 257 / 247, q2: 224 / 223, q3: 252 / 247, q4: 241 / 225, q5: 228 / 223 },
 };
 // The darkest papers take light writing.
 const lightInk = new Set(["B:q1", "B:q3"]);
@@ -59,7 +61,7 @@ export function SeatStage({ slot, coloured, glowing, children }: { slot: Slot; c
       {children}
     </div>
     <div className="setting-left">{art(file.napkin, "art-napkin")}{art(file.fork, "art-fork")}</div>
-    <div className="setting-right">{art(file.knife, "art-knife")}{art("ot_cup", "art-cup")}</div>
+    <div className="setting-right">{art(file.knife, "art-knife")}{art(file.cup, "art-cup")}</div>
   </div>;
 }
 
@@ -78,9 +80,10 @@ export function SharedPlateArt({ food, label, animate = false }: { food?: PlateS
   </svg>;
 }
 
-// The picture frame for the matched MoMA work: landscape or portrait by the work's shape. The opening
-// is where the drawing's hole is, in fractions of the frame (measured from the files).
+// The picture frame for the matched MoMA work: the brown frames (storyboard v3), landscape or portrait
+// by the work's shape. The opening is where the drawing's hole is, in fractions of the frame
+// (measured from the files). The bronze frames are spares.
 export const frames = {
-  landscape: { file: "ot_shared_frame-horizontal_bronze", aspect: 505 / 494, hole: { left: 0.267, top: 0.249, right: 0.2, bottom: 0.304 } },
-  portrait: { file: "ot_shared_frame-vertical_bronze", aspect: 442 / 520, hole: { left: 0.197, top: 0.137, right: 0.149, bottom: 0.138 } },
+  landscape: { file: "ot_shared_frame-horizontal_brown", aspect: 652 / 603, hole: { left: 0.183, top: 0.219, right: 0.199, bottom: 0.245 } },
+  portrait: { file: "ot_shared_frame-vertical_brown", aspect: 557 / 677, hole: { left: 0.142, top: 0.115, right: 0.149, bottom: 0.121 } },
 } as const;

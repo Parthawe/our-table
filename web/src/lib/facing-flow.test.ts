@@ -10,7 +10,7 @@ const listening: SlideContext = { micOn: true, nameReady: false };
 
 test("the notes are the storyboard's: an instruction, five questions, then the keep choice; only Q2 and Q4 are recorded", () => {
   assert.deepEqual(NOTES.map((note) => note.key), ["intro", "q1", "q2", "q3", "q4", "q5", "keep"]);
-  assert.deepEqual(NOTES.filter((note) => note.record).map((note) => [note.key, note.record]), [["q2", "meal"], ["q4", "listening"]]);
+  assert.deepEqual(NOTES.filter((note) => note.record).map((note) => [note.key, note.record]), [["q2", "meal"], ["q3", "news"], ["q4", "listening"]]);
   assert.ok(NOTES.every((note) => !/\d\./.test(note.text)), "no numbers on the notes");
 });
 

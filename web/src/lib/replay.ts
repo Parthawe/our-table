@@ -1,3 +1,4 @@
+import type { Listening, TableWords } from "./table-words-types.ts";
 import { drawElements, type FoodElement } from "../server/food-art.ts";
 import type { Composition, LiveStatus, MotifKey, SavedPlate, Slot, StoryLayer } from "./live-types.ts";
 import type { TableBackend } from "./table-backend.ts";
@@ -15,6 +16,42 @@ export const replayTexts = {
   listening_a: "The peas. That she made something so ordinary and still stayed until you finished it. That's what looking after someone is.",
   listening_b: "That he never stopped trying new sauces. He didn't get to be a chef, but you were his restaurant every Sunday.",
 } as const;
+// Q3, the good news, for the face-to-face table only (storyboard v3 draws symbols from it).
+export const replayNews = {
+  A: "I finally got my bike fixed and rode it to the park by the river this morning.",
+  B: "My sister called from the airport. She's moving back, and her cat is coming on the plane too.",
+} as const;
+
+// What Claude would return for the replay's answers (storyboard v3): symbols drawn as one pen stroke,
+// the cue line after the meal question, and the table's lines once the dish is out.
+const stroke = {
+  bed: "M10 40 L10 75 L10 62 L90 62 L90 75 L90 50 Q70 44 50 50 L30 50 Q18 44 14 52",
+  bike: "M10 70 Q25 50 40 70 Q25 90 10 70 L40 70 L55 45 L70 70 Q85 50 90 70 Q85 90 70 70",
+  tree: "M50 92 L50 58 Q24 62 30 42 Q30 18 50 22 Q72 18 70 42 Q76 62 50 58",
+  river: "M5 55 Q20 40 35 55 Q50 70 65 55 Q80 40 95 55",
+  plane: "M10 55 L45 50 L60 20 L68 22 L60 50 L90 45 Q97 50 90 55 L60 58 L68 85 L60 87 L45 60 L10 55",
+  cat: "M30 85 Q24 55 35 45 L30 24 L45 37 Q55 34 62 37 L72 24 L68 45 Q80 55 72 85 Q55 92 30 85",
+};
+export const replayListening: Record<"q2" | "q3", Listening> = {
+  q2: { cue: "You both had someone who cooked.", symbols: [{ seat: "B", word: "bed", d: stroke.bed }] },
+  q3: {
+    cue: null,
+    symbols: [
+      { seat: "A", word: "bike", d: stroke.bike }, { seat: "A", word: "park", d: stroke.tree }, { seat: "A", word: "river", d: stroke.river },
+      { seat: "B", word: "plane", d: stroke.plane }, { seat: "B", word: "cat", d: stroke.cat },
+    ],
+  },
+};
+export const replayWords: TableWords = {
+  messages: { A: "They carry your dad's Sunday sauces now.", B: "They're glad your sister is coming home." },
+  signature: "Two stories. One table.",
+  bubble: {
+    link: "Two family kitchens, so one plate.",
+    dish: "His crisp fish on her Maggi, peas scattered on top.",
+    why: "One plate, because you listened to each other.",
+  },
+  ingredients: "Crisp fish · coconut-tomato sauce · vegetable Maggi · peas",
+};
 
 const element = (component_id: string, form: FoodElement["form"], x: number, y: number, size: number, rotation: number,
   main: FoodElement["main"], accent: FoodElement["accent"]): FoodElement => ({ component_id, form, x, y, size, rotation, main, accent });
@@ -130,6 +167,8 @@ export function createReplayBackend(): TableBackend {
     status: async () => replayStatus,
     compose: async () => { await wait(1200); return replayComposition; },
     story: async () => { await wait(1500); return replayStory; },
+    listen: async ({ note }) => { await wait(900); return replayListening[note]; },
+    words: async () => { await wait(1100); return replayWords; },
     savePlate: async ({ plate }) => {
       await wait(400);
       const saved: SavedPlate = { ...plate, id: `replay-this-pair-${(kept += 1)}`, saved_at: new Date().toISOString(), consent: "both_seats_agreed_on_screen",
