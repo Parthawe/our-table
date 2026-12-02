@@ -3,33 +3,45 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Credits" };
 
-// Every public-domain image and reference behind the table's art style, and how MoMA works are
-// matched and credited (storyboard V2, frame 10: "All credits & public-domain references").
-const references = [
+// Who made what, what Claude does at the table, how MoMA works are matched and credited, and every
+// public-domain image and reference (storyboard frame 10: "All credits & public-domain references").
+// The corner table (/table-mode?layout=corner) is the earlier layout, kept as a fallback.
+const cornerReferences = [
   { what: "Tablecloth texture: Fabric 019", who: "ambientCG", licence: "CC0 1.0", href: "https://ambientcg.com/view?id=Fabric019" },
   { what: "Plate (1935/1942), watercolour, graphite and gouache, Index of American Design, 1943.8.7221", who: "National Gallery of Art, Washington", licence: "Public domain (NGA Open Access)", href: "https://www.nga.gov/artworks/19419-plate" },
   { what: "Plate, redware with slip decoration (1815–25), 13.206.3", who: "The Metropolitan Museum of Art", licence: "Public domain (Met Open Access, CC0)", href: "https://www.metmuseum.org/art/collection/search/5962" },
   { what: "Plate, redware (1816), 17.99", who: "The Metropolitan Museum of Art", licence: "Public domain (Met Open Access, CC0)", href: "https://www.metmuseum.org/art/collection/search/5978" },
   { what: "Plate with scalloped rim (late 17th–early 18th century), 29.100.310", who: "The Metropolitan Museum of Art", licence: "Public domain (Met Open Access, CC0)", href: "https://www.metmuseum.org/art/collection/search/48815" },
   { what: "Index of American Design plate and bowl renderings (style reference for the gouache, pencil and marker look)", who: "National Gallery of Art, Washington", licence: "Public domain (NGA Open Access)", href: "https://www.nga.gov/collection/art-object-page.18288.html" },
-  { what: "Caveat typeface", who: "Impallari Type", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Caveat" },
 ];
+const typeface = { what: "Caveat typeface", who: "Impallari Type", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Caveat" };
+
+const reference = (item: typeof typeface) => <li key={item.href}>
+  <a href={item.href} target="_blank" rel="noreferrer">{item.what}</a>
+  <span>{item.who} · {item.licence}</span>
+</li>;
 
 export default function CreditsPage() {
   return <div className="credits-page">
     <h1>Credits</h1>
-    <p>Our Table is by Parth and Alfonssette for the MoMA × Anthropic Creative Sprint. Each dish is drawn by Claude from the two meal memories, using an authored library of painted food forms.</p>
+    <p>Our Table is by Parth and Alfonssette for the MoMA × Anthropic Creative Sprint.</p>
     <h2>The table</h2>
-    <p>The place settings, plates, notes, glow, name line and picture frames are Alfonssette&apos;s coloured-pencil drawings for this project. The dish in the middle of the shared plate is Claude&apos;s, painted from the food library.</p>
+    <p>The place settings, plates, notes, glow, name line, cups and picture frames are Alfonssette&apos;s coloured-pencil drawings for this project.</p>
+    <h2>What Claude does</h2>
+    <p>Claude (Haiku 5.5) listens to what the two people tell each other and answers in drawings and a few lines:</p>
+    <ul className="credits-list">
+      <li>While each person talks about a meal and their good news, it picks up to four things from their story (never food) and draws each as a single line beside the other person&apos;s place. When its drawing doesn&apos;t pass the table&apos;s checks, the table draws the same word from a set of line drawings made for this project.</li>
+      <li>It writes the line that joins the two meal stories, a line on each plate, the speech bubbles and the ingredients line.</li>
+      <li>It paints the dish on the shared plate from both meals, using an authored library of painted food forms, and helps choose the MoMA work.</li>
+    </ul>
+    <p>Speech is turned into text by the browser&apos;s own speech recognition (in Chrome, that audio goes to Google). Nothing is kept unless both people choose to keep their plate.</p>
     <h2>MoMA collection</h2>
     <p>Each finished plate shows one work from The Museum of Modern Art&apos;s collection that connects to its foods, found through MoMA&apos;s collection data. The plate credits the work by title, artist and year, and the work&apos;s page on moma.org has its full credit line.</p>
+    <h2>Type</h2>
+    <ul>{reference(typeface)}</ul>
     <h2>Public-domain images and references</h2>
-    <ul>
-      {references.map((item) => <li key={item.href}>
-        <a href={item.href} target="_blank" rel="noreferrer">{item.what}</a>
-        <span>{item.who} · {item.licence}</span>
-      </li>)}
-    </ul>
+    <p>Used by the earlier corner layout of the table, which is kept as a fallback.</p>
+    <ul>{cornerReferences.map(reference)}</ul>
     <p className="credits-note">The visual direction follows Alfonssette&apos;s moodboard. The Pinterest images in it were references only; none of them is reproduced here.</p>
     <p><Link href="/">Back to Our Table</Link></p>
   </div>;

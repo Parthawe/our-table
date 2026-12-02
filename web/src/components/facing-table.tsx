@@ -828,7 +828,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   </div>;
 
   return <main ref={mainRef} className={`facing-table${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
-    style={{ "--paper-bg": `url("${tableArt("ot_background")}")`, "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
+    style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
     {ring}
     {/* Storyboard 06: the cue line, once for each person. */}
