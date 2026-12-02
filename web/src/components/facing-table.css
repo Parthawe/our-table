@@ -139,6 +139,17 @@
 .key-space { min-width: calc(260 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 500; }
 @keyframes keyboard-in { from { translate: -50% 130%; } to { translate: -50% 0; } }
 
+.facing-table.is-asking .shared-plate { width: calc(310 * var(--u)); }
+/* When the table didn't hear someone's meal, they type it in a few words above their keyboard. */
+.memory-ask { position: absolute; left: 50%; bottom: calc(256 * var(--u)); width: calc(640 * var(--u)); translate: -50% 0; animation: fade-in 600ms ease-out 500ms both; }
+.memory-prompt { margin: 0 0 calc(4 * var(--u)); text-align: center; font-family: var(--font-caveat), cursive; font-size: calc(25 * var(--u)); line-height: 1.15; color: #3b3128; }
+.memory-row { display: flex; align-items: flex-end; gap: calc(14 * var(--u)); }
+.memory-row .name-line { flex: 1; min-height: calc(46 * var(--u)); font-size: calc(30 * var(--u)); }
+.memory-row .name-placeholder { font-size: calc(24 * var(--u)); }
+.memory-done { flex: none; min-height: calc(48 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: 99px; border: 0; background: #3f6b30; color: #fff; font-size: calc(18 * var(--u)); font-weight: 600; pointer-events: auto; }
+.memory-done:disabled { background: #b9b2a5; }
+.memory-waiting { position: absolute; left: 50%; bottom: calc(120 * var(--u)); translate: -50% 0; margin: 0; padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.9); font-size: calc(18 * var(--u)); font-weight: 600; color: #5d554a; }
+
 /* The last notes wait at each person's edge, to their right, once the shared plate is out. */
 .edge-note { position: absolute; right: calc(170 * var(--u)); bottom: calc(46 * var(--u)); width: calc(200 * var(--u)); aspect-ratio: 1; animation: fade-in 700ms ease-out 600ms both; }
 .edge-note .note-pile { width: 100%; rotate: 8deg; }

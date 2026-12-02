@@ -32,6 +32,10 @@ const GLOW_HOLD_MS = 450;
 
 type Job<T> = { state: "idle" | "pending" | "ready" | "error"; data?: T; error?: string };
 type KeepState = { state: "none" | "saving" | "saved" | "error"; keepsake?: Keepsake | null; error?: string };
+// When the table didn't hear a meal memory (no microphone, or nothing transcribed), that person types it
+// in a few words on their own keyboard before the plate is painted.
+type Ask = { seats: Slot[]; text: Record<Slot, SharedName>; done: Record<Slot, boolean> };
+const MEMORY_MAX = 160;
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export default function FacingTable({ replay = false, idleSeconds = 180 }: { replay?: boolean; idleSeconds?: number }) {
@@ -52,10 +56,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [replayDone, setReplayDone] = useState(false);
   const [mergedAt, setMergedAt] = useState(false);
   const [composeRequested, setComposeRequested] = useState(0);
+  const [ask, setAsk] = useState<Ask | null>(null);
   const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
   // One id per encounter, so a save retried after a lost answer can't leave a second plate.
   const contribution = useRef(newId("contribution"));
   const flowRef = useRef(flow);
+  const dishRef = useRef(false);
+  const failedRef = useRef(false);
   const sharedSvg = useRef<HTMLDivElement>(null);
   // Sound heard on each seat's channel since the last finished phrase (see attribute()).
   const energy = useRef<[number, number]>([0, 0]);
@@ -68,6 +75,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const dish = composition.data;
 
   useEffect(() => { flowRef.current = flow; }, [flow]);
+  useEffect(() => { dishRef.current = !!dish; failedRef.current = composition.state === "error"; }, [dish, composition.state]);
   useEffect(() => { if (!replay) liveBackend.status().then(setStatus).catch(() => setStatus(null)); }, [replay]);
 
   // ---- Moving on ---------------------------------------------------------------------------------
@@ -111,7 +119,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
-    setReplayDone(false);
+    setAsk(null); setReplayDone(false);
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
   }, [capture, mic]);
 
@@ -119,6 +127,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const hiddenKey = useCallback(() => {
     const current = flowRef.current;
     if (current.index >= NOTES.length - 1 || (current.index === noteIndex("keep") && hosted)) { reset(); return; }
+    // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
+    if (current.index === noteIndex("q5") && !dishRef.current) { if (failedRef.current) reset(); return; }
     const next = advance(current);
     setFlow(next); enter(next.index, run.current);
   }, [enter, hosted, reset]);
@@ -200,16 +210,19 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     if (!composeRequested) return;
     const token = run.current;
     // What stayed with each listener travels with the memory it came from (storyboard frame 07).
+    const told = (seat: Slot) => ask?.done[seat] ? nameText(ask.text[seat]) : heardText(meals, seat);
     const memory = (seat: Slot, listener: Slot) => {
-      const told = heardText(meals, seat), stayed = heardText(listens, listener);
-      return stayed ? `${told}\nWhat stayed with the other person: ${stayed}` : told;
+      const stayed = heardText(listens, listener);
+      return stayed ? `${told(seat)}\nWhat stayed with the other person: ${stayed}` : told(seat);
     };
-    const mealA = memory("A", "B"), mealB = memory("B", "A");
-    if (heardText(meals, "A").length < 3 || heardText(meals, "B").length < 3) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reporting a request that can't be made
-      setComposition({ state: "error", error: "The table didn't hear both meal memories." });
+    const missing = SEATS.filter((seat) => told(seat).length < 3);
+    if (missing.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- asking for what the microphone missed
+      setAsk({ seats: missing, text: { A: emptyName(), B: emptyName() }, done: { A: false, B: false } });
+      setComposition({ state: "idle" });
       return;
     }
+    const mealA = memory("A", "B"), mealB = memory("B", "A");
     setComposition({ state: "pending" });
     backend.compose({ requestId: newId("compose"), mealA, mealB })
       .then((data) => { if (token === run.current) setComposition({ state: "ready", data }); })
@@ -277,6 +290,23 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
         : action.type === "delete" ? deleteLetter(current, seat) : moveCursor(current, seat, action.delta));
   }, []);
 
+  const onMemoryKey = useCallback((seat: Slot, action: KeyAction) => {
+    setAsk((current) => {
+      if (!current) return current;
+      const text = current.text[seat];
+      const next = action.type === "letter" ? typeLetter(text, seat, action.ch, MEMORY_MAX)
+        : action.type === "space" ? (text.letters[text.cursor[seat] - 1]?.ch === " " || text.cursor[seat] === 0 ? text : typeLetter(text, seat, " ", MEMORY_MAX))
+          : action.type === "delete" ? deleteLetter(text, seat) : moveCursor(text, seat, action.delta);
+      return { ...current, text: { ...current.text, [seat]: next } };
+    });
+  }, []);
+  const memoryDone = (seat: Slot) => {
+    if (!ask) return;
+    const done = { ...ask.done, [seat]: true };
+    setAsk({ ...ask, done });
+    if (ask.seats.every((item) => done[item])) setComposeRequested((n) => n + 1);
+  };
+
   // ---- The replay ------------------------------------------------------------------------------
   const replayActions = useRef({ commitSlide, onKey, dish: !!dish });
   useEffect(() => { replayActions.current = { commitSlide, onKey, dish: !!dish }; });
@@ -311,12 +341,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   }, [replay, replayDone]);
 
   // ---- The table -----------------------------------------------------------------------------
+  const typing = !!ask && ask.seats.some((seat) => !ask.done[seat]);
   const foodsOf = (seat: Slot) => dish?.components.filter((item) => item.source_slot === seat).map((item) => item.label).join(" · ") ?? "";
   const seatHalf = (seat: Slot) => {
     const slidHere = flow.slid[seat];
     const other: Slot = seat === "A" ? "B" : "A";
     const waiting = slidHere && !flow.slid[other];
     const pileNote = naming ? null : note;
+    const asked = !!ask && ask.seats.includes(seat) && !ask.done[seat];
     return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (warm)" : "Bottom seat (cool)"}>
       {/* The rims paint in once the pair has shared a meal memory (storyboard 06). */}
       <SeatStage slot={seat} coloured={index >= noteIndex("q3")} glowing={glow[seat]}>
@@ -324,8 +356,17 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
           slid={slidHere} waiting={waiting} canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && waiting && <p className="seat-waiting">Waiting for them</p>}
       </SeatStage>
+      {asked && <div className="memory-ask">
+        <p className="memory-prompt">We didn&apos;t catch your meal. Type it in a few words.</p>
+        <div className="memory-row">
+          <NameLine name={ask.text[seat]} placeholder="Type it here" />
+          <button type="button" className="memory-done" disabled={nameText(ask.text[seat]).length < 3} onClick={() => memoryDone(seat)}>Done</button>
+        </div>
+      </div>}
+      {asked && <NameKeyboard slot={seat} name={ask.text[seat]} onKey={onMemoryKey} sentence />}
+      {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for them</p>}
       {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
-      {naming && note && !(note.key === "keep" && hosted) && <div className="edge-note">
+      {naming && note && !(note.key === "keep" && hosted) && !typing && <div className="edge-note">
         <NotePile slot={seat} note={note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for them</p>}
@@ -361,7 +402,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
   </div>;
 
-  return <main className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}`}
+  return <main className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}`}
     style={{ "--paper-bg": `url("${tableArt("ot_background")}")`, "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
 
@@ -372,8 +413,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
         {composition.state === "error" && <div className="shared-status is-error" role="alert">
           <p>{composition.error}</p>
           <div className="shared-retry">
-            {heardText(meals, "A").length >= 3 && heardText(meals, "B").length >= 3 &&
-              <button type="button" onClick={() => setComposeRequested((n) => n + 1)}>Try again</button>}
+            <button type="button" onClick={() => setComposeRequested((n) => n + 1)}>Try again</button>
             <button type="button" onClick={reset}>Start again</button>
           </div>
         </div>}

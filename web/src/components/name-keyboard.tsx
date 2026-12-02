@@ -7,13 +7,16 @@ import type { SharedName } from "../lib/facing-flow";
 // into one shared name at once. Each letter keeps its writer's colour; each person has a cursor.
 
 const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+const marks = [",", ".", "'"];
 
 export type KeyAction = { type: "letter"; ch: string } | { type: "space" } | { type: "delete" } | { type: "move"; delta: number };
 
-export function NameKeyboard({ slot, name, onKey }: { slot: Slot; name: SharedName; onKey: (slot: Slot, action: KeyAction) => void }) {
-  // Words start with a capital: at the start, or after a space, at this person's cursor.
-  const before = name.letters[name.cursor[slot] - 1]?.ch;
-  const capital = !before || before === " ";
+// sentence: for typing a meal in a few words. Only sentences start with a capital, and a few
+// punctuation keys are added.
+export function NameKeyboard({ slot, name, onKey, sentence = false }: { slot: Slot; name: SharedName; onKey: (slot: Slot, action: KeyAction) => void; sentence?: boolean }) {
+  // A name's words start with a capital; a sentence starts with one. Judged at this person's cursor.
+  const typed = name.letters.slice(0, name.cursor[slot]).map((letter) => letter.ch).join("");
+  const capital = sentence ? /(^|[.!?]\s+)$/.test(typed) : !typed || typed.endsWith(" ");
   const press = (action: KeyAction) => (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); onKey(slot, action); };
   return <div className={`name-keyboard keyboard-${slot.toLowerCase()}`} role="group" aria-label={`Keyboard for the ${slot === "A" ? "orange" : "blue"} seat`}>
     {rows.map((row) => <div className="key-row" key={row}>
@@ -22,6 +25,8 @@ export function NameKeyboard({ slot, name, onKey }: { slot: Slot; name: SharedNa
         return <button key={key} type="button" className="key" onPointerDown={press({ type: "letter", ch })}
           onKeyDown={(event) => { if (event.key === "Enter") onKey(slot, { type: "letter", ch }); }}>{ch}</button>;
       })}
+      {sentence && row === "ZXCVBNM" && marks.map((ch) => <button key={ch} type="button" className="key" aria-label={ch === "'" ? "Apostrophe" : ch === "," ? "Comma" : "Full stop"}
+        onPointerDown={press({ type: "letter", ch })}>{ch}</button>)}
     </div>)}
     <div className="key-row">
       <button type="button" className="key key-wide" aria-label="Move left" onPointerDown={press({ type: "move", delta: -1 })}>←</button>
