@@ -1,6 +1,7 @@
 import { LiveError } from "./errors.ts";
 import { passcodeMatches } from "./passcode.ts";
-import { hostedLive } from "./public-mode.ts";
+import { hostedLive, openHosted } from "./public-mode.ts";
+import { limitVisitor } from "./visitor-limit.ts";
 
 // These are kiosk boundaries, not operator accounts. On the installation computer every live route
 // is local-only. A hosted copy (OUR_TABLE_HOSTED=1) is reachable on its web address instead, but only
@@ -40,6 +41,11 @@ export function requireSameOrigin(request: Request) {
 
 export function requireLocalRequest(request: Request) {
   requireSameOrigin(request);
+  if (openHosted()) {
+    // No passcode: reading is free, and anything else (each one may spend) counts against the limits.
+    if (request.method !== "GET") limitVisitor(request);
+    return;
+  }
   if (hostedLive()) {
     const passcode = process.env.OUR_TABLE_PASSCODE;
     if (!passcode?.trim()) throw new LiveError("This hosted copy needs OUR_TABLE_PASSCODE set before live mode can run.", 503);

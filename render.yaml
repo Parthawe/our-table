@@ -12,12 +12,17 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22.14.0
-      # Live Claude calls and browser speech on a passcode-protected link. Nothing is saved on the host.
+      # Live Claude calls and browser speech. Nothing is saved on the host.
       - key: OUR_TABLE_HOSTED
+        value: "1"
+      # Public: no passcode. The keys stay on the server; the spending ledger and per-visitor limits
+      # (web/src/server/visitor-limit.ts) bound what visitors can spend. Remove this line to bring the
+      # passcode back.
+      - key: OUR_TABLE_OPEN
         value: "1"
       - key: OUR_TABLE_BROWSER_SPEECH
         value: "1"
-      # Entered in Render's dashboard, never committed.
+      # Entered in Render's dashboard, never committed. Ignored while OUR_TABLE_OPEN is 1.
       - key: OUR_TABLE_PASSCODE
         sync: false
       - key: ANTHROPIC_API_KEY
