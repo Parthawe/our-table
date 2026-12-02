@@ -46,7 +46,8 @@ const MEMORY_MAX = 160;
 const CLEAR_MS = 1600;
 // Storyboard v3: where a symbol can be drawn in a half of the table, in --u from the centre of its top
 // edge: beside the place setting, clear of the mat, the napkin, the cup and the earlier plates.
-const SYMBOL_SPOTS: [number, number][] = [[-560, 100], [560, 110], [-640, 280], [640, 290], [-560, 450], [560, 440], [-660, 130], [660, 150], [-540, 300], [540, 280], [-650, 450], [650, 460]];
+// The naming note waits at the right edge (x 420–620, y 294–494), so the right side's lower spots sit outside it.
+const SYMBOL_SPOTS: [number, number][] = [[-560, 100], [560, 100], [-660, 240], [660, 200], [-560, 330], [560, 240], [-660, 440], [675, 330], [-540, 470], [675, 450]];
 const CUE_FALLBACK = "You both shared a meal.";
 type PlacedSymbol = TableSymbol & { key: string; spot: number; tilt: number; size: number };
 const MAX_EARLIER = 40; // earlier plates on the belt; the oldest come round last
@@ -615,7 +616,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       <SeatStage slot={seat} coloured={rims || index >= noteIndex("q4")} glowing={glow[seat]}>
         {pileNote && <NotePile slot={seat} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
           slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
-        {pileNote && waiting && !manners[seat] && <p className="seat-waiting">Waiting for them</p>}
+        {pileNote && waiting && !manners[seat] && <p className="seat-waiting">Waiting for the other</p>}
         {!mergedAt && mannersCard(seat)}
         {/* Storyboard 08: a line on each plate, to that person, in their colour. */}
         {naming && !finished && words && scene === "plate" && <div className="seat-message">
@@ -652,12 +653,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
         </div>
       </div>}
       {asked && <NameKeyboard slot={seat} name={ask.text[seat]} onKey={onMemoryKey} sentence />}
-      {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for them</p>}
+      {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
       {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
       {naming && note && !typing && (scene === "naming" || finished) && <div className="edge-note">
         <NotePile slot={seat} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Slide this note to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
-        {waiting && <p className="seat-waiting">Waiting for them</p>}
+        {waiting && <p className="seat-waiting">Waiting for the other</p>}
       </div>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey} />}
     </section>;
@@ -805,13 +806,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     {finished && finishedCard}
 
     {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
-      <p className="mic-line line-a">Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <p className="mic-line line-a">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
       {mic === "check" ? <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
         onStart={() => setMic("on")} onSkip={() => { void capture.stopAll(); setMic("off"); }} /> : <div className="mic-staff">
         <button type="button" className="mic-allow" disabled={mic === "opening"} onClick={() => void allowMic()}>{mic === "opening" ? "Opening…" : "Allow microphone"}</button>
         <button type="button" className="mic-skip" onClick={() => setMic("off")}>Continue without it</button>
       </div>}
-      <p className="mic-line line-b">Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <p className="mic-line line-b">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
     {hosted && !replay && <p className="facing-replay-label">The plates at the sides are examples. This online table saves nothing.</p>}
