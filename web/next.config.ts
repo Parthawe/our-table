@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
     // Tests import the route handlers that static-build.sh moves aside; npm run check still types them.
     typescript: { tsconfigPath: "tsconfig.static.json" },
     // Not secrets: the client reads these to use the sample snapshot and prefix image paths.
-    // OUR_TABLE_LIVE_URL is the hosted live table's public address (Render, passcode-protected), if there is one.
+    // OUR_TABLE_LIVE_URL is the hosted live table's public address (saidoverdinner.com), if there is one.
     env: { NEXT_PUBLIC_STATIC_DEMO: "1", NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_LIVE_TABLE_URL: process.env.OUR_TABLE_LIVE_URL ?? "" },
   } satisfies NextConfig : {
     // Public demo: the live, table-mode and operator views need Claude or local files,

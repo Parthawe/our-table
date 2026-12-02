@@ -84,6 +84,8 @@ const BANNED = /\b(keep|keeps|kept|take|takes|took|learn|learns|learned|learnt|r
 const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 const tidy = (text: string, max: number) => text.trim().replace(/\s+/g, " ").replace(/["“”]/g, "").slice(0, max);
 
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function cleanWords(raw: RawWords, foods: string[]): TableWords {
   const message = (text: string) => {
     const line = tidy(text, 90);
@@ -104,6 +106,7 @@ export function cleanWords(raw: RawWords, foods: string[]): TableWords {
       dish: dish || foods.join(" with "),
       why: /^one plate, because you\b/i.test(why) ? why : "One plate, because you listened to each other.",
     },
-    ingredients: ingredients || foods.join(" · "),
+    // Sentence case, as on the storyboard: "Crisp fish · coconut-tomato sauce · masala noodles".
+    ingredients: capitalise(ingredients || foods.join(" · ")),
   };
 }

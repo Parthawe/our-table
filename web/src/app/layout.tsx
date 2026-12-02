@@ -5,6 +5,7 @@ import "./globals.css";
 import "./curation.css";
 import { SiteChrome, SiteFooter } from "../components/site-notice";
 import { staticDemo } from "../lib/static-demo";
+import { hostedLive } from "../server/public-mode";
 
 const caveat = localFont({
   src: "../assets/fonts/Caveat-Variable.ttf",
@@ -14,8 +15,11 @@ const caveat = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: staticDemo ? "Our Table · Stored sample" : "Our Table · Local sample", template: "%s · Our Table" },
-  description: staticDemo ? "A public replay of one stored, labeled sample encounter for Our Table." : "A local sample encounter for Our Table using stored, labeled example content.",
+  // The open site (saidoverdinner.com) is the real table, not a sample.
+  title: { default: staticDemo ? "Our Table · Stored sample" : hostedLive() ? "Our Table" : "Our Table · Local sample", template: "%s · Our Table" },
+  description: staticDemo ? "A public replay of one stored, labeled sample encounter for Our Table." : hostedLive()
+    ? "Two people sit face to face and tell each other about a meal. Claude paints the dish they share."
+    : "A local sample encounter for Our Table using stored, labeled example content.",
   robots: { index: false, follow: false },
 };
 
@@ -35,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </header>
         </SiteChrome>
         <main id="main" tabIndex={-1}>{children}</main>
-        <SiteFooter />
+        <SiteFooter hosted={hostedLive()} />
       </body>
     </html>
   );

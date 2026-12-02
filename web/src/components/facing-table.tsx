@@ -74,6 +74,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [symbols, setSymbols] = useState<PlacedSymbol[]>([]);
   const [words, setWords] = useState<TableWords | null>(null);
   const [scene, setScene] = useState<"plate" | "bubbles" | "naming">("plate");
+  const [smallOk, setSmallOk] = useState(false); // someone on a phone chose to open the table anyway
   const heardRef = useRef({ meals, news });
   useEffect(() => { heardRef.current = { meals, news }; });
   const cueRef = useRef<string | null>(null);
@@ -860,6 +861,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
     {hosted && !replay && <p className="facing-replay-label">The plates at the sides are examples. This online table saves nothing.</p>}
+    {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
+      <h2>Our Table needs a big screen</h2>
+      <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>
+      <div className="small-screen-actions">
+        <Link href="/replay">Watch the sample</Link>
+        <button type="button" onClick={() => setSmallOk(true)}>Open the table anyway</button>
+      </div>
+    </div>}
     {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}</p>}
   </main>;
 }
