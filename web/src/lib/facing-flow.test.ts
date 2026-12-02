@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, NAME_MAX, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
+  NOTES, advance, attribute, canSlide, gatherPhrase, startPhrases, deleteLetter, emptyName, NAME_MAX, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, typeLetter, type SlideContext,
 } from "./facing-flow.ts";
 
@@ -105,4 +105,18 @@ test("a name stops at its limit; a typed memory may run longer", () => {
   let memory = emptyName();
   for (let i = 0; i < NAME_MAX + 5; i += 1) memory = typeLetter(memory, "B", "y", 160);
   assert.equal(memory.letters.length, NAME_MAX + 5);
+});
+
+test("phrases gather until a few words of a thought, then ask; four asks per person at most", () => {
+  let state = startPhrases();
+  let step = gatherPhrase(state, "A", "On the rooftop");
+  assert.equal(step.ask, null);
+  step = gatherPhrase(step.state, "A", "my dad fried fish");
+  assert.equal(step.ask, "On the rooftop my dad fried fish");
+  assert.equal(step.state.text.A, "");
+  state = step.state;
+  for (let i = 0; i < 3; i += 1) state = gatherPhrase(state, "A", "and then the cat jumped on the ledge").state;
+  assert.equal(state.asked.A, 4);
+  assert.equal(gatherPhrase(state, "A", "a bike, a train, a long walk to the river").ask, null);
+  assert.equal(gatherPhrase(state, "B", "my mum sat on the edge of my bed").ask, "my mum sat on the edge of my bed");
 });

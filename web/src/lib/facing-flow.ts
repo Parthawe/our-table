@@ -127,3 +127,18 @@ export function moveCursor(name: SharedName, seat: Slot, delta: number): SharedN
 }
 
 export const nameText = (name: SharedName) => name.letters.map((letter) => letter.ch).join("").replace(/\s+/g, " ").trim();
+
+// ---- Symbols as people talk (storyboard v3, 04–05) -----------------------------------------------
+// Finished phrases gather per person until there are a few words of a thought, then go to Claude for
+// the things to draw. At most `max` asks per person per question.
+
+export type Phrases = { text: Record<Slot, string>; asked: Record<Slot, number> };
+export const startPhrases = (): Phrases => ({ text: { A: "", B: "" }, asked: { A: 0, B: 0 } });
+
+export function gatherPhrase(state: Phrases, seat: Slot, phrase: string, max = 4, minWords = 6): { state: Phrases; ask: string | null } {
+  const text = `${state.text[seat]} ${phrase}`.trim();
+  if (!text || text.split(/\s+/).length < minWords || state.asked[seat] >= max) {
+    return { state: { ...state, text: { ...state.text, [seat]: text } }, ask: null };
+  }
+  return { state: { text: { ...state.text, [seat]: "" }, asked: { ...state.asked, [seat]: state.asked[seat] + 1 } }, ask: text };
+}

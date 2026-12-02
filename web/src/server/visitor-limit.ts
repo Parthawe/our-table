@@ -3,9 +3,10 @@ import { LiveError } from "./errors.ts";
 // An open hosted copy (OUR_TABLE_OPEN=1) has no passcode, so anyone can reach the routes that spend
 // money: Claude (the dish and story), MoMA search and speech tokens. The spending ledger still stops
 // all Claude calls at its cap; this keeps one visitor, or a script, from using the cap up. A pair's
-// whole visit makes about six of these calls.
+// whole visit makes about twenty of these calls (symbols are asked for as people talk), and pairs at
+// a venue share one address.
 
-export const PER_VISITOR = 24; // paid requests per visitor per hour
+export const PER_VISITOR = 60; // paid requests per visitor per hour
 export const PER_SITE = 240; // paid requests per hour from everyone together
 const WINDOW_MS = 60 * 60 * 1000;
 

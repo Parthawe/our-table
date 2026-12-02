@@ -9,8 +9,8 @@ import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
 import { FacingMicCheck } from "./facing-mic-check";
 import {
-  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
-  startHeard, typeLetter, type FlowState, type Heard, type SharedName, type SlideContext,
+  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
+  startHeard, startPhrases, typeLetter, type FlowState, type Heard, type Phrases, type SharedName, type SlideContext,
 } from "../lib/facing-flow";
 import { liveBackend, type Keepsake, type TableBackend } from "../lib/table-backend";
 import { createReplayBackend, replayEarlierPlates, replayNews, replayTexts } from "../lib/replay";
@@ -49,7 +49,8 @@ const CLEAR_MS = 1600;
 // The naming note waits at the right edge (x 420–620, y 294–494), so the right side's lower spots sit outside it.
 const SYMBOL_SPOTS: [number, number][] = [[-560, 100], [560, 100], [-660, 240], [660, 200], [-560, 330], [560, 240], [-660, 440], [675, 330], [-540, 470], [675, 450]];
 const CUE_FALLBACK = "You both shared a meal.";
-type PlacedSymbol = TableSymbol & { key: string; spot: number; tilt: number; size: number };
+type PlacedSymbol = TableSymbol & { key: string; note: "q2" | "q3"; spot: number; tilt: number; size: number };
+const SYMBOLS_PER_ANSWER = 4; // ai.md: up to four per person per question
 const MAX_EARLIER = 40; // earlier plates on the belt; the oldest come round last
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -197,16 +198,38 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
   // ---- Storyboard v3: symbols and the cue line ------------------------------------------------------
   // Symbols from one person's story are drawn on the other person's side, facing them, one by one.
-  const placeSymbols = useCallback((found: TableSymbol[], token: number) => {
+  const placeSymbols = useCallback((found: TableSymbol[], token: number, note: "q2" | "q3") => {
     found.forEach((symbol, i) => window.setTimeout(() => {
       if (token !== run.current) return;
       setSymbols((current) => {
+        // Each thing once, up to four per person per question, while there's room on their side.
+        if (current.some((item) => item.seat === symbol.seat && item.word === symbol.word)) return current;
+        if (current.filter((item) => item.seat === symbol.seat && item.note === note).length >= SYMBOLS_PER_ANSWER) return current;
         const side = current.filter((item) => item.seat === symbol.seat).length;
         if (side >= SYMBOL_SPOTS.length) return current;
-        return [...current, { ...symbol, key: `${symbol.seat}-${symbol.word}-${current.length}`, spot: side, tilt: Math.round(Math.random() * 40 - 20), size: 60 + Math.round(Math.random() * 30) }];
+        return [...current, { ...symbol, note, key: `${symbol.seat}-${symbol.word}-${current.length}`, spot: side, tilt: Math.round(Math.random() * 40 - 20), size: 60 + Math.round(Math.random() * 30) }];
       });
     }, 500 * (i + 1)));
   }, []);
+  // Storyboard 04–05: while someone talks, each few finished phrases go to Claude, and the things it
+  // picks are drawn about half a second later. The whole answer is asked again as the question ends,
+  // for anything missed (the replay, which has no phrases, uses only that).
+  const spoken = useRef<{ note: string; phrases: Phrases }>({ note: "", phrases: startPhrases() });
+  const liveSymbols = useCallback((note: "q2" | "q3", said: Record<Slot, string[]>) => {
+    if (spoken.current.note !== note) spoken.current = { note, phrases: startPhrases() };
+    const token = run.current;
+    for (const seat of SEATS) {
+      if (!said[seat].length) continue;
+      const { state, ask: text } = gatherPhrase(spoken.current.phrases, seat, said[seat].join(" "), SYMBOLS_PER_ANSWER);
+      spoken.current.phrases = state;
+      if (!text) continue;
+      backend.listen({ requestId: newId("listen"), note, textA: seat === "A" ? text : "", textB: seat === "B" ? text : "" })
+        .then((result) => { if (token === run.current) placeSymbols(result.symbols.filter((item) => item.seat === seat), token, note); })
+        .catch(() => undefined);
+    }
+  }, [backend, placeSymbols]);
+  const liveSymbolsRef = useRef(liveSymbols);
+  useEffect(() => { liveSymbolsRef.current = liveSymbols; });
   // What each person said for a question, once its stream has closed, goes to Claude for the symbols
   // (and the cue line after the meal question). Nothing heard, nothing asked.
   const listenTo = useCallback((note: "q2" | "q3", token: number, settled: Promise<unknown>) => {
@@ -219,7 +242,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     }).then((result) => {
       if (!result || token !== run.current) return;
       if (note === "q2" && result.cue) cueRef.current = result.cue;
-      placeSymbols(result.symbols, token);
+      placeSymbols(result.symbols, token, note);
     }).catch(() => undefined);
   }, [backend, placeSymbols]);
   // Storyboard 06: a cue line at the centre of the table (two copies, one turned), then the rims paint
@@ -269,8 +292,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     if (next.index === current.index) { setFlow(next); return; }
     const token = run.current;
     setFlow({ ...current, slid: { A: true, B: true } });
-    // If the hidden key moved the pair on during the 520 ms, it has already done this.
-    window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; setFlow(next); enter(next.index, token); }, 520);
+    // If the hidden key moved the pair on during the 320 ms, it has already done this.
+    window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; setFlow(next); enter(next.index, token); }, 320);
   }, [enter]);
 
   const reset = useCallback(() => {
@@ -281,6 +304,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false); setBelt(0);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); setScene("plate"); cueRef.current = null;
+    spoken.current = { note: "", phrases: startPhrases() };
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
   }, [capture, mic]);
 
@@ -400,10 +424,23 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     const fresh = snapshot.segments.slice(processed.current.count);
     if (!fresh.length || !snapshot.turn) return;
     processed.current.count = snapshot.segments.length;
-    const target = snapshot.turn === "meal_a" ? setMeals : snapshot.turn === "meal_b" ? setNews : setListens;
     const spent = energy.current;
     energy.current = [0, 0];
-    target((current) => fresh.reduce((heard, segment) => attribute(heard, segment.text, spent, Date.now()), current));
+    if (snapshot.turn === "meal_a" || snapshot.turn === "meal_b") {
+      // The meal and good-news answers: attribute each phrase here, so its seat is known for the symbols.
+      const key = snapshot.turn === "meal_a" ? "meals" : "news";
+      let heard = heardRef.current[key];
+      const said: Record<Slot, string[]> = { A: [], B: [] };
+      for (const segment of fresh) {
+        const next = attribute(heard, segment.text, spent, Date.now());
+        if (next === heard) continue;
+        said[next.A.length > heard.A.length ? "A" : "B"].push(segment.text);
+        heard = next;
+      }
+      heardRef.current = { ...heardRef.current, [key]: heard };
+      (key === "meals" ? setMeals : setNews)(heard);
+      liveSymbolsRef.current(snapshot.turn === "meal_a" ? "q2" : "q3", said);
+    } else setListens((current) => fresh.reduce((heard, segment) => attribute(heard, segment.text, spent, Date.now()), current));
     // Words aimed at the other person bring the kindness card to both plates. Nothing is kept.
     if (fresh.some((segment) => unkind(segment.text))) raiseRef.current("unkind", ["A", "B"]);
   }, [snapshot.segments, snapshot.turn]);
