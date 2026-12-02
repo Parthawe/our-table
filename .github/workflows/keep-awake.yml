@@ -1,0 +1,19 @@
+# Keeps the live table at https://saidoverdinner.com awake. Render's free service sleeps after 15
+# minutes without a visit, and the first visit after that waits about a minute. This asks for the
+# deployed commit every few minutes (/api/version: free, no Claude call, no visitor limit).
+# One service running all month stays inside Render's 750 free hours. Delete this file to stop it.
+name: Keep the live table awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS -m 90 https://saidoverdinner.com/api/version

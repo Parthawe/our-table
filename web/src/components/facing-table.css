@@ -161,6 +161,8 @@
 .keyboard-a .key:active { background: var(--a-note); }
 .keyboard-b .key:active { background: var(--b-note); }
 .key-wide { min-width: calc(80 * var(--u)); }
+.keyboard-a .key-shift.is-on { background: var(--a-note); }
+.keyboard-b .key-shift.is-on { background: var(--b-note); }
 .key-space { min-width: calc(260 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 500; }
 @keyframes keyboard-in { from { translate: -50% 130%; } to { translate: -50% 0; } }
 
@@ -375,3 +377,20 @@
 .bubble-line { margin-top: calc(4 * var(--u)) !important; font-size: calc(16 * var(--u)); line-height: 1.35; color: #3b3128; }
 .seat-bubble .name-line { min-height: calc(52 * var(--u)); font-size: calc(40 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .table-symbol path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }
+
+/* On a phone the table is too small to use: say so, and offer the sample or the table anyway. */
+.small-screen { display: none; }
+@media (max-width: 760px), (max-height: 460px) {
+  .small-screen {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center;
+    background: #f3ebe0; color: #2b241d;
+  }
+  .small-screen h2 { margin: 0; font-family: var(--font-caveat), cursive; font-size: 40px; line-height: 1.1; color: #1f3d86; }
+  .small-screen p { margin: 0 auto; max-width: 30em; font-size: 16px; line-height: 1.45; }
+  .small-screen-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  .small-screen-actions a, .small-screen-actions button {
+    min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1.5px solid #2c55b5; background: #fff; color: #1f3d86;
+    font: 600 16px/42px system-ui, sans-serif; text-decoration: none;
+  }
+  .small-screen-actions a { background: #2c55b5; color: #fff; }
+}

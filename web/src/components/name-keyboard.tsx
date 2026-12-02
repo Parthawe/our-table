@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Slot } from "../lib/live-types";
 import type { SharedName } from "../lib/facing-flow";
 
@@ -16,14 +17,22 @@ export type KeyAction = { type: "letter"; ch: string } | { type: "space" } | { t
 export function NameKeyboard({ slot, name, onKey, sentence = false }: { slot: Slot; name: SharedName; onKey: (slot: Slot, action: KeyAction) => void; sentence?: boolean }) {
   // A name's words start with a capital; a sentence starts with one. Judged at this person's cursor.
   const typed = name.letters.slice(0, name.cursor[slot]).map((letter) => letter.ch).join("");
-  const capital = sentence ? /(^|[.!?]\s+)$/.test(typed) : !typed || typed.endsWith(" ");
+  // Shift flips the next letter's case, for names inside a sentence ("Maggi") or a small word in a name.
+  const [shift, setShift] = useState(false);
+  const capital = (sentence ? /(^|[.!?]\s+)$/.test(typed) : !typed || typed.endsWith(" ")) !== shift;
   // A touch or click presses on pointer-down; a key focused from a physical keyboard presses on Enter or Space.
-  const press = (action: KeyAction) => ({
-    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); onKey(slot, action); },
-    onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onKey(slot, action); } },
+  const run = (action: KeyAction | "shift") => {
+    if (action === "shift") { setShift((on) => !on); return; }
+    onKey(slot, action);
+    if (action.type === "letter") setShift(false);
+  };
+  const press = (action: KeyAction | "shift") => ({
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); run(action); },
+    onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); run(action); } },
   });
   return <div className={`name-keyboard keyboard-${slot.toLowerCase()}`} role="group" aria-label={`Keyboard for the ${slot === "A" ? "orange" : "blue"} seat`}>
     {rows.map((row) => <div className="key-row" key={row}>
+      {row === "ZXCVBNM" && <button type="button" className={`key key-wide key-shift${shift ? " is-on" : ""}`} aria-label="Shift" aria-pressed={shift} {...press("shift")}>⇧</button>}
       {[...row].map((key) => {
         const ch = capital ? key : key.toLowerCase();
         return <button key={key} type="button" className="key" {...press({ type: "letter", ch })}>{ch}</button>;
