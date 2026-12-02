@@ -7,7 +7,8 @@
   --b: #2c55b5; --b-dark: #1f3d86; --b-note: #dfe6f6;
   position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; margin: 0; padding: 0;
   overflow: hidden; touch-action: none; user-select: none;
-  background: #ead9c4 var(--paper-bg) center / calc(640 * var(--u)) repeat;
+  /* The same bundled file as the rest of the site, so the paper downloads once. */
+  background: #ead9c4 url("../../public/table/ot_background.webp") center / calc(640 * var(--u)) repeat;
   color: #2b241d;
 }
 
