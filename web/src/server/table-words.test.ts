@@ -56,3 +56,9 @@ test("a word Claude couldn't draw cleanly is drawn from the table's own set", ()
   assert.deepEqual(result.symbols.map((item) => item.word), ["cat", "rooftop"]);
   assert.ok(result.symbols.every((item) => item.d.startsWith("M")));
 });
+
+test("the words in the team's own stories have a drawing to fall back on", async () => {
+  const { doodleFor } = await import("./symbol-doodles.ts");
+  for (const word of ["coast", "beach", "podcast", "space", "skills", "career", "hostel", "train", "window"]) assert.ok(doodleFor(word), word);
+  assert.equal(doodleFor("coconut"), null); // food is never drawn
+});
