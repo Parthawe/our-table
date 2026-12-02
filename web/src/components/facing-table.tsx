@@ -51,6 +51,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [mergedAt, setMergedAt] = useState(false);
   const [composeRequested, setComposeRequested] = useState(0);
   const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
+  // One id per encounter, so a save retried after a lost answer can't leave a second plate.
+  const contribution = useRef(newId("contribution"));
   const flowRef = useRef(flow);
   const sharedSvg = useRef<HTMLDivElement>(null);
   // Sound heard on each seat's channel since the last finished phrase (see attribute()).
@@ -104,6 +106,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
   const reset = useCallback(() => {
     run.current += 1;
+    contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setKeep({ state: "none" }); setMergedAt(false);
     setReplayDone(false);
@@ -241,7 +244,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the save starts the moment both slid
     setKeep({ state: "saving" });
     backend.savePlate({
-      agreement: "both_seats",
+      contributionId: contribution.current, agreement: "both_seats",
       plate: {
         components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
         shapes: dish.shapes, origins: dish.origins, combination_explanation: dish.combination_explanation, traces: [], motifs: [],
@@ -348,7 +351,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       <figcaption>Scan to keep the dish</figcaption>
     </figure>}
     {keep.state === "saved" && !keep.keepsake && <p className="finished-note">{replay ? "Both chose to keep it." : "Kept on the table."}</p>}
-    {keep.state === "error" && <p className="finished-note">{keep.error}</p>}
+    {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
   </div>;
 
   return <main className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}`}>
