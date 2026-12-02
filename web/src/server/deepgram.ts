@@ -11,6 +11,7 @@ import { MAX_TURN_SECONDS, SpeechBudgetError, reserveTurn, settleTurn, speechBud
 const GRANT_URL = "https://api.deepgram.com/v1/auth/grant";
 // Long enough to open the socket; an open socket stays open after the token expires.
 export const TOKEN_TTL_SECONDS = 30;
+export const GRANT_TIMEOUT_MS = 5000;
 
 export const turnKinds = ["meal_a", "meal_b", "listening_a", "listening_b"] as const;
 export type SpeechTurn = (typeof turnKinds)[number];
@@ -29,7 +30,7 @@ export type SpeechTicket = { access_token: string; expires_in: number; reservati
 
 // Reserves one turn's worst case, then asks Deepgram for a temporary token. A failed grant
 // settles the reservation at its elapsed time (effectively zero), never at a guessed amount.
-export async function issueSpeechTicket(turn: unknown, fetcher: typeof fetch = fetch): Promise<SpeechTicket> {
+export async function issueSpeechTicket(turn: unknown, fetcher: typeof fetch = fetch, signal?: AbortSignal, timeoutMs = GRANT_TIMEOUT_MS): Promise<SpeechTicket> {
   if (!deepgramConfigured()) throw new LiveError("Speech isn't connected. Add DEEPGRAM_API_KEY to web/.env.local, save, then restart the app.", 503);
   if (typeof turn !== "string" || !(turnKinds as readonly string[]).includes(turn)) throw new LiveError("Unknown turn.", 400);
   let reservation: string;
@@ -46,6 +47,7 @@ export async function issueSpeechTicket(turn: unknown, fetcher: typeof fetch = f
       headers: { authorization: `Token ${process.env.DEEPGRAM_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ ttl_seconds: TOKEN_TTL_SECONDS }),
       cache: "no-store",
+      signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])]),
     });
   } catch {
     await settleTurn(reservation, 0);

@@ -31,7 +31,8 @@ export type AudioInput = {
 
 export type CaptureDeps = {
   openInput(deviceId: string | null): Promise<AudioInput>;
-  post<T>(url: string, body: unknown): Promise<T>;
+  post<T>(url: string, body: unknown, options?: { signal?: AbortSignal }): Promise<T>;
+  startTimeoutMs?: number;
   socket: SocketFactory;
   recognition?: RecognitionFactory;
   lang?: string;
@@ -85,6 +86,7 @@ export class SpeechCapture {
   private opening: Promise<AudioInput> | null = null;
   private stream: StreamLike | null = null;
   private tickets = new WeakMap<StreamLike, Ticket>();
+  private startup: AbortController | null = null;
   private failState: CaptureState | null = null;
   private generation = 0; // bumps on every stop, so late async work can tell it was cancelled
   private listeners = new Set<() => void>();
@@ -155,19 +157,27 @@ export class SpeechCapture {
     }
     if (generation !== this.generation) return;
     if (this.engine === "browser") { await this.startBrowserTurn(input, generation); return; }
+    const startup = new AbortController();
+    this.startup = startup;
+    const signal = AbortSignal.any([startup.signal, AbortSignal.timeout(this.deps.startTimeoutMs ?? 5000)]);
     let ticket: Ticket;
     try {
-      ticket = await this.deps.post<Ticket>("/api/live/speech/token", { turn });
+      const pending = this.deps.post<Ticket>("/api/live/speech/token", { turn }, { signal });
+      // Even an adapter that resolves after cancellation must not leave its ticket unaccounted for.
+      void pending.then((late) => { if (signal.aborted) void this.settle(late, 0); }, () => undefined);
+      ticket = await abortable(pending, signal);
     } catch (error) {
       if (generation !== this.generation) return;
       const message = error instanceof Error ? error.message : "Speech couldn't start.";
       this.fail({ kind: /allowance/i.test(message) ? "budget" : "speech", message });
       return;
+    } finally {
+      if (this.startup === startup) this.startup = null;
     }
     if (generation !== this.generation) { void this.settle(ticket, 0); return; }
     const last = this.snap.segments.at(-1)?.seq ?? 0;
     const stream = new TurnStream({
-      url: listenUrl(input.sampleRate), token: ticket.access_token, sampleRate: input.sampleRate, socket: this.deps.socket, firstSeq: last + 1,
+      openTimeoutMs: this.deps.startTimeoutMs, url: listenUrl(input.sampleRate), token: ticket.access_token, sampleRate: input.sampleRate, socket: this.deps.socket, firstSeq: last + 1,
       onInterim: (interim) => { if (generation === this.generation && this.stream === stream) this.set({ interim }); },
       onFinal: (segment) => { if (generation === this.generation && (this.stream === stream || this.finishingStream === stream)) this.set({ segments: [...this.snap.segments, segment] }); },
       onDrop: (reason) => { if (this.stream === stream) this.fail({ kind: "speech", message: reason }, "interrupted"); },
@@ -179,7 +189,7 @@ export class SpeechCapture {
     } catch (error) {
       if (this.stream === stream) {
         this.stream = null;
-        await this.settleCurrent(stream);
+        void this.settleCurrent(stream);
         this.fail({ kind: "speech", message: error instanceof Error ? error.message : "Deepgram didn't accept the connection." });
       }
       return;
@@ -285,7 +295,8 @@ export class SpeechCapture {
   }
 
   private async settle(ticket: Ticket, seconds: number) {
-    try { await this.deps.post("/api/live/speech/settle", { reservation: ticket.reservation, seconds }); } catch { /* stays reserved */ }
+    const signal = AbortSignal.timeout(3000);
+    try { await abortable(this.deps.post("/api/live/speech/settle", { reservation: ticket.reservation, seconds }, { signal }), signal); } catch { /* stays reserved */ }
   }
 
   private async releaseInput() {
@@ -298,6 +309,8 @@ export class SpeechCapture {
   // Used after listening B, on End, Next pair, Start over, Pass, a failure and unmount.
   async stopAll(options: { keepWords?: boolean } = {}) {
     this.generation += 1;
+    this.startup?.abort();
+    this.startup = null;
     const finishing = this.finishingStream;
     this.finishingStream = null;
     finishing?.abort();
@@ -324,6 +337,15 @@ export class SpeechCapture {
 }
 
 class Cancelled extends Error {}
+
+function abortable<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(new Error("Speech startup stopped or timed out. Type instead, or try again."));
+    if (signal.aborted) { abort(); return; }
+    signal.addEventListener("abort", abort, { once: true });
+    pending.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
+}
 
 function microphoneMessage(error: unknown) {
   const name = (error as { name?: string })?.name;

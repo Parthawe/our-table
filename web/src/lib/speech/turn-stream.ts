@@ -42,7 +42,7 @@ export type SocketFactory = (url: string, protocols: string[]) => SocketLike;
 
 type Handlers = { onInterim: (text: string) => void; onFinal: (segment: Segment) => void; onDrop: (reason: string) => void };
 const OPEN = 1;
-type StreamOptions = { url: string; token: string; sampleRate: number; socket: SocketFactory; firstSeq?: number; now?: () => number } & Handlers;
+type StreamOptions = { url: string; token: string; sampleRate: number; socket: SocketFactory; firstSeq?: number; now?: () => number; openTimeoutMs?: number } & Handlers;
 
 export class TurnStream {
   private socket: SocketLike | null = null;
@@ -50,6 +50,7 @@ export class TurnStream {
   private closed = false;
   private keepAlive: ReturnType<typeof setInterval> | null = null;
   private lastSend = 0;
+  private rejectOpening: ((error: Error) => void) | null = null;
   private seq: number;
   samplesSent = 0;
 
@@ -66,6 +67,7 @@ export class TurnStream {
   async open() {
     let lastError = "Deepgram didn't accept the connection.";
     for (const scheme of AUTH_SCHEMES) {
+      if (this.closed) throw new Error(lastError);
       try {
         await this.tryOpen([scheme, this.options.token]);
         return;
@@ -79,24 +81,41 @@ export class TurnStream {
   private tryOpen(protocols: string[]) {
     return new Promise<void>((resolve, reject) => {
       const socket = this.options.socket(this.options.url, protocols);
+      this.socket = socket; // A reset must also close a socket that is still connecting.
       socket.binaryType = "arraybuffer";
-      let opened = false;
+      let opened = false, settled = false;
+      const fail = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (this.rejectOpening === fail) this.rejectOpening = null;
+        socket.onopen = socket.onerror = socket.onclose = socket.onmessage = null;
+        if (socket.readyState === OPEN || socket.readyState === 0) socket.close(1000, "startup stopped");
+        if (this.socket === socket) this.socket = null;
+        reject(error);
+      };
+      const timer = setTimeout(() => {
+        this.closed = true; // A timeout must not silently try another connection.
+        fail(new Error("Speech connection didn't start in time. Type instead, or try again."));
+      }, this.options.openTimeoutMs ?? 5000);
+      this.rejectOpening = fail;
       socket.onopen = () => {
-        opened = true;
-        this.socket = socket;
+        if (settled || this.closed) return;
+        opened = settled = true;
+        clearTimeout(timer);
+        this.rejectOpening = null;
         this.lastSend = this.now();
-        // Deepgram closes a stream after ~10 s without audio or KeepAlive.
         this.keepAlive = setInterval(() => {
           if (this.socket?.readyState === OPEN && this.now() - this.lastSend > 4000) this.control("KeepAlive");
         }, 4000);
         resolve();
       };
-      socket.onerror = () => { if (!opened) reject(new Error("Deepgram didn't accept the connection.")); };
+      socket.onerror = () => { if (!opened) fail(new Error("Deepgram didn't accept the connection.")); };
       socket.onclose = (event) => {
-        if (!opened) { reject(new Error(`Deepgram closed the connection before it opened${event.code ? ` (code ${event.code})` : ""}.`)); return; }
+        if (!opened) { fail(new Error(`Deepgram closed the connection before it opened${event.code ? ` (code ${event.code})` : ""}.`)); return; }
         this.handleClose(event);
       };
-      socket.onmessage = (event) => this.handleMessage(event.data);
+      socket.onmessage = (event) => { if (!this.closed) this.handleMessage(event.data); };
     });
   }
 
@@ -151,6 +170,8 @@ export class TurnStream {
 
   // Immediate stop, used on End, Next pair, unmount and failures. Late results are ignored.
   abort() {
+    this.closed = true;
+    this.rejectOpening?.(new Error("Speech connection cancelled."));
     this.finishing = true;
     if (this.keepAlive) clearInterval(this.keepAlive);
     const socket = this.socket;
