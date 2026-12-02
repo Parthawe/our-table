@@ -53,6 +53,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
   const flowRef = useRef(flow);
   const sharedSvg = useRef<HTMLDivElement>(null);
+  // Sound heard on each seat's channel since the last finished phrase (see attribute()).
+  const energy = useRef<[number, number]>([0, 0]);
 
   const hosted = !!status?.hosted;
   const index = flow.index;
@@ -77,7 +79,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   // What happens as both seats arrive at a note.
   const enter = useCallback((next: number, token: number) => {
     const key = NOTES[next]?.key;
-    if (mic === "on" && (key === "q2" || key === "q4")) void capture.startTurn(key === "q2" ? "meal_a" : "listening_a", "A");
+    if (mic === "on" && (key === "q2" || key === "q4")) {
+      energy.current = [0, 0]; // only sound from this question counts towards who said what
+      void capture.startTurn(key === "q2" ? "meal_a" : "listening_a", "A");
+    }
     if (key === "q3" && mic === "on") void capture.finishTurn();
     if (key === "q5") {
       setMergedAt(true);
@@ -131,7 +136,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     }
   };
 
-  const energy = useRef<[number, number]>([0, 0]);
   useEffect(() => {
     if (mic !== "on") return;
     let frame = 0;
@@ -155,6 +159,22 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [capture, mic]);
+
+  // Keep listening for the whole question. The recorder stops itself after three minutes of a turn,
+  // and the recognizer can drop; neither shows on this table, so it starts again (keeping every
+  // phrase so far) while a recorded question is open. A failure is cleared first, at most a few times.
+  const recovering = useRef(0);
+  const recordingNote = note?.record && !(flow.slid.A && flow.slid.B) ? note.key : null;
+  useEffect(() => {
+    if (mic !== "on" || !recordingNote) { recovering.current = 0; return; }
+    const turn = recordingNote === "q2" ? "meal_a" : "listening_a";
+    if (snapshot.state === "off" && snapshot.turn === turn) { void capture.startTurn(turn, "A"); return; }
+    if (snapshot.failure && recovering.current < 3) {
+      recovering.current += 1;
+      // The words heard before the failure were already given to their seats.
+      void capture.reset().then(() => capture.prepare()).then(() => capture.startTurn(turn, "A")).catch(() => undefined);
+    }
+  }, [mic, recordingNote, snapshot.state, snapshot.turn, snapshot.failure, capture]);
 
   // Each finished phrase goes to the seat whose channel carried more sound while it was spoken.
   const processed = useRef<{ turn: string | null; count: number }>({ turn: null, count: 0 });
@@ -181,7 +201,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     const mealA = memory("A", "B"), mealB = memory("B", "A");
     if (heardText(meals, "A").length < 3 || heardText(meals, "B").length < 3) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reporting a request that can't be made
-      setComposition({ state: "error", error: "The table didn't hear both meal memories. Clear the table and try again." });
+      setComposition({ state: "error", error: "The table didn't hear both meal memories." });
       return;
     }
     setComposition({ state: "pending" });
@@ -309,7 +329,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for them</p>}
       </div>}
-      {naming && !finished && <NameKeyboard slot={seat} name={name} onKey={onKey} />}
+      {naming && !finished && dish && <NameKeyboard slot={seat} name={name} onKey={onKey} />}
     </section>;
   };
 
@@ -336,12 +356,18 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
     {naming && <div className="shared-centre">
       <div className={`shared-plate${dish ? " has-dish" : ""}${finished ? " is-white" : ""}`} ref={sharedSvg}>
-        {finished && <div className="shared-rim" aria-hidden="true" />}
-        <SharedPlateArt food={dish?.shapes} bleed={!finished} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
+        <SharedPlateArt food={dish?.shapes} bleed={!finished} rim={finished} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
         {composition.state === "pending" && <p className="shared-status">Painting your plate…</p>}
-        {composition.state === "error" && <p className="shared-status is-error">{composition.error}</p>}
+        {composition.state === "error" && <div className="shared-status is-error" role="alert">
+          <p>{composition.error}</p>
+          <div className="shared-retry">
+            {heardText(meals, "A").length >= 3 && heardText(meals, "B").length >= 3 &&
+              <button type="button" onClick={() => setComposeRequested((n) => n + 1)}>Try again</button>}
+            <button type="button" onClick={reset}>Start again</button>
+          </div>
+        </div>}
       </div>
-      {!finished && <div className="name-lines">
+      {!finished && dish && <div className="name-lines">
         <div className="name-for-a"><NameLine name={name} placeholder="Name your dish together" /></div>
         <div className="name-for-b"><NameLine name={name} placeholder="Name your dish together" /></div>
       </div>}

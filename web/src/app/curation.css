@@ -25,9 +25,12 @@ main:has(> .home), main:has(> .quiet-page) { padding-block: 0; min-height: 0; }
   padding-block: 48px 40px; text-align: center;
 }
 .home-setting { display: flex; align-items: center; justify-content: center; gap: 2px; height: clamp(200px, 34vh, 360px); }
-.home-setting .cutlery-art { height: 94%; width: auto; }
+.home-setting { gap: clamp(8px, 1.6vw, 22px); }
+.home-setting .piece-napkin { height: 48%; width: auto; }
+.home-setting .piece-fork, .home-setting .piece-knife { height: 66%; width: auto; }
+.home-setting .piece-glass { height: 26%; width: auto; align-self: flex-start; margin-top: 4%; }
 .home-setting-plate { height: 100%; aspect-ratio: 1; }
-.home-setting-plate .plate-art { display: block; width: 100%; height: 100%; }
+.home-setting-plate .piece-shared { display: block; width: 100%; height: 100%; }
 .home-title { margin: 28px 0 0; font-family: var(--font-caveat), cursive; font-weight: 600; font-size: clamp(56px, 6.4vw, 84px); line-height: 1; letter-spacing: 0; color: #2e5233; }
 .home-line { margin: 10px 0 0; font-size: 18px; color: var(--muted); }
 .home-choices { list-style: none; margin: 44px 0 0; padding: 0; width: min(100%, 760px); display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -44,7 +47,8 @@ main:has(> .home), main:has(> .quiet-page) { padding-block: 0; min-height: 0; }
 @media (max-width: 680px) {
   .home, .quiet-page { justify-content: flex-start; padding-block: 40px 32px; }
   .home-setting { height: auto; width: 100%; }
-  .home-setting .cutlery-art { height: auto; width: 15%; }
+  .home-setting .piece-napkin, .home-setting .piece-glass { display: none; }
+  .home-setting .piece-fork, .home-setting .piece-knife { height: auto; width: 6%; }
   .home-setting-plate { height: auto; width: 62%; }
   .home-title { margin-top: 20px; }
   .home-line { font-size: 17px; }

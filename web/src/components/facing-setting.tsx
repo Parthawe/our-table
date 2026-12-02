@@ -91,10 +91,26 @@ export function SeatPlateArt({ slot }: { slot: Slot }) {
   </svg>;
 }
 
+// The finished plate's rim: a bright painted band holding both people's colours and the artwork's
+// ochre and green, drawn in the SVG itself so the phone keepsake carries it too.
+const rimStops = ["#d9803f", "#e7b450", "#7aa05e", "#4c74ad", "#8c6fb0", "#d9803f"];
+const r2 = (value: number) => Math.round(value * 100) / 100;
+function mix(a: string, b: string, t: number) {
+  const parse = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [x, y] = [parse(a), parse(b)];
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+const RIM_SEGMENTS = 72;
+const rimSegments = Array.from({ length: RIM_SEGMENTS }, (_, i) => {
+  const a0 = (i / RIM_SEGMENTS) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1.15) / RIM_SEGMENTS) * Math.PI * 2 - Math.PI / 2;
+  const at = (i / RIM_SEGMENTS) * (rimStops.length - 1), k = Math.floor(at);
+  const point = (angle: number) => `${r2(200 + Math.cos(angle) * 178)} ${r2(200 + Math.sin(angle) * 178)}`;
+  return { d: `M${point(a0)}A178 178 0 0 1 ${point(a1)}`, colour: mix(rimStops[k], rimStops[Math.min(k + 1, rimStops.length - 1)], at - k) };
+});
+
 // The shared plate after the merge: white, with the two colours bled in as gouache until the dish is
-// drawn on top. `food` paints the dish; `finished` turns the plate white with its painted rim (the rim
-// itself is CSS round this SVG, so its colours can blend).
-export function SharedPlateArt({ food, bleed, label }: { food?: PlateShape[]; bleed: boolean; label?: string }) {
+// drawn on top. `rim` adds the finished plate's painted band.
+export function SharedPlateArt({ food, bleed, rim = false, label }: { food?: PlateShape[]; bleed: boolean; rim?: boolean; label?: string }) {
   const id = useSvgId();
   return <svg className="piece piece-shared" viewBox="0 0 400 400" {...(food && label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
     <Gouache id={id} />
@@ -102,11 +118,15 @@ export function SharedPlateArt({ food, bleed, label }: { food?: PlateShape[]; bl
     <g filter={`url(#${id}-g)`}>
       <circle cx="200" cy="200" r="190" fill="#fffdf8" />
     </g>
-    <g className={`shared-bleed${bleed ? " on" : ""}`} filter={`url(#${id}-g)`}>
+    {rim && <g className="shared-rim-paint" filter={`url(#${id}-g)`}>
+      {rimSegments.map((segment, i) => <path key={i} d={segment.d} stroke={segment.colour} strokeWidth="17" fill="none" />)}
+    </g>}
+    <g className={`shared-bleed${bleed ? " on" : ""}`} style={bleed ? undefined : { opacity: 0 }} filter={`url(#${id}-g)`}>
       <circle cx="160" cy="180" r="92" fill={seatColour.A.main} opacity="0.85" />
       <circle cx="245" cy="225" r="92" fill={seatColour.B.main} opacity="0.85" />
     </g>
     <circle cx="200" cy="200" r="152" fill="none" stroke="#d8d2c2" strokeWidth="1.6" filter={`url(#${id}-p)`} />
+    <circle cx="200" cy="200" r="189" fill="none" stroke="#4b3f36" strokeOpacity="0.25" strokeWidth="1.4" filter={`url(#${id}-p)`} />
     {food && <g className="shared-food"><PaintedFood shapes={food} id={`${id}-food`} /></g>}
   </svg>;
 }

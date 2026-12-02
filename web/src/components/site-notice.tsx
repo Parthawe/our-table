@@ -16,7 +16,7 @@ export function SiteFooter() {
   const pathname = usePathname();
   if (isTable(pathname)) return null;
   return <footer className={pathname === "/" ? "site-footer home-footer" : "site-footer"}>
-    {staticDemo ? <>The live table runs on the installation computer. <a href={repoUrl}>Source on GitHub</a></> :
+    {staticDemo ? <>A sample of the table, played in your browser. Nothing is sent or saved. <a href={repoUrl}>Source on GitHub</a></> :
       "A plate stays on this computer only when both people agree. Nothing is published."}
   </footer>;
 }

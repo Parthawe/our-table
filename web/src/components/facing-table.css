@@ -89,19 +89,18 @@
   position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; width: 70%; text-align: center;
   font-family: var(--font-caveat), cursive; font-size: calc(30 * var(--u)); color: #4b4036;
 }
-.shared-status.is-error { font-family: inherit; font-size: calc(18 * var(--u)); color: #8a2f1d; background: rgba(255, 253, 248, 0.92); padding: calc(10 * var(--u)); border-radius: calc(10 * var(--u)); }
+.shared-status.is-error { font-family: inherit; font-size: calc(18 * var(--u)); color: #8a2f1d; background: rgba(255, 253, 248, 0.94); padding: calc(12 * var(--u)); border-radius: calc(12 * var(--u)); pointer-events: auto; }
+.shared-status.is-error p { margin: 0 0 calc(10 * var(--u)); }
+.shared-retry { display: flex; gap: calc(10 * var(--u)); justify-content: center; }
+.shared-retry button { min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: 99px; border: 1.5px solid #3f6b30; background: #fff; color: #2e5233; font-size: calc(18 * var(--u)); font-weight: 600; }
+.shared-retry button:first-child { background: #3f6b30; color: #fff; }
 @keyframes shared-in { from { opacity: 0; } to { opacity: 1; } }
-/* Finished (storyboard 10): the plate turns white, with a bright painted rim in both colours. */
-.shared-rim {
-  position: absolute; inset: calc(-10 * var(--u)); border-radius: 50%;
-  background: conic-gradient(from 210deg, var(--a), #e7b450, #7aa05e, var(--b), #8c6fb0, var(--a));
-  mask-image: radial-gradient(closest-side, transparent 84%, #000 85.5%, #000 98%, transparent 99.5%);
-  filter: saturate(1.1) blur(0.4px); animation: shared-in 1200ms ease-out both;
-}
+/* Finished (storyboard 10): the plate turns white and its painted rim (in the SVG) fades in. */
+.shared-rim-paint { animation: shared-in 1200ms ease-out both; }
 
 /* ---- Naming (storyboard 09): one name line facing each person, a keyboard at each edge. ---- */
 .name-lines { position: absolute; inset: 0; }
-.name-for-a, .name-for-b { position: absolute; left: 50%; width: calc(620 * var(--u)); translate: -50% 0; animation: shared-in 600ms ease-out 1500ms both; }
+.name-for-a, .name-for-b { position: absolute; left: 50%; width: calc(620 * var(--u)); translate: -50% 0; animation: shared-in 600ms ease-out 400ms both; }
 .name-for-b { top: calc(50% + 236 * var(--u)); }
 .name-for-a { bottom: calc(50% + 236 * var(--u)); rotate: 180deg; }
 .name-line {
@@ -119,7 +118,7 @@
 .name-keyboard {
   position: absolute; left: 50%; bottom: calc(14 * var(--u)); translate: -50% 0;
   display: grid; gap: calc(6 * var(--u)); pointer-events: auto;
-  animation: keyboard-in 520ms cubic-bezier(.2, .7, .2, 1) 1700ms both;
+  animation: keyboard-in 520ms cubic-bezier(.2, .7, .2, 1) 600ms both;
 }
 .key-row { display: flex; justify-content: center; gap: calc(6 * var(--u)); }
 .key {
