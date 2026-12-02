@@ -17,22 +17,25 @@ export function NameKeyboard({ slot, name, onKey, sentence = false }: { slot: Sl
   // A name's words start with a capital; a sentence starts with one. Judged at this person's cursor.
   const typed = name.letters.slice(0, name.cursor[slot]).map((letter) => letter.ch).join("");
   const capital = sentence ? /(^|[.!?]\s+)$/.test(typed) : !typed || typed.endsWith(" ");
-  const press = (action: KeyAction) => (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); onKey(slot, action); };
+  // A touch or click presses on pointer-down; a key focused from a physical keyboard presses on Enter or Space.
+  const press = (action: KeyAction) => ({
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); onKey(slot, action); },
+    onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onKey(slot, action); } },
+  });
   return <div className={`name-keyboard keyboard-${slot.toLowerCase()}`} role="group" aria-label={`Keyboard for the ${slot === "A" ? "orange" : "blue"} seat`}>
     {rows.map((row) => <div className="key-row" key={row}>
       {[...row].map((key) => {
         const ch = capital ? key : key.toLowerCase();
-        return <button key={key} type="button" className="key" onPointerDown={press({ type: "letter", ch })}
-          onKeyDown={(event) => { if (event.key === "Enter") onKey(slot, { type: "letter", ch }); }}>{ch}</button>;
+        return <button key={key} type="button" className="key" {...press({ type: "letter", ch })}>{ch}</button>;
       })}
       {sentence && row === "ZXCVBNM" && marks.map((ch) => <button key={ch} type="button" className="key" aria-label={ch === "'" ? "Apostrophe" : ch === "," ? "Comma" : "Full stop"}
-        onPointerDown={press({ type: "letter", ch })}>{ch}</button>)}
+        {...press({ type: "letter", ch })}>{ch}</button>)}
     </div>)}
     <div className="key-row">
-      <button type="button" className="key key-wide" aria-label="Move left" onPointerDown={press({ type: "move", delta: -1 })}>←</button>
-      <button type="button" className="key key-space" aria-label="Space" onPointerDown={press({ type: "space" })}>space</button>
-      <button type="button" className="key key-wide" aria-label="Move right" onPointerDown={press({ type: "move", delta: 1 })}>→</button>
-      <button type="button" className="key key-wide" aria-label="Delete" onPointerDown={press({ type: "delete" })}>⌫</button>
+      <button type="button" className="key key-wide" aria-label="Move left" {...press({ type: "move", delta: -1 })}>←</button>
+      <button type="button" className="key key-space" aria-label="Space" {...press({ type: "space" })}>space</button>
+      <button type="button" className="key key-wide" aria-label="Move right" {...press({ type: "move", delta: 1 })}>→</button>
+      <button type="button" className="key key-wide" aria-label="Delete" {...press({ type: "delete" })}>⌫</button>
     </div>
   </div>;
 }

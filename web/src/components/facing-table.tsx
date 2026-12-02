@@ -86,6 +86,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [mergedAt, setMergedAt] = useState(false);
   const [composeRequested, setComposeRequested] = useState(0);
   const [ask, setAsk] = useState<Ask | null>(null);
+  // The latest answers, so two Done presses in the same moment both count.
+  const askRef = useRef(ask);
+  useEffect(() => { askRef.current = ask; }, [ask]);
   const [earlier, setEarlier] = useState<SavedPlate[]>([]);
   const [clearing, setClearing] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
@@ -476,13 +479,15 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     if (!dish) return;
     const token = run.current;
     const text = (heard: Heard, seat: Slot) => heardText(heard, seat);
+    // A meal typed because the microphone missed it counts as what was said.
+    const typedMeal = (seat: Slot) => askRef.current?.done[seat] ? nameText(askRef.current.text[seat]) : "";
     const fallback: TableWords = {
       messages: { A: "Someone listened. That counts.", B: "Someone listened. That counts." }, signature: "Two stories. One table.",
       bubble: { link: "Two stories, so one plate.", dish: dish.components.map((item) => item.label).join(" with "), why: "One plate, because you listened to each other." },
       ingredients: dish.components.map((item) => item.label).join(" · "),
     };
     backend.words({
-      requestId: newId("words"), mealA: text(meals, "A"), mealB: text(meals, "B"), newsA: text(news, "A"), newsB: text(news, "B"),
+      requestId: newId("words"), mealA: typedMeal("A") || text(meals, "A"), mealB: typedMeal("B") || text(meals, "B"), newsA: text(news, "A"), newsB: text(news, "B"),
       listeningA: text(listens, "A"), listeningB: text(listens, "B"),
       components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
     }).then((data) => { if (token === run.current) setWords(data); })
@@ -587,11 +592,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     });
   }, []);
   const memoryDone = (seat: Slot) => {
-    if (!ask) return;
-    if (unkind(nameText(ask.text[seat]))) raise("unkind", ["A", "B"]);
-    const done = { ...ask.done, [seat]: true };
-    setAsk({ ...ask, done });
-    if (ask.seats.every((item) => done[item])) setComposeRequested((n) => n + 1);
+    const current = askRef.current;
+    if (!current || current.done[seat]) return;
+    if (unkind(nameText(current.text[seat]))) raise("unkind", ["A", "B"]);
+    const next = { ...current, done: { ...current.done, [seat]: true } };
+    askRef.current = next;
+    setAsk(next);
+    if (next.seats.every((item) => next.done[item])) setComposeRequested((n) => n + 1);
   };
 
   // ---- The replay ------------------------------------------------------------------------------

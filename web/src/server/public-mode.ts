@@ -22,5 +22,8 @@ export function openHosted() {
 }
 
 export function publicPageDestination(pathname: string) {
-  return publicDemo() && /^\/(table-mode|operator)(\/|$)/.test(pathname) ? "/" : null;
+  if (publicDemo() && /^\/(table-mode|operator)(\/|$)/.test(pathname)) return "/";
+  // The open site is for visitors; the operator page is for staff at the installation computer.
+  if (openHosted() && /^\/operator(\/|$)/.test(pathname)) return "/";
+  return null;
 }

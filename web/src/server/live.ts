@@ -5,7 +5,7 @@ import type { SearchResult, StoryInput } from "./checks.ts";
 import { searchCollection } from "./moma.ts";
 import { motifKeys } from "../lib/live-types.ts";
 import type { CollectionResult, CollectionSearch, Composition, MomaWork, StoryLayer } from "../lib/live-types.ts";
-import { cleanListening, cleanWords, listeningSchema, wordsSchema } from "./table-words.ts";
+import { FALLBACK_MESSAGE, cleanListening, cleanWords, listeningSchema, wordsSchema } from "./table-words.ts";
 import type { Listening, TableWords } from "../lib/table-words-types.ts";
 
 const MAX_TURN_CHARS = 2500;
@@ -151,9 +151,9 @@ ${SOURCE_RULES}
 
 The table speaks as itself, never as an AI.
 
-Plate messages, one per person, 6 to 9 words, in the second person, to that person. Use one real thing from their good news or from the detail the other person kept from their story: name the topic lightly, never retell it. Use a verb of carrying, holding or gladness. Never keep, take, learn or remember; no advice, no questions, no superlatives, never the word stranger. Refer to the other person as "they" (no names are known). Give both equal weight and never the same line twice. Examples of the tone: "They carry your rooftop Sundays now." / "They're glad about your news."
+Plate messages, one per person, 6 to 9 words, in the second person, to that person. Use one real thing from their good news or from the detail the other person kept from their story: name the topic lightly, never retell it. If neither is given for a person, write exactly: Someone listened. That counts. Use a verb of carrying, holding or gladness. Never keep, take, learn or remember; no advice, no questions, no superlatives, never the word stranger. Refer to the other person as "they" (no names are known). Give both equal weight and never the same line twice. Examples of the tone: "They carry your rooftop Sundays now." / "They're glad about your news."
 
-The speech bubble, three lines spoken to both: (1) the link between the two meal stories, at most 7 words, ending "so one plate." (2) the dish as painted: one person's food in or on the other's, with one texture word and one position word, using the plate's own food names. (3) "One plate, because you …" with what they did for each other at this table (listened, laughed, stayed).
+The speech bubble, three lines spoken to both: (1) the link between the two meal stories, at most 7 words, ending "so one plate." (2) the dish as painted: one person's food in or on the other's, with one texture word and one position word, using the plate's own food names. (3) "One plate, because you …" with the one thing they did for each other at this table that their answers show. When unsure, "One plate, because you listened to each other."
 
 The ingredients line: the plate's foods joined by " · ".`;
 
@@ -178,5 +178,9 @@ export async function writeTableWords(input: {
     maxTokens: 2000,
     effort: "low",
   });
-  return cleanWords(raw, input.components.map((item) => item.label));
+  const words = cleanWords(raw, input.components.map((item) => item.label));
+  // ai.md's fallback when there is too little to personalize: nothing heard of this person's good news
+  // and nothing the other person kept from their story.
+  const nothingFor = { A: !input.newsA && !input.listeningB, B: !input.newsB && !input.listeningA };
+  return { ...words, messages: { A: nothingFor.A ? FALLBACK_MESSAGE : words.messages.A, B: nothingFor.B ? FALLBACK_MESSAGE : words.messages.B } };
 }
