@@ -88,6 +88,40 @@ export function toSavedPlate(input: unknown, now = new Date()): SavedPlate {
 
 type Store = { version: 1; plates: SavedPlate[] };
 
+// The persisted format differs from input: exact quotations have already been removed.
+const storedPlate = snapshotInput.extend({
+  components: z.array(snapshotInput.shape.components.element.strict()).min(2).max(5),
+  shapes: z.array(snapshotInput.shape.shapes.element.strict()).min(1).max(220),
+  origins: z.array(snapshotInput.shape.origins.element.strict()).length(2),
+  motifs: z.array(snapshotInput.shape.motifs.element.strict()).max(3),
+  id: z.string().regex(/^plate-[0-9a-f-]{36}$/),
+  saved_at: z.iso.datetime({ offset: true }),
+  consent: z.literal("both_seats_agreed_on_screen"),
+  traces: z.array(snapshotInput.shape.traces.element.extend({ wording: z.literal("paraphrase") }).strict()).max(4),
+}).strict().superRefine((plate, context) => {
+  const ids = new Set(plate.components.map((component) => component.id));
+  const seats = ["A", "B"] as const;
+  if (ids.size !== plate.components.length || !seats.every((seat) =>
+    plate.components.some((component) => component.source_slot === seat) && plate.origins.some((origin) => origin.slot === seat)) ||
+    plate.shapes.some((shape) => !ids.has(shape.component_id)) ||
+    plate.traces.some((trace) => trace.listener_slot === trace.source_slot || (trace.component_id !== "" && !ids.has(trace.component_id))) ||
+    plate.motifs.some((motif) => motif.near_component_id !== "" && !ids.has(motif.near_component_id))) {
+    context.addIssue({ code: "custom", message: "Invalid saved-plate relationships." });
+  }
+});
+
+function validStore(value: unknown): value is Store {
+  if (!value || typeof value !== "object") return false;
+  const store = value as Store;
+  if (store.version !== 1 || !Array.isArray(store.plates) || store.plates.length > MAX_PLATES) return false;
+  const ids = new Set<string>();
+  return store.plates.every((plate) => {
+    if (!storedPlate.safeParse(plate).success || ids.has(plate.id)) return false;
+    ids.add(plate.id);
+    return true;
+  });
+}
+
 function load(): Store {
   let text: string;
   try { text = readFileSync(/* turbopackIgnore: true */ platesFile(), "utf8"); } catch (error) {
@@ -96,7 +130,7 @@ function load(): Store {
   }
   try {
     const parsed = JSON.parse(text) as Store;
-    if (parsed.version === 1 && Array.isArray(parsed.plates)) return parsed;
+    if (validStore(parsed)) return parsed;
   } catch { /* fall through */ }
   // Never overwrite a file we can't read: that would silently drop other pairs' plates.
   throw new PlateStoreError("The saved plates file is damaged. Saving is paused until it is checked.", 500);
