@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PER_SITE, PER_VISITOR, limitVisitor, resetVisitorLimits, visitorOf } from "./visitor-limit.ts";
 import { requireLocalRequest } from "./request-policy.ts";
-import { openHosted } from "./public-mode.ts";
+import { openHosted, publicPageDestination } from "./public-mode.ts";
 
 const from = (ip: string, method = "POST") => new Request("https://saidoverdinner.example/api/live/compose", { method, headers: { "cf-connecting-ip": ip } });
 
@@ -51,5 +51,16 @@ test("without the open switch a hosted copy still needs its passcode", () => {
   withEnv({ OUR_TABLE_HOSTED: "1", OUR_TABLE_OPEN: undefined, OUR_TABLE_PASSCODE: "test-passcode", OUR_TABLE_PUBLIC_DEMO: undefined }, () => {
     assert.equal(openHosted(), false);
     assert.throws(() => requireLocalRequest(from("5.5.5.5")), /needs its passcode/);
+  });
+});
+
+test("the open site sends visitors away from the staff page but keeps the table", () => {
+  withEnv({ OUR_TABLE_HOSTED: "1", OUR_TABLE_OPEN: "1", OUR_TABLE_PUBLIC_DEMO: undefined }, () => {
+    assert.equal(publicPageDestination("/operator"), "/");
+    assert.equal(publicPageDestination("/table-mode"), null);
+    assert.equal(publicPageDestination("/replay"), null);
+  });
+  withEnv({ OUR_TABLE_HOSTED: undefined, OUR_TABLE_OPEN: undefined, OUR_TABLE_PUBLIC_DEMO: undefined }, () => {
+    assert.equal(publicPageDestination("/operator"), null); // the installation computer keeps it
   });
 });
