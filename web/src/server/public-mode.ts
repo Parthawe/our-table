@@ -14,6 +14,13 @@ export function hostedLive() {
   return process.env.OUR_TABLE_HOSTED === "1" && !publicDemo();
 }
 
+// An open hosted copy (OUR_TABLE_OPEN=1 with OUR_TABLE_HOSTED=1): anyone can use it, with no passcode.
+// The keys stay on the server; the spending ledger and per-visitor limits (visitor-limit.ts) bound
+// what strangers can spend.
+export function openHosted() {
+  return hostedLive() && process.env.OUR_TABLE_OPEN === "1";
+}
+
 export function publicPageDestination(pathname: string) {
   return publicDemo() && /^\/(table-mode|operator)(\/|$)/.test(pathname) ? "/" : null;
 }
