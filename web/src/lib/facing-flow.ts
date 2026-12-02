@@ -103,8 +103,8 @@ export const NAME_MAX = 40;
 export const emptyName = (): SharedName => ({ letters: [], cursor: { A: 0, B: 0 } });
 const other = (seat: Slot): Slot => seat === "A" ? "B" : "A";
 
-export function typeLetter(name: SharedName, seat: Slot, ch: string): SharedName {
-  if (!ch || name.letters.length >= NAME_MAX) return name;
+export function typeLetter(name: SharedName, seat: Slot, ch: string, max = NAME_MAX): SharedName {
+  if (!ch || name.letters.length >= max) return name;
   const at = name.cursor[seat];
   const letters = [...name.letters.slice(0, at), { ch, by: seat }, ...name.letters.slice(at)];
   // The other cursor keeps its place in the text: anything at or after the insert moves along.

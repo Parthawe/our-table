@@ -28,6 +28,7 @@ const short = (max: number) => z.string().trim().min(1).max(max);
 const color = z.string().regex(/^(#[0-9a-fA-F]{6}|none)$/);
 
 const snapshotInput = z.object({
+  name: short(40).optional(),
   components: z.array(z.object({ id: componentId, label: short(40), source_slot: slot })).min(2).max(5),
   shapes: z.array(z.object({
     component_id: componentId,
@@ -71,6 +72,7 @@ export function toSavedPlate(input: unknown, now = new Date()): SavedPlate {
     id: `plate-${randomUUID()}`,
     saved_at: now.toISOString(),
     consent: "both_seats_agreed_on_screen",
+    ...(plate.name ? { name: plate.name.replace(/\s+/g, " ") } : {}),
     components: plate.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
     shapes,
     origins: (["A", "B"] as const).map((s) => ({ slot: s, summary: plate.origins.find((origin) => origin.slot === s)!.summary })),

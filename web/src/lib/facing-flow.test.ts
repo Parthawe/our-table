@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
+  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, NAME_MAX, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, typeLetter, type SlideContext,
 } from "./facing-flow.ts";
 
@@ -96,4 +96,13 @@ test("both appending at the end stay at the end", () => {
   name = typeLetter(name, "A", "c");
   assert.equal(nameText(name), "abc");
   assert.deepEqual(name.cursor, { A: 3, B: 3 });
+});
+
+test("a name stops at its limit; a typed memory may run longer", () => {
+  let name = emptyName();
+  for (let i = 0; i < NAME_MAX + 5; i += 1) name = typeLetter(name, "A", "x");
+  assert.equal(name.letters.length, NAME_MAX);
+  let memory = emptyName();
+  for (let i = 0; i < NAME_MAX + 5; i += 1) memory = typeLetter(memory, "B", "y", 160);
+  assert.equal(memory.letters.length, NAME_MAX + 5);
 });
