@@ -6,10 +6,10 @@ GitHub Pages (https://parthawe.github.io/our-table/) stays the stored sample. Pa
 
 ## What the hosted copy does
 
-- **Live mode works:** `/table-mode` (side-by-side or corner) and `/live`, with Claude Haiku 5.5 composing the plate and listening layer, and MoMA matching.
-- **Listening:** each turn is heard by the browser's own speech recognition (Web Speech API). It needs no key and costs nothing. In Chrome the audio goes to Google to be turned into text, and the consent text on the notice screen says so. It uses the computer's default microphone, so it can't separate the two seats' channels; whoever speaks during a turn is transcribed. People can still type instead. If `DEEPGRAM_API_KEY` is ever set, Deepgram is used instead. In that case keep only a small prepaid balance in the Deepgram project with automatic reload off: the browser holds the stream open with a short-lived token, so the server can't enforce the 4-minute turn cap, and the prepaid balance is the only real limit.
+- **Live mode works:** `/table-mode` is the face-to-face table (corner seating stays at `/table-mode?layout=corner`), with Claude Haiku 5.5 composing the plate and MoMA matching.
+- **Listening:** each turn is heard by the browser's own speech recognition (Web Speech API). It needs no key and costs nothing. In Chrome the audio goes to Google to be turned into text, and the consent text on the notice screen says so. It uses the computer's default microphone. The plates' glow reads each channel of the chosen input, but transcription always hears the system input, so set the Mac's sound input to the receiver (the microphone check after Allow warns when they differ). If a meal isn't heard, that person types it in a few words before the plate is painted. If `DEEPGRAM_API_KEY` is ever set, Deepgram is used instead. In that case keep only a small prepaid balance in the Deepgram project with automatic reload off: the browser holds the stream open with a short-lived token, so the server can't enforce the 4-minute turn cap, and the prepaid balance is the only real limit.
 - **Passcode:** every page and request needs the shared passcode, through the browser's sign-in prompt (any user name). Without `OUR_TABLE_PASSCODE` the host refuses everything (503).
-- **Nothing is kept:** plates are never saved on the host. The save question is skipped, and "Meet an earlier plate" shows the fictional example.
+- **Nothing is kept:** plates are never saved on the host. The ring of earlier plates starts with the fictional examples, labelled as examples on screen. A plate a pair keeps joins the ring in that browser only and is gone on reload; there is no QR keepsake online.
 
 ## Spending: read before deploying
 
@@ -25,6 +25,12 @@ The real cap must be set in the Anthropic Console: give the workspace that holds
 4. Wait for the first deploy (a few minutes), then open `https://<service-name>.onrender.com/table-mode` in Chrome. Enter any user name and the passcode, then allow the microphone when asked.
 
 The free service sleeps after 15 idle minutes, and the first visit after that takes about a minute to wake. Every push to `main` redeploys.
+
+## Check what's deployed
+
+`https://our-table-xpf3.onrender.com/api/version` needs no passcode. It returns the deployed commit and when the server started, for example `{"commit":"e344770","startedAt":"…"}`. Compare the commit with the latest on `main` (`git log -1 --format=%h origin/main`). A deploy takes a few minutes after a merge; Render's dashboard shows its log if it fails.
+
+Before a demo or the jury: open that address about two minutes ahead, so the service is awake, then open `/table-mode`, enter the passcode, and run one pair through to the finished plate.
 
 ## Local use is unchanged
 
