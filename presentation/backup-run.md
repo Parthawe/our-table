@@ -1,5 +1,7 @@
 # Backup run
 
+> December 1 update: the current theater backup is the six-page `our-table-three-minute.pdf`, matching the self-contained browser deck. See `README.md`. The older video/replay instructions below are historical and are not the current presentation package.
+
 If the live table fails during the demo, show a replay of one test encounter instead. There are two ways, in order of preference.
 
 ## 1. Run the replay on the table

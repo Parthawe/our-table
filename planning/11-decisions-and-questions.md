@@ -1,5 +1,7 @@
 # Decisions and questions
 
+> Organizer update, December 1: presentation is three minutes, from one shared laptop, with web-accessible materials; slides optional. API credits were offered November 30. See [current rules and gaps](../handoffs/sprint-rules-and-gaps-2026-12-01.md). This corrects the historical kickoff statements at the end of this file, without changing product decisions.
+
 Adopted November 28, 2026: reduced sprint scope, two-layer plate, and physical handwritten naming. Planning only; no implementation authorized.
 
 ## Adopted decisions

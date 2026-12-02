@@ -1,0 +1,63 @@
+{
+  "pages": 6,
+  "size_points": [
+    1152,
+    648
+  ],
+  "fonts": {
+    "/AAAAAA+Caveat-Regular": {
+      "self_contained": true,
+      "representation": "embedded glyph streams"
+    },
+    "/BAAAAA+Caveat-Regular": {
+      "self_contained": true,
+      "representation": "embedded glyph streams"
+    },
+    "/CAAAAA+ArialMT": {
+      "self_contained": true,
+      "representation": "embedded font program"
+    },
+    "/DAAAAA+ArialMT": {
+      "self_contained": true,
+      "representation": "embedded font program"
+    },
+    "/EAAAAA+Caveat-Regular": {
+      "self_contained": true,
+      "representation": "embedded glyph streams"
+    },
+    "/FAAAAA+Caveat-Regular": {
+      "self_contained": true,
+      "representation": "embedded glyph streams"
+    },
+    "/GAAAAA+ArialMT": {
+      "self_contained": true,
+      "representation": "embedded font program"
+    },
+    "/HAAAAA+ArialMT": {
+      "self_contained": true,
+      "representation": "embedded font program"
+    },
+    "/IAAAAA+ArialMT": {
+      "self_contained": true,
+      "representation": "embedded font program"
+    },
+    "/JAAAAA+Caveat-Regular": {
+      "self_contained": true,
+      "representation": "embedded glyph streams"
+    },
+    "/KAAAAA+Caveat-Regular": {
+      "self_contained": true,
+      "representation": "embedded glyph streams"
+    },
+    "/LAAAAA+ArialMT": {
+      "self_contained": true,
+      "representation": "embedded font program"
+    },
+    "/MAAAAA+ArialMT": {
+      "self_contained": true,
+      "representation": "embedded font program"
+    }
+  },
+  "all_pages_have_selectable_text": true,
+  "all_six_pages_rasterized_and_visually_reviewed": true
+}

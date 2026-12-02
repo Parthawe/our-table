@@ -1,0 +1,14 @@
+{
+  "revision": "63de887",
+  "staged": true,
+  "providerCalls": 0,
+  "visitorData": false,
+  "externalRequests": [],
+  "apisMocked": [
+    "/api/live/status",
+    "/api/live/compose",
+    "/api/live/story",
+    "/api/live/plates"
+  ],
+  "memories": "Authored replay fixtures in web/src/lib/replay.ts"
+}

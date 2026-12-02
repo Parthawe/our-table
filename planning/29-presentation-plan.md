@@ -1,5 +1,7 @@
 # Our Table: final presentation plan
 
+> December 1 written update: three minutes per team, one shared laptop, web-link-accessible materials; slides are optional. See [the current plan/rules](31-three-minute-shared-laptop-plan.md). Older format and credits statements below are historical and must not guide delivery. Existing media has not been rebuilt by this update.
+
 First written November 30, 2026; rewritten December 1 for the team's pitch order (`handoffs/ten-point-plan.md`) and the corner-seating table (D25, D26). This file is the source for the December 4 deck in `presentation/`. It does not submit anything, record clips, or authorize provider calls, publication, or messages to organizers.
 
 The November 30 version (stored-sample `/table` walkthrough, two-connections diagram, MoMA slide, typed-run captures) is in Git history. Its 11-slide deck is replaced.

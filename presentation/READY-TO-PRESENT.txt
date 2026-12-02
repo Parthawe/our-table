@@ -1,0 +1,20 @@
+OUR TABLE — THREE-MINUTE PRESENTATION
+
+Primary: our-table-three-minute.html
+Backup: our-table-three-minute.pdf
+Script: three-minute-speaker-notes.md
+
+Six slides, 170 seconds allocated plus 10 seconds of transition margin.
+Open the HTML in Chrome or Edge. Right arrow / Space advances. Left arrow goes back.
+F = full screen. H = hide controls. T = timer. R = reset.
+N shows notes on the audience screen: leave them hidden when presenting.
+
+The HTML contains its images and Caveat font. The PDF is the script-free backup.
+Both work after download without the Our Table app, microphones or provider access.
+The example content is staged and fictional. Physical naming uses a real card and pen.
+
+These are unpublished drafts. A static-host URL must still be created after Parth approves
+publication or hosting. Do not assume a Drive HTML preview will run the presentation.
+Before submission, test the selected external link on the shared laptop.
+
+Rehearse aloud with both speakers. Physical hardware/stranger testing is still pending.

@@ -1,5 +1,7 @@
 # Our Table: kickoff decisions and next steps
 
+> December 1 written update: three minutes per team, one shared laptop, web-link-accessible materials; slides are optional. See [the current plan/rules](../handoffs/sprint-rules-and-gaps-2026-12-01.md). Older format and credits statements below are historical and must not guide delivery. Existing media has not been rebuilt by this update.
+
 November 30, 2026. Planning only. Read this before the longer project dossier. The adopted experience is unchanged; the kickoff clarifies how it must be presented and delivered.
 
 ## The main correction

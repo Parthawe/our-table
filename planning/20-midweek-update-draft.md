@@ -1,55 +1,26 @@
-# Midweek update: draft for Discord
+# Midweek update draft
 
-Rewritten December 1, 2026 for the update due Wednesday, December 2, 5:00 p.m. EST, in the sprint Discord's show-your-work channel. Not posted. Parth posts it. Recheck every line against the repository on the day you post.
+Updated December 1, 2026. Due December 2, 5 p.m. EST. Not sent. Both partners review first. Organizers allow either one show-your-work forum thread per team (title with both names) or an email. Keep external links out unless both partners agree.
 
-Sources: `planning/11-decisions-and-questions.md` (D13–D26), `handoffs/ten-point-plan.md`, `handoffs/hosted-live.md`, `design/studies/2026-12-01/plate-library/README.md`. Per D19, it keeps project details modest: no repository, hosted link or demo link.
+## Draft
 
-## Post (ready to paste, about 240 words)
+**Our Table — Parth and Alfonssette**
 
-**Our Table** (Parth + Alfonssette)
+Our Table is a two-person touchscreen experience about food memories and listening. Each person shares a meal that reminds them of someone, then tells their partner one detail from that story that stayed with them and why.
 
-Claude listens to two strangers and makes their connection visible. It is the third guest at the table.
+Claude composes a shared dish from the two meals using an authored drawing library. The listening responses add a separate story layer. The pair names their dish together on a paper card, then can explore earlier dishes. The warm-up and the conversation between the recorded turns are not captured.
 
-The table is a touchscreen lying flat. Two people sit at one corner, each with a placemat and plate painted in front of them. They take turns:
+The browser prototype supports typed turns, physical naming and an image keepsake. We have completed offline runs with fictional memories and checked the main flow, save recovery and keyboard access. Five further repair proposals have also passed together in an isolated test copy; they remain under review.
 
-1. What did you eat today, and where were you? (spoken, not recorded)
-2. A meal that reminds you of someone.
-3. Something good that happened recently. (spoken, not recorded; the dish is drawn meanwhile)
-4. One detail from your partner's story that stayed with you, and why.
-5. Name the dish together, by hand, on a paper card.
+Our next step is a rehearsal on the flat ViewSonic display with the actual input devices, followed by willing pairs. We still need to establish how the experience works with room noise, touch reach and the venue network.
 
-From the two meal memories, Claude Haiku 5.5 composes one dish that holds a food from each person. It is painted in a gouache style inside both plates, each turned to face its owner. When someone answers question 4, the rim of their plate paints in, and the detail they chose becomes a small drawn object. Pairs who choose to leave their plate add those objects to a tablecloth that builds up through the day. After naming, they can bring earlier pairs' dishes across the table.
+For the three-minute presentation, we are preparing a screen walkthrough of one encounter. Could you confirm the final submission route, how to test our web link on the shared laptop, and where the touchscreen can be set up for people to try it?
 
-**Tested:** full runs with typed turns and test memories. The dish comes back in about 3 to 5 seconds, down from about 40, and the listening layer in about 5.
+## Before sending
 
-**Not tested yet:** real strangers, the ViewSonic touchscreen lying flat, and the DJI clip-on mics. We plan to test all three before Thursday.
-
-## Short version (2 lines)
-
-**Our Table** (Parth + Alfonssette): two strangers at the corner of a flat touchscreen share meal memories, and Claude, the third guest, paints one dish from both inside their plates. What each noticed about the other paints their plate's rim and leaves a small object on a tablecloth that fills through the day; it runs on test memories, and real strangers and the venue hardware come next.
-
-## Suggested images
-
-The files are in `output/midweek/` (git-ignored, so they exist only on the machine that captured them). Screenshots 1–3 are from `/table-mode?replay=1` on `main` at `28079a5`, in corner seating at 1920×1080. The replay uses the authored fish and Maggi test memories, and its dish is drawn from the same food forms the live table uses but placed by hand, not by Claude. Nothing was sent to Claude, MoMA or a speech service; the only requests were the page and the tablecloth texture. Each screenshot shows the on-screen label "Replay of a test encounter".
-
-Post these four, in this order:
-
-1. `output/midweek/02-dish-in-both-plates.png`: the dish painted inside both plates, each turned to its seat, with both rims painted and the listening notes beside them. Caption: "Replay of a test encounter: one dish from two meal memories, inside both plates. Test memories, no visitor's words."
-2. `output/midweek/01-rim-paints-in.png`: the left seat has answered question 4 and its rim has painted in; the right seat is still answering and its plate is plain. Caption: "The rim paints in once you say what stayed with you. Test content."
-3. `output/midweek/03-tablecloth-and-earlier-dishes.png`: after naming, two earlier dishes brought across the table, more dishes waiting on the right edge, and the pair's drawn objects on the cloth. Caption: "After naming: earlier pairs' dishes, brought across the table. Sample dishes, test content."
-4. `output/midweek/04-food-forms.png` (copy of `design/studies/2026-12-01/plate-library/forms.png`): the 17 drawn food forms Claude composes from. Caption: "The food forms Claude picks from. Labels stay in each person's own words."
-
-Spare: `output/midweek/05-before-after.png` (copy of `before-after.png`): the old plate (46 s) beside three plates from the new library (about 3.6 s each), from real Claude Haiku 5.5 calls on test memories. Use it instead of 4 if the post is about speed.
-
-The Next.js development badge was hidden for the capture; nothing else was changed on screen.
-
-## Confirm before posting
-
-- [ ] Alfonssette has read and agreed to the post (D19).
-- [ ] Timings still match the repository: dish 3 to 5 s and listening layer about 5 s from real runs (D22, ten-point plan); old method 37 to 46 s. Re-time if the code changed.
-- [ ] Question wording still matches the app (`web/src/components/live-encounter.tsx`).
-- [ ] Update "Not tested yet" if the ViewSonic, the DJI mics or a stranger test happened before you post. Speech input (browser speech, D21) is built but has not been tested at the table; mention it only once it has.
-- [ ] The rim paints in when a person answers question 4; its motif is fixed per seat (cobalt flowers left, yellow olive band right) and does not depend on their words. The drawn object is what carries the chosen detail. Keep the post consistent with that.
-- [ ] Keep the "test content" captions; the screenshots are a replay of authored test data, not a real or a Claude-drawn encounter.
-- [ ] Decide whether to add asks. The earlier draft asked about the display, power, network and the table; the team has since bought the ViewSonic (D17). Setup time in the theater is still unanswered.
-- [ ] Post in show-your-work by 5 p.m. EST, December 2.
+- Both partners agree to the wording and disclosure of project details.
+- Update hardware and participant-test status only if those runs have happened.
+- Keep the distinction between main and proposed fixes. Do not describe an unmerged repair as deployed.
+- If attaching images, use current, clearly labelled staged captures. Older captures show a superseded layout.
+- Avoid latency, cost or connection-outcome claims without current evidence. No new paid measurements were made for this draft.
+- Parth or Alfonssette sends by December 2, 5 p.m. EST. No assistant submission is authorized.

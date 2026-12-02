@@ -1,5 +1,7 @@
 # Official participant guide review
 
+> December 1 written update: three minutes per team, one shared laptop, web-link-accessible materials; slides are optional. See [the current plan/rules](../handoffs/sprint-rules-and-gaps-2026-12-01.md). Older format and credits statements below are historical and must not guide delivery. Existing media has not been rebuilt by this update.
+
 Reviewed November 28, 2026. Source: [MoMA Participant Guide](https://docs.google.com/document/d/1MbgFPBHbvbLE6dvPWuDTPBtxhfUXBULfXAulK7ifnws/edit), all five tabs: Welcome / Overview, Schedule, Honors & Judging, Celebratory Dinner, Additional Resources. This organizer guide supersedes earlier unknowns and the cached application preview. Credential-bearing API details are intentionally left in the original guide rather than copied here.
 
 ## Direct answer: when do we present?
