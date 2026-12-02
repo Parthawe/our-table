@@ -1,4 +1,13 @@
-import { codePattern, keepsakeImage } from "../../../server/keepsakes.ts";
+import { codePattern, keepsakeImage, keepsakePlateId } from "../../../server/keepsakes.ts";
+import { listPlates } from "../../../server/plates.ts";
+
+const escape = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+// The name the pair gave the dish, if they named it and the plate is still on the table.
+function dishName(code: string) {
+  const plateId = keepsakePlateId(code);
+  if (!plateId) return null;
+  try { return listPlates().find((plate) => plate.id === plateId)?.name ?? null; } catch { return null; }
+}
 
 // The page a phone opens from the table's QR code: the painted dish, one line, and how to keep it.
 // It's reached from other devices on the same network by its random code, so it has no other checks.
@@ -17,9 +26,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const { code } = await params;
   // A removed or mistyped code gets the same page style and one line. Nothing from the request goes into it.
   if (!codePattern.test(code) || !keepsakeImage(code)) return page(`${head("Our Table")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
-  return page(`${head("Your dish · Our Table")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Our Table" width="480" height="480">
-<h1>Your dish from Our Table</h1>
-<p>Press and hold the dish to save it.</p>
+  const name = dishName(code);
+  const title = name ? escape(name) : "Your dish from Our Table";
+  return page(`${head(name ? `${escape(name)} · Our Table` : "Your dish · Our Table")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Our Table" width="480" height="480">
+<h1>${title}</h1>
+<p>${name ? "The dish the two of you made at Our Table. " : ""}Press and hold the dish to save it.</p>
 <a href="/k/${code}/image" download="our-table-dish.png">Download</a></body></html>`);
 }
 

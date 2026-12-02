@@ -52,6 +52,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const { capture, snapshot } = useSpeechCapture();
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const [mic, setMic] = useState<"ask" | "opening" | "check" | "on" | "off">(replay ? "off" : "ask");
+  // True while the input sends no sound at all (unplugged, released after a failure).
+  const [deaf, setDeaf] = useState(false);
   const [micError, setMicError] = useState("");
   const [flow, setFlow] = useState<FlowState>(startFlow);
   const [glow, setGlow] = useState<Record<Slot, boolean>>({ A: false, B: false });
@@ -75,6 +77,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const contribution = useRef(newId("contribution"));
   const flowRef = useRef(flow);
   const dishRef = useRef(false);
+  const micRef = useRef(mic);
+  const activity = useRef(0); // the last touch or voice, for the idle reset (set when the timer starts)
   const clearingRef = useRef(false);
   const keepRef = useRef<string | null>(null);
   const failedRef = useRef(false);
@@ -93,6 +97,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   useEffect(() => { flowRef.current = flow; }, [flow]);
   useEffect(() => { dishRef.current = !!dish; failedRef.current = composition.state === "error"; }, [dish, composition.state]);
   useEffect(() => { keepRef.current = keep.state === "saved" ? keep.plateId ?? null : null; }, [keep]);
+  useEffect(() => { micRef.current = mic; }, [mic]);
   // The online copy keeps nothing, so its ring starts with the example plates (labelled as examples)
   // and a plate a pair keeps stays in this browser only.
   useEffect(() => {
@@ -107,7 +112,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
   // ---- Moving on ---------------------------------------------------------------------------------
   const context: SlideContext = {
-    micOn: mic === "on" || replay,
+    // The safety net holds only while the microphone can hear: after a failure, or with no input at
+    // all, notes slide freely rather than lock the pair in.
+    micOn: (mic === "on" && !snapshot.failure && !deaf) || replay,
     nameReady: nameText(name).length > 0,
     // The naming note waits for the dish; the keep note only exists where plates can be kept.
     gate: (current) => current.key === "q5" ? !!dish : true,
@@ -138,7 +145,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     if (next.index === current.index) { setFlow(next); return; }
     const token = run.current;
     setFlow({ ...current, slid: { A: true, B: true } });
-    window.setTimeout(() => { if (token !== run.current) return; setFlow(next); enter(next.index, token); }, 520);
+    // If the hidden key moved the pair on during the 520 ms, it has already done this.
+    window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; setFlow(next); enter(next.index, token); }, 520);
   }, [enter]);
 
   const reset = useCallback(() => {
@@ -146,7 +154,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
-    setAsk(null); setClearing(false); setOpened(null); setReplayDone(false);
+    setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false);
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
   }, [capture, mic]);
 
@@ -163,6 +171,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
   // Parth's hidden key (a presentation clicker sends Page Down or the right arrow): move both seats on.
   const hiddenKey = useCallback(() => {
+    // Not while staff are still setting up the microphone.
+    if (micRef.current === "ask" || micRef.current === "opening" || micRef.current === "check") return;
     const current = flowRef.current;
     if (current.index >= NOTES.length - 1) { clearTable(); return; }
     // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
@@ -197,8 +207,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     const shown: Record<Slot, boolean> = { A: false, B: false };
     // How loud each seat is, smoothed, as --level-a and --level-b (0 to 1): the glow swells with the voice.
     const level = [0, 0], written = [-1, -1];
+    let silentSince = 0, wasDeaf = false;
     const tick = (now: number) => {
       const levels = capture.levels();
+      const dead = !levels.some(Number.isFinite);
+      silentSince = dead ? silentSince || now : 0;
+      const isDeaf = dead && now - silentSince > 2000;
+      if (isDeaf !== wasDeaf) { wasDeaf = isDeaf; setDeaf(isDeaf); }
       SEATS.forEach((seat, i) => {
         const db = levels[i];
         const target = Number.isFinite(db) ? Math.max(0, Math.min(1, (db + 55) / 30)) : 0;
@@ -208,18 +223,20 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
           mainRef.current?.style.setProperty(`--level-${seat.toLowerCase()}`, level[i].toFixed(3));
         }
         if (Number.isFinite(db) && db > -70) energy.current[i] += Math.pow(10, db / 10);
-        if (db > GLOW_DB) loud[seat] = now;
+        if (db > GLOW_DB) { loud[seat] = now; activity.current = Date.now(); }
         const on = now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0;
         if (on !== shown[seat]) {
           shown[seat] = on;
           setGlow((current) => ({ ...current, [seat]: on }));
-          if (on) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
         }
+        // Someone already talking when a new note arrives counts as heard for it too.
+        const flowNow = flowRef.current;
+        if (on && NOTES[flowNow.index]?.spoken && !flowNow.heard[seat]) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
       });
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); setDeaf(false); };
   }, [capture, mic]);
 
   // Keep listening for the whole question. The recorder stops itself after three minutes of a turn,
@@ -286,7 +303,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       const works = (momaSnapshot as MomaSnapshot).works;
       const work = terms.map((term) => works.find((item) => item.term === term)).find(Boolean) ?? null;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
-      setMoma(replay ? work : null);
+      setMoma(work);
       return;
     }
     const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
@@ -323,11 +340,16 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
         components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
         shapes: dish.shapes, origins: dish.origins, combination_explanation: dish.combination_explanation, traces: [], motifs: [],
       },
-    }).then(async ({ plate }) => {
-      const svg = sharedSvg.current?.querySelector("svg");
-      const keepsake = svg ? await backend.keep({ plateId: plate.id, png: await dishPng(svg, 1024) }) : null;
-      if (token === run.current) setKeep({ state: "saved", keepsake, plateId: plate.id });
+    }).then(({ plate }) => {
+      if (token !== run.current) return;
+      // The plate is kept the moment it's saved; the phone link is extra and may fail on its own.
+      setKeep({ state: "saved", keepsake: null, plateId: plate.id });
       backend.listPlates().then((plates) => { if (token === run.current) setEarlier(plates); }).catch(() => undefined);
+      const svg = sharedSvg.current?.querySelector("svg");
+      if (!svg) return;
+      dishPng(svg, 1024).then((png) => backend.keep({ plateId: plate.id, png }))
+        .then((keepsake) => { if (token === run.current && keepsake) setKeep((current) => current.plateId === plate.id ? { ...current, keepsake } : current); })
+        .catch(() => undefined);
     }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
     // The name is read once, as both keep the plate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -336,11 +358,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
   useEffect(() => {
     if (replay || (index === 0 && !flow.slid.A && !flow.slid.B)) return;
-    let last = Date.now();
-    const touch = () => { last = Date.now(); };
+    activity.current = Date.now();
+    const touch = () => { activity.current = Date.now(); };
     const limit = (finished ? idleSeconds : Math.max(idleSeconds, 480)) * 1000;
     window.addEventListener("pointerdown", touch);
-    const timer = window.setInterval(() => { if (Date.now() - last > limit) { if (finished) clearTable(); else reset(); } }, 1000);
+    const timer = window.setInterval(() => { if (Date.now() - activity.current > limit) { if (finished) clearTable(); else reset(); } }, 1000);
     return () => { window.clearInterval(timer); window.removeEventListener("pointerdown", touch); };
   }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset, clearTable]);
 

@@ -101,3 +101,32 @@ test("the keep route refuses requests from other sites or hosts, and the phone p
     assert.doesNotMatch(html, /nope|<script>|b{32}|<img/, "nothing from the request is echoed");
   }
 });
+
+test("the phone page shows the dish's name, escaped, when the pair named it", () => withDir(async () => {
+  const store = mkdtempSync(path.join(tmpdir(), "our-table-keep-plates-"));
+  const previous = process.env.OUR_TABLE_PLATES_FILE;
+  process.env.OUR_TABLE_PLATES_FILE = path.join(store, "plates.json");
+  try {
+    const { savePlate } = await import("./plates.ts");
+    const { GET } = await import("../app/k/[code]/route.ts");
+    const shapes = [{ component_id: "a", d: "M0 0 L10 10 Z", fill: "#aa5533", stroke: "none", stroke_width: 0, opacity: 1 }];
+    const base = {
+      components: [{ id: "a", label: "Fish", source_slot: "A" }, { id: "b", label: "Maggi", source_slot: "B" }],
+      shapes, origins: [{ slot: "A", summary: "Fish." }, { slot: "B", summary: "Maggi." }],
+      combination_explanation: "Both.", traces: [], motifs: [],
+    };
+    const named = savePlate({ ...base, name: "Sunday <b>Fish</b>" });
+    const plain = savePlate(base);
+    const page = async (id: string) => {
+      const code = saveKeepsake(id, PNG, () => true);
+      return (await GET(new Request(`http://192.168.1.20:3100/k/${code}`), { params: Promise.resolve({ code }) })).text();
+    };
+    const namedHtml = await page(named.id);
+    assert.match(namedHtml, /<h1>Sunday &#60;b&#62;Fish&#60;\/b&#62;<\/h1>/);
+    assert.doesNotMatch(namedHtml, /<b>Fish/);
+    assert.match(await page(plain.id), /<h1>Your dish from Our Table<\/h1>/);
+  } finally {
+    if (previous === undefined) delete process.env.OUR_TABLE_PLATES_FILE; else process.env.OUR_TABLE_PLATES_FILE = previous;
+    rmSync(store, { recursive: true, force: true });
+  }
+}));

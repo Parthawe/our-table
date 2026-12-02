@@ -71,7 +71,12 @@
 .post-it.is-dragging { cursor: grabbing; transition: none; }
 .post-it.is-gone { opacity: 0; pointer-events: none; }
 .post-it.is-next { opacity: 0.5; cursor: default; }
-.post-it:not(.is-dragging):not(.is-gone):not(.is-next) { animation: note-in 420ms ease-out both; }
+.post-it:not(.is-dragging):not(.is-gone):not(.is-next):not([class*="nudge-"]):not([class*="hint-"]) { animation: note-in 420ms ease-out both; }
+/* A tap on a note that can go: it moves a little the way it slides, then comes back. */
+.post-it.hint-0 { animation: note-hint 650ms cubic-bezier(.3, .7, .4, 1); }
+.post-it.hint-1 { animation: note-hint-again 650ms cubic-bezier(.3, .7, .4, 1); }
+@keyframes note-hint { 40% { translate: calc(46 * var(--u)) calc(-6 * var(--u)); rotate: 3deg; } }
+@keyframes note-hint-again { 40% { translate: calc(46 * var(--u)) calc(-6 * var(--u)); rotate: 3deg; } }
 .post-it.nudge-0, .post-it.nudge-1 { animation: note-nudge 420ms ease-in-out; }
 .post-it.nudge-1 { animation-name: note-nudge-again; }
 .post-it:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; }

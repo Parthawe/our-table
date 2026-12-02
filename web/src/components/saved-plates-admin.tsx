@@ -39,7 +39,7 @@ export function SavedPlatesAdmin() {
       {plates?.map((plate) => <li key={plate.id} className="saved-plate-row">
         <span className="return-thumbnail"><LivePlate shapes={plate.shapes} label="" /></span>
         <div>
-          <strong>{plate.components.map((item) => item.label).join(" · ")}</strong>
+          <strong>{plate.name ? `${plate.name}: ` : ""}{plate.components.map((item) => item.label).join(" · ")}</strong>
           <p>Saved {new Date(plate.saved_at).toLocaleString()} · <code>{plate.id}</code></p>
           {confirming === plate.id ? <div className="action-row" role="group" aria-label="Confirm removal">
             <span>Remove this plate? This can&apos;t be undone.</span>
