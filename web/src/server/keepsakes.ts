@@ -60,6 +60,12 @@ export function saveKeepsake(plateId: unknown, pngBase64: unknown, plateExists: 
   return code;
 }
 
+// Which plate a keepsake belongs to, so its page can show the dish's name.
+export function keepsakePlateId(code: string): string | null {
+  if (!codePattern.test(code)) return null;
+  try { return readIndex().find((entry) => entry.code === code)?.plate_id ?? null; } catch { return null; }
+}
+
 export function keepsakeImage(code: string): Buffer | null {
   if (!codePattern.test(code)) return null;
   const file = path.join(dir(), `${code}.png`);

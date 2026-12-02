@@ -71,7 +71,12 @@
 .post-it.is-dragging { cursor: grabbing; transition: none; }
 .post-it.is-gone { opacity: 0; pointer-events: none; }
 .post-it.is-next { opacity: 0.5; cursor: default; }
-.post-it:not(.is-dragging):not(.is-gone):not(.is-next) { animation: note-in 420ms ease-out both; }
+.post-it:not(.is-dragging):not(.is-gone):not(.is-next):not([class*="nudge-"]):not([class*="hint-"]) { animation: note-in 420ms ease-out both; }
+/* A tap on a note that can go: it moves a little the way it slides, then comes back. */
+.post-it.hint-0 { animation: note-hint 650ms cubic-bezier(.3, .7, .4, 1); }
+.post-it.hint-1 { animation: note-hint-again 650ms cubic-bezier(.3, .7, .4, 1); }
+@keyframes note-hint { 40% { translate: calc(46 * var(--u)) calc(-6 * var(--u)); rotate: 3deg; } }
+@keyframes note-hint-again { 40% { translate: calc(46 * var(--u)) calc(-6 * var(--u)); rotate: 3deg; } }
 .post-it.nudge-0, .post-it.nudge-1 { animation: note-nudge 420ms ease-in-out; }
 .post-it.nudge-1 { animation-name: note-nudge-again; }
 .post-it:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; }
@@ -215,11 +220,20 @@
 .earlier-ring { position: absolute; inset: 0; pointer-events: none; }
 .earlier-plate {
   position: absolute; left: 50%; top: 50%; width: calc(150 * var(--u)); padding: 0; border: 0; background: none; color: inherit;
-  translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--y) * var(--u)); opacity: 0.8;
+  translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--y) * var(--u)); rotate: calc(var(--r, 0) * 1deg); opacity: calc(0.8 * var(--o, 1));
   transition: translate 1500ms cubic-bezier(.45, 0, .2, 1), rotate 1500ms cubic-bezier(.45, 0, .2, 1), opacity 700ms ease-out, scale 300ms ease-out;
-  animation: fade-in 900ms ease-out both;
+  /* Only the start is held, so each plate's own fade on the belt applies once it has come in. */
+  animation: belt-in 900ms ease-out backwards;
 }
-.earlier-plate.faces-a { rotate: 180deg; }
+@keyframes belt-in { from { opacity: 0; } }
+/* A finished pair can drag the belt: plates follow the finger, then settle into their places. */
+.is-finished:not(.is-clearing) .earlier-plate { transition: translate 420ms cubic-bezier(.2, .8, .3, 1), rotate 420ms cubic-bezier(.2, .8, .3, 1), opacity 300ms ease-out, scale 300ms ease-out; }
+.is-finished .earlier-ring.is-belting .earlier-plate { transition: scale 300ms ease-out; }
+.is-finished .earlier-plate { touch-action: none; }
+.belt-lane { position: absolute; top: 0; bottom: 0; width: calc(240 * var(--u)); pointer-events: auto; touch-action: none; cursor: grab; }
+.belt-lane.is-left { left: calc(50% - 920 * var(--u)); }
+.belt-lane.is-right { left: calc(50% + 680 * var(--u)); }
+.is-belting .belt-lane { cursor: grabbing; }
 /* Between pairs the ring breathes, one plate at a time. */
 .facing-table:not(.is-naming) .earlier-plate .piece-shared { animation: ring-breathe 18s ease-in-out infinite; animation-delay: calc(var(--i) * 2.25s); }
 @keyframes ring-breathe { 0%, 82%, 100% { scale: 1; } 88% { scale: 1.06; } }
@@ -230,7 +244,7 @@
 .moma-untitled { position: absolute; display: grid; place-items: center; padding: 6%; text-align: center; background: #fffaf1; font-family: var(--font-caveat), cursive; font-size: calc(24 * var(--u)); line-height: 1.1; color: #4b4036; }
 .earlier-plate .piece-shared { display: block; width: 100%; height: auto; filter: drop-shadow(0 calc(3 * var(--u)) calc(5 * var(--u)) rgba(50, 40, 30, 0.15)); }
 .earlier-name { display: block; margin-top: calc(2 * var(--u)); font-family: var(--font-caveat), cursive; font-size: calc(21 * var(--u)); line-height: 1.1; white-space: nowrap; color: #4b4036; }
-.is-finished .earlier-plate:not(:disabled) { opacity: 1; pointer-events: auto; cursor: pointer; }
+.is-finished .earlier-plate:not(:disabled) { opacity: var(--o, 1); pointer-events: auto; cursor: pointer; }
 .is-finished .earlier-plate:not(:disabled):active, .earlier-plate.is-open { scale: 1.08; }
 .earlier-plate:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; border-radius: 50%; }
 .earlier-plate.is-arriving { opacity: 0; animation: none; }

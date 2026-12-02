@@ -15,6 +15,7 @@ import {
 import { liveBackend, type Keepsake, type TableBackend } from "../lib/table-backend";
 import { createReplayBackend, replayEarlierPlates, replayTexts } from "../lib/replay";
 import { dishPng } from "../lib/dish-png";
+import { BELT_PLACES, beltAt, beltMax, dragToBelt } from "../lib/earlier-belt";
 import type { Composition, LiveStatus, MomaSnapshot, MomaWork, SavedPlate, Slot } from "../lib/live-types";
 import momaSnapshot from "../fixtures/public/moma-snapshot.json";
 
@@ -37,14 +38,8 @@ type KeepState = { state: "none" | "saving" | "saved" | "error"; keepsake?: Keep
 type Ask = { seats: Slot[]; text: Record<Slot, SharedName>; done: Record<Slot, boolean> };
 const MEMORY_MAX = 160;
 
-// Earlier pairs' plates sit in the table's side margins, newest first, and move one place around the
-// table each time a new plate is kept: up the right side, across, down the left. Plates in the top
-// half face seat A. Positions are in --u from the centre of the screen.
-const RING: { x: number; y: number; top: boolean }[] = [
-  { x: 800, y: 320, top: false }, { x: 800, y: 110, top: false }, { x: 800, y: -110, top: true }, { x: 800, y: -320, top: true },
-  { x: -800, y: -320, top: true }, { x: -800, y: -110, top: true }, { x: -800, y: 110, top: false }, { x: -800, y: 320, top: false },
-];
 const CLEAR_MS = 1600;
+const MAX_EARLIER = 40; // earlier plates on the belt; the oldest come round last
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export default function FacingTable({ replay = false, idleSeconds = 180 }: { replay?: boolean; idleSeconds?: number }) {
@@ -52,6 +47,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const { capture, snapshot } = useSpeechCapture();
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const [mic, setMic] = useState<"ask" | "opening" | "check" | "on" | "off">(replay ? "off" : "ask");
+  // True while the input sends no sound at all (unplugged, released after a failure).
+  const [deaf, setDeaf] = useState(false);
   const [micError, setMicError] = useState("");
   const [flow, setFlow] = useState<FlowState>(startFlow);
   const [glow, setGlow] = useState<Record<Slot, boolean>>({ A: false, B: false });
@@ -69,12 +66,17 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [earlier, setEarlier] = useState<SavedPlate[]>([]);
   const [clearing, setClearing] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
+  // How far a finished pair has moved the belt of earlier plates (0: newest at the bottom right).
+  const [belt, setBelt] = useState(0);
+  const [belting, setBelting] = useState(false);
   const [lastKept, setLastKept] = useState<string | null>(null); // the plate the pair before left
   const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
   // One id per encounter, so a save retried after a lost answer can't leave a second plate.
   const contribution = useRef(newId("contribution"));
   const flowRef = useRef(flow);
   const dishRef = useRef(false);
+  const micRef = useRef(mic);
+  const activity = useRef(0); // the last touch or voice, for the idle reset (set when the timer starts)
   const clearingRef = useRef(false);
   const keepRef = useRef<string | null>(null);
   const failedRef = useRef(false);
@@ -93,6 +95,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   useEffect(() => { flowRef.current = flow; }, [flow]);
   useEffect(() => { dishRef.current = !!dish; failedRef.current = composition.state === "error"; }, [dish, composition.state]);
   useEffect(() => { keepRef.current = keep.state === "saved" ? keep.plateId ?? null : null; }, [keep]);
+  useEffect(() => { micRef.current = mic; }, [mic]);
   // The online copy keeps nothing, so its ring starts with the example plates (labelled as examples)
   // and a plate a pair keeps stays in this browser only.
   useEffect(() => {
@@ -107,7 +110,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
   // ---- Moving on ---------------------------------------------------------------------------------
   const context: SlideContext = {
-    micOn: mic === "on" || replay,
+    // The safety net holds only while the microphone can hear: after a failure, or with no input at
+    // all, notes slide freely rather than lock the pair in.
+    micOn: (mic === "on" && !snapshot.failure && !deaf) || replay,
     nameReady: nameText(name).length > 0,
     // The naming note waits for the dish; the keep note only exists where plates can be kept.
     gate: (current) => current.key === "q5" ? !!dish : true,
@@ -138,7 +143,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     if (next.index === current.index) { setFlow(next); return; }
     const token = run.current;
     setFlow({ ...current, slid: { A: true, B: true } });
-    window.setTimeout(() => { if (token !== run.current) return; setFlow(next); enter(next.index, token); }, 520);
+    // If the hidden key moved the pair on during the 520 ms, it has already done this.
+    window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; setFlow(next); enter(next.index, token); }, 520);
   }, [enter]);
 
   const reset = useCallback(() => {
@@ -146,7 +152,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
-    setAsk(null); setClearing(false); setOpened(null); setReplayDone(false);
+    setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false); setBelt(0);
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
   }, [capture, mic]);
 
@@ -156,13 +162,15 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     if (clearingRef.current) return;
     clearingRef.current = true;
     const token = run.current;
-    setClearing(true); setOpened(null);
+    setClearing(true); setOpened(null); setBelt(0);
     const left = keepRef.current;
     window.setTimeout(() => { clearingRef.current = false; if (token !== run.current) return; reset(); setLastKept(left); then?.(); }, CLEAR_MS);
   }, [reset]);
 
   // Parth's hidden key (a presentation clicker sends Page Down or the right arrow): move both seats on.
   const hiddenKey = useCallback(() => {
+    // Not while staff are still setting up the microphone.
+    if (micRef.current === "ask" || micRef.current === "opening" || micRef.current === "check") return;
     const current = flowRef.current;
     if (current.index >= NOTES.length - 1) { clearTable(); return; }
     // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
@@ -197,8 +205,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     const shown: Record<Slot, boolean> = { A: false, B: false };
     // How loud each seat is, smoothed, as --level-a and --level-b (0 to 1): the glow swells with the voice.
     const level = [0, 0], written = [-1, -1];
+    let silentSince = 0, wasDeaf = false;
     const tick = (now: number) => {
       const levels = capture.levels();
+      const dead = !levels.some(Number.isFinite);
+      silentSince = dead ? silentSince || now : 0;
+      const isDeaf = dead && now - silentSince > 2000;
+      if (isDeaf !== wasDeaf) { wasDeaf = isDeaf; setDeaf(isDeaf); }
       SEATS.forEach((seat, i) => {
         const db = levels[i];
         const target = Number.isFinite(db) ? Math.max(0, Math.min(1, (db + 55) / 30)) : 0;
@@ -208,18 +221,20 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
           mainRef.current?.style.setProperty(`--level-${seat.toLowerCase()}`, level[i].toFixed(3));
         }
         if (Number.isFinite(db) && db > -70) energy.current[i] += Math.pow(10, db / 10);
-        if (db > GLOW_DB) loud[seat] = now;
+        if (db > GLOW_DB) { loud[seat] = now; activity.current = Date.now(); }
         const on = now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0;
         if (on !== shown[seat]) {
           shown[seat] = on;
           setGlow((current) => ({ ...current, [seat]: on }));
-          if (on) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
         }
+        // Someone already talking when a new note arrives counts as heard for it too.
+        const flowNow = flowRef.current;
+        if (on && NOTES[flowNow.index]?.spoken && !flowNow.heard[seat]) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
       });
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); setDeaf(false); };
   }, [capture, mic]);
 
   // Keep listening for the whole question. The recorder stops itself after three minutes of a turn,
@@ -286,7 +301,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       const works = (momaSnapshot as MomaSnapshot).works;
       const work = terms.map((term) => works.find((item) => item.term === term)).find(Boolean) ?? null;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
-      setMoma(replay ? work : null);
+      setMoma(work);
       return;
     }
     const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
@@ -323,11 +338,16 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
         components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
         shapes: dish.shapes, origins: dish.origins, combination_explanation: dish.combination_explanation, traces: [], motifs: [],
       },
-    }).then(async ({ plate }) => {
-      const svg = sharedSvg.current?.querySelector("svg");
-      const keepsake = svg ? await backend.keep({ plateId: plate.id, png: await dishPng(svg, 1024) }) : null;
-      if (token === run.current) setKeep({ state: "saved", keepsake, plateId: plate.id });
+    }).then(({ plate }) => {
+      if (token !== run.current) return;
+      // The plate is kept the moment it's saved; the phone link is extra and may fail on its own.
+      setKeep({ state: "saved", keepsake: null, plateId: plate.id });
       backend.listPlates().then((plates) => { if (token === run.current) setEarlier(plates); }).catch(() => undefined);
+      const svg = sharedSvg.current?.querySelector("svg");
+      if (!svg) return;
+      dishPng(svg, 1024).then((png) => backend.keep({ plateId: plate.id, png }))
+        .then((keepsake) => { if (token === run.current && keepsake) setKeep((current) => current.plateId === plate.id ? { ...current, keepsake } : current); })
+        .catch(() => undefined);
     }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
     // The name is read once, as both keep the plate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -336,11 +356,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
   useEffect(() => {
     if (replay || (index === 0 && !flow.slid.A && !flow.slid.B)) return;
-    let last = Date.now();
-    const touch = () => { last = Date.now(); };
+    activity.current = Date.now();
+    const touch = () => { activity.current = Date.now(); };
     const limit = (finished ? idleSeconds : Math.max(idleSeconds, 480)) * 1000;
     window.addEventListener("pointerdown", touch);
-    const timer = window.setInterval(() => { if (Date.now() - last > limit) { if (finished) clearTable(); else reset(); } }, 1000);
+    const timer = window.setInterval(() => { if (Date.now() - activity.current > limit) { if (finished) clearTable(); else reset(); } }, 1000);
     return () => { window.clearInterval(timer); window.removeEventListener("pointerdown", touch); };
   }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset, clearTable]);
 
@@ -439,7 +459,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   // ---- Earlier pairs' plates ---------------------------------------------------------------------
   const keptId = keep.state === "saved" ? keep.plateId : undefined;
   // While this pair's plate is on the centre it isn't in the ring yet; it joins as the table clears.
-  const ringPlates = earlier.filter((plate) => clearing || !finished || plate.id !== keptId).slice(0, RING.length);
+  const ringPlates = earlier.filter((plate) => clearing || !finished || plate.id !== keptId).slice(0, MAX_EARLIER);
   const openedAt = ringPlates.findIndex((plate) => plate.id === opened);
   useEffect(() => {
     if (!opened) return;
@@ -447,12 +467,67 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     return () => window.clearTimeout(timer);
   }, [opened]);
   const foodsIn = (plate: SavedPlate, seat: Slot) => plate.components.filter((item) => item.source_slot === seat).map((item) => item.label).join(" · ");
-  const ring = <div className="earlier-ring">
+
+  // Browsing the belt: once a pair has finished, dragging either margin (or the wheel, or the up and
+  // down keys) brings older plates round. Letting go settles every plate into a place.
+  const browsing = finished && !clearing;
+  const furthest = beltMax(ringPlates.length);
+  const beltRef = useRef(0);
+  const settleTimer = useRef(0);
+  const suppressTap = useRef(false);
+  const moveBelt = (value: number) => { beltRef.current = value; setBelt(value); };
+  const settle = () => { setBelting(false); moveBelt(Math.round(Math.min(furthest, Math.max(0, beltRef.current)))); };
+  const unit = () => Math.min(1, window.innerWidth / 1920, window.innerHeight / 1080);
+  const startBelt = () => { setBelting(true); setOpened(null); activity.current = Date.now(); };
+  const onBeltDown = (event: React.PointerEvent) => {
+    if (!browsing || !furthest || event.button !== 0) return;
+    const from = { id: event.pointerId, y: event.clientY, at: beltRef.current, side: event.clientX < window.innerWidth / 2 ? "left" as const : "right" as const, moved: false };
+    const move = (next: PointerEvent) => {
+      if (next.pointerId !== from.id) return;
+      const dy = next.clientY - from.y;
+      if (!from.moved && Math.abs(dy) < 8) return;
+      if (!from.moved) { from.moved = true; startBelt(); }
+      activity.current = Date.now();
+      // Past either end the belt follows the finger only a little, then springs back.
+      const raw = from.at + dragToBelt(dy / unit(), from.side);
+      moveBelt(raw < 0 ? raw * 0.3 : raw > furthest ? furthest + (raw - furthest) * 0.3 : raw);
+    };
+    const up = (next: PointerEvent) => {
+      if (next.pointerId !== from.id) return;
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+      if (!from.moved) return;
+      suppressTap.current = true; window.setTimeout(() => { suppressTap.current = false; }, 0);
+      settle();
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  const onBeltWheel = (event: React.WheelEvent) => {
+    if (!browsing || !furthest) return;
+    startBelt();
+    // Scrolling down goes further back, towards older plates, as on the corner table.
+    moveBelt(Math.min(furthest, Math.max(0, beltRef.current + event.deltaY / unit() / 300)));
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(settle, 160);
+  };
+  const onBeltKey = (event: React.KeyboardEvent) => {
+    if (!browsing || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+    event.preventDefault(); event.stopPropagation(); setOpened(null); activity.current = Date.now();
+    moveBelt(Math.min(furthest, Math.max(0, Math.round(beltRef.current) + (event.key === "ArrowDown" ? 1 : -1))));
+  };
+  useEffect(() => { beltRef.current = belt; }, [belt]);
+  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
+
+  const ring = <div className={`earlier-ring${belting ? " is-belting" : ""}`} role="group"
+    aria-label={furthest && browsing ? "Earlier pairs' plates. Drag either side, scroll, or use the up and down arrow keys to bring older plates round." : "Earlier pairs' plates"}
+    onPointerDown={onBeltDown} onWheel={onBeltWheel} onKeyDown={onBeltKey}
+    onClickCapture={(event) => { if (suppressTap.current) { event.stopPropagation(); event.preventDefault(); } }}>
+    {/* The margins themselves can be dragged, not only the plates on them. */}
+    {browsing && furthest > 0 && <><div className="belt-lane is-left" aria-hidden /><div className="belt-lane is-right" aria-hidden /></>}
     {ringPlates.map((plate, i) => {
-      const at = RING[i], arriving = clearing && plate.id === keptId;
-      return <button key={plate.id} type="button" disabled={!finished || clearing}
-        className={`earlier-plate${at.top ? " faces-a" : ""}${arriving ? " is-arriving" : ""}${plate.id === lastKept ? " is-new" : ""}${opened === plate.id ? " is-open" : ""}`}
-        style={{ "--x": at.x, "--y": at.y, "--i": i } as React.CSSProperties}
+      const at = beltAt(i - (browsing ? belt : 0)), arriving = clearing && plate.id === keptId, shown = at.opacity > 0;
+      return <button key={plate.id} type="button" disabled={!finished || clearing || !shown} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
+        className={`earlier-plate${arriving ? " is-arriving" : ""}${plate.id === lastKept ? " is-new" : ""}${opened === plate.id ? " is-open" : ""}`}
+        style={{ "--x": at.x, "--y": at.y, "--r": at.angle, "--o": at.opacity, "--i": i % BELT_PLACES } as React.CSSProperties}
         aria-label={`${plate.name ?? "An earlier dish"}: ${plate.components.map((item) => item.label).join(", ")}`}
         onClick={() => setOpened((current) => current === plate.id ? null : plate.id)}>
         <SharedPlateArt food={plate.shapes} />
@@ -461,7 +536,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       </button>;
     })}
     {openedAt >= 0 && (() => {
-      const plate = ringPlates[openedAt], at = RING[openedAt];
+      const plate = ringPlates[openedAt], at = beltAt(openedAt - belt);
       return <div className={`earlier-card${at.top ? " faces-a" : ""}`} role="status" style={{ "--x": at.x > 0 ? at.x - 330 : at.x + 330, "--y": at.y } as React.CSSProperties}>
         <p className="earlier-card-name">{plate.name ?? "An earlier dish"}</p>
         <p className="earlier-card-foods"><span className="by-a">{foodsIn(plate, "A")}</span> + <span className="by-b">{foodsIn(plate, "B")}</span></p>
@@ -476,7 +551,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     <div className="finished-words">
       <p className="finished-name">{nameText(name) || "Our dish"}</p>
       <p className="finished-foods"><span className="by-a">{foodsOf("A")}</span> + <span className="by-b">{foodsOf("B")}</span></p>
-      {ringPlates.some((plate) => plate.id !== keptId) && <p className="finished-invite">Tap a plate at the side to see what an earlier pair made.</p>}
+      {ringPlates.some((plate) => plate.id !== keptId) && <p className="finished-invite">Tap a plate at the side to see what an earlier pair made.{furthest > 0 && " Drag the side to bring older ones round."}</p>}
     </div>
     {moma && <figure className={`finished-moma is-${momaShape}`} style={{ aspectRatio: frame.aspect } as React.CSSProperties}>
       {moma.thumbnail && /^https:\/\//.test(moma.thumbnail) && (
