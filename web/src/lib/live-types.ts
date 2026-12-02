@@ -92,6 +92,7 @@ export type SavedPlate = {
   id: string;
   saved_at: string;
   consent: "both_seats_agreed_on_screen";
+  name?: string; // what the pair called the dish, when they named it (the face-to-face table)
   components: { id: string; label: string; source_slot: Slot }[];
   shapes: PlateShape[];
   origins: { slot: Slot; summary: string }[];

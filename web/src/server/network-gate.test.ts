@@ -24,7 +24,7 @@ test("only loopback socket addresses count as the table computer", () => {
 });
 
 test("other devices may open only keepsake pages and the files those pages load", () => {
-  for (const target of [`/k/${code}`, `/k/${code}/image`, "/k/font", "/textures/fabric019.jpg", `/k/${code}?from=qr`]) {
+  for (const target of [`/k/${code}`, `/k/${code}/image`, "/k/font", "/table/ot_background.webp", "/table/ot_shared_name-line.webp", `/k/${code}?from=qr`]) {
     assert.equal(openToNetwork("GET", target), true, target);
     assert.equal(openToNetwork("HEAD", target), true, target);
   }

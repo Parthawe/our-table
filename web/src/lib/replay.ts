@@ -60,44 +60,45 @@ export const replayStory: StoryLayer = {
 
 // Earlier test plates for the lanes on the open table. Fictional pairs, drawn the same way.
 type EarlierSeed = {
-  id: string; saved_at: string; foods: [string, string, Slot, FoodElement][]; origins: [string, string];
+  id: string; name: string; saved_at: string; foods: [string, string, Slot, FoodElement][]; origins: [string, string];
   combination: string; noticed: [string, string]; motifs: [MotifKey, MotifKey];
 };
 const earlierSeeds: EarlierSeed[] = [
-  { id: "replay-dal-rice", saved_at: "2026-12-01T14:05:00.000Z", origins: ["A grandmother's dal on school nights.", "Rice cooked by a flatmate during a first winter away."],
+  { id: "replay-dal-rice", name: "Two Kitchen Dal", saved_at: "2026-12-01T14:05:00.000Z", origins: ["A grandmother's dal on school nights.", "Rice cooked by a flatmate during a first winter away."],
     foods: [["dal", "Yellow dal", "A", element("dal", "curry", 240, 210, 1.3, 0, "turmeric", "chili_red")], ["rice", "Steamed rice", "B", element("rice", "rice", 150, 190, 1.2, 0, "rice_white", "cream")]],
     combination: "Dal poured beside rice, a weeknight meal from two kitchens.", noticed: ["Dinner was never late, even when everything else was.", "Someone made sure there was enough for two."], motifs: ["pot", "spoon"] },
-  { id: "replay-dumplings", saved_at: "2026-12-01T13:40:00.000Z", origins: ["Folding dumplings with cousins before a new year.", "Greens from a neighbour's balcony garden."],
+  { id: "replay-dumplings", name: "Balcony Dumplings", saved_at: "2026-12-01T13:40:00.000Z", origins: ["Folding dumplings with cousins before a new year.", "Greens from a neighbour's balcony garden."],
     foods: [["dumplings", "Dumplings", "A", element("dumplings", "dumplings", 200, 180, 1.2, 0, "cream", "soy_brown")], ["greens", "Balcony greens", "B", element("greens", "greens", 200, 270, 1.0, 20, "leaf_green", "herb_dark_green")]],
     combination: "Dumplings resting on greens, a crowded table and a quiet balcony.", noticed: ["Everyone's fingers in the same bowl of filling.", "A gift that came over the railing."], motifs: ["steam", "leaf"] },
-  { id: "replay-toast-egg", saved_at: "2026-12-01T13:10:00.000Z", origins: ["Toast and tea before an early bus.", "A fried egg made by an older brother."],
+  { id: "replay-toast-egg", name: "Early Bus Breakfast", saved_at: "2026-12-01T13:10:00.000Z", origins: ["Toast and tea before an early bus.", "A fried egg made by an older brother."],
     foods: [["toast", "Toast", "A", element("toast", "bread", 150, 200, 1.2, -10, "toast_brown", "wheat")], ["egg", "Fried egg", "B", element("egg", "egg", 255, 205, 1.2, 0, "coconut", "egg_yolk")]],
     combination: "Toast and a fried egg, two breakfasts eaten in a hurry.", noticed: ["Leaving the house while it was still dark.", "The first thing he learned to cook was for you."], motifs: ["cup", "pan"] },
-  { id: "replay-flatbread", saved_at: "2026-12-01T12:30:00.000Z", origins: ["Rotis puffed over a flame at a holiday home.", "A stew left on the stove for whoever came in late."],
+  { id: "replay-flatbread", name: "Late Stove Roti", saved_at: "2026-12-01T12:30:00.000Z", origins: ["Rotis puffed over a flame at a holiday home.", "A stew left on the stove for whoever came in late."],
     foods: [["roti", "Roti", "A", element("roti", "flatbread", 140, 200, 1.25, 0, "wheat", "toast_brown")], ["stew", "Stew", "B", element("stew", "curry", 255, 215, 1.2, 0, "curry_orange", "carrot_orange")]],
     combination: "Flatbread beside a stew, both made to wait for someone.", noticed: ["Watching each one puff up like a trick.", "Food that kept warm for whoever needed it."], motifs: ["flame", "pot"] },
-  { id: "replay-cake-fruit", saved_at: "2026-12-01T11:50:00.000Z", origins: ["A birthday cake that collapsed and was eaten anyway.", "Oranges peeled in one long ribbon on a train."],
+  { id: "replay-cake-fruit", name: "Train Birthday", saved_at: "2026-12-01T11:50:00.000Z", origins: ["A birthday cake that collapsed and was eaten anyway.", "Oranges peeled in one long ribbon on a train."],
     foods: [["cake", "Chocolate cake", "A", element("cake", "cake", 160, 200, 1.2, -8, "chocolate", "berry")], ["orange", "Orange slices", "B", element("orange", "slices", 255, 210, 1.0, 0, "carrot_orange", "cream")]],
     combination: "A slice of cake and orange slices, shared on the way somewhere.", noticed: ["Nobody minded that it fell.", "Peeling it in one piece was the whole point."], motifs: ["fork", "cup"] },
-  { id: "replay-soup-bread", saved_at: "2026-12-01T11:15:00.000Z", origins: ["Soup from a café near a hospital.", "Bread bought warm at the end of a long walk."],
+  { id: "replay-soup-bread", name: "Long Walk Soup", saved_at: "2026-12-01T11:15:00.000Z", origins: ["Soup from a café near a hospital.", "Bread bought warm at the end of a long walk."],
     foods: [["soup", "Soup", "A", element("soup", "soup", 235, 205, 1.3, 0, "broth_gold", "carrot_orange")], ["bread", "Bread", "B", element("bread", "bread", 130, 215, 1.0, 15, "wheat", "toast_brown")]],
     combination: "Soup with bread for dipping, two meals at the end of something long.", noticed: ["A warm place to sit while waiting.", "The walk made the bread taste better."], motifs: ["steam", "spoon"] },
-  { id: "replay-noodles-greens", saved_at: "2026-12-01T10:40:00.000Z", origins: ["Noodles from a night market stall after a late shift.", "Herbs picked from a grandfather's window box."],
+  { id: "replay-noodles-greens", name: "Night Market Garden", saved_at: "2026-12-01T10:40:00.000Z", origins: ["Noodles from a night market stall after a late shift.", "Herbs picked from a grandfather's window box."],
     foods: [["noodles", "Night-market noodles", "A", element("noodles", "noodles", 170, 195, 1.25, 10, "noodle_yellow", "soy_brown")], ["herbs", "Window-box herbs", "B", element("herbs", "greens", 265, 225, 0.95, -20, "herb_dark_green", "leaf_green")]],
     combination: "Noodles with a handful of herbs, eaten standing up and grown on a sill.", noticed: ["The stall was open when nothing else was.", "He named every plant out loud."], motifs: ["steam", "leaf"] },
-  { id: "replay-fillet-rice", saved_at: "2026-12-01T10:05:00.000Z", origins: ["Grilled chicken at a cousin's wedding.", "Plain rice an aunt said fixed everything."],
+  { id: "replay-fillet-rice", name: "Wedding Rice", saved_at: "2026-12-01T10:05:00.000Z", origins: ["Grilled chicken at a cousin's wedding.", "Plain rice an aunt said fixed everything."],
     foods: [["chicken", "Grilled chicken", "A", element("chicken", "fillet", 250, 195, 1.2, -15, "golden_fried", "dark_crust")], ["rice", "Plain rice", "B", element("rice", "rice", 150, 215, 1.15, 0, "rice_white", "cream")]],
     combination: "Grilled chicken beside plain rice, one loud day and one quiet cure.", noticed: ["Everyone dancing between courses.", "She believed in it, so it worked."], motifs: ["flame", "spoon"] },
-  { id: "replay-porridge-fruit", saved_at: "2026-12-01T09:30:00.000Z", origins: ["Porridge stirred by a father before school.", "A pear eaten on the steps of a library."],
+  { id: "replay-porridge-fruit", name: "Library Porridge", saved_at: "2026-12-01T09:30:00.000Z", origins: ["Porridge stirred by a father before school.", "A pear eaten on the steps of a library."],
     foods: [["porridge", "Porridge", "A", element("porridge", "mound", 175, 205, 1.3, 0, "cream", "wheat")], ["pear", "Pear", "B", element("pear", "fruit", 270, 200, 0.9, 12, "lime", "leaf_green")]],
     combination: "Porridge and a pear, slow mornings and a quiet afternoon.", noticed: ["He stirred it the whole time, never left it.", "Reading and eating at once, alone and happy."], motifs: ["spoon", "leaf"] },
-  { id: "replay-fries-tomato", saved_at: "2026-12-01T08:55:00.000Z", origins: ["Fries shared in a car after a football match.", "Tomatoes sliced with salt in a summer garden."],
+  { id: "replay-fries-tomato", name: "Summer Match Fries", saved_at: "2026-12-01T08:55:00.000Z", origins: ["Fries shared in a car after a football match.", "Tomatoes sliced with salt in a summer garden."],
     foods: [["fries", "Fries", "A", element("fries", "sticks", 165, 200, 1.15, -20, "golden_fried", "toast_brown")], ["tomato", "Salted tomatoes", "B", element("tomato", "slices", 260, 215, 1.0, 0, "tomato_red", "cream")]],
     combination: "Fries and salted tomatoes, two snacks from two summers.", noticed: ["Losing the match didn't matter by the last fry.", "Eating them warm from the sun."], motifs: ["cup", "fork"] },
 ];
 
 export const replayEarlierPlates: SavedPlate[] = earlierSeeds.map((seed) => ({
   id: seed.id,
+  name: seed.name,
   saved_at: seed.saved_at,
   consent: "both_seats_agreed_on_screen",
   components: seed.foods.map(([id, label, source_slot]) => ({ id, label, source_slot })),
@@ -123,6 +124,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 // can show the new pair's drawings; a reload forgets it.
 export function createReplayBackend(): TableBackend {
   const plates = [...replayEarlierPlates];
+  let kept = 0; // each "Watch again" keeps another copy, so every saved plate needs its own id
   return {
     kind: "replay",
     status: async () => replayStatus,
@@ -130,7 +132,7 @@ export function createReplayBackend(): TableBackend {
     story: async () => { await wait(1500); return replayStory; },
     savePlate: async ({ plate }) => {
       await wait(400);
-      const saved: SavedPlate = { ...plate, id: "replay-this-pair", saved_at: new Date().toISOString(), consent: "both_seats_agreed_on_screen",
+      const saved: SavedPlate = { ...plate, id: `replay-this-pair-${(kept += 1)}`, saved_at: new Date().toISOString(), consent: "both_seats_agreed_on_screen",
         traces: plate.traces.map((trace) => ({ ...trace, wording: "paraphrase" as const })) };
       plates.unshift(saved);
       return { plate: saved };

@@ -107,6 +107,16 @@ test("shapes for unknown foods are dropped", () => {
   assert.equal(toSavedPlate(input).shapes.length, 2);
 });
 
+test("a named dish keeps its name; older plates without one still load", () => withStore(() => {
+  const named = toSavedPlate({ ...finishedPlate(), name: "  Sunday   Fish Maggi " });
+  assert.equal(named.name, "Sunday Fish Maggi");
+  assert.equal("name" in toSavedPlate(finishedPlate()), false);
+  assert.throws(() => toSavedPlate({ ...finishedPlate(), name: "x".repeat(41) }));
+  savePlate({ ...finishedPlate(), name: "Sunday Fish Maggi" });
+  savePlate(finishedPlate());
+  assert.deepEqual(listPlates().map((plate) => plate.name), [undefined, "Sunday Fish Maggi"]);
+}));
+
 test("deleting removes only that plate", () => withStore(() => {
   const keep = savePlate(finishedPlate());
   const remove = savePlate(finishedPlate());
