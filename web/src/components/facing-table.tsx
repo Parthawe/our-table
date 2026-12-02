@@ -1,0 +1,363 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import "./facing-table.css";
+import { Fork, Glass, Knife, Napkin, SeatPlateArt, SharedPlateArt, seatColour } from "./facing-setting";
+import { NotePile } from "./note-pile";
+import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
+import { useSpeechCapture } from "./speech-capture";
+import {
+  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
+  startHeard, typeLetter, type FlowState, type Heard, type SharedName, type SlideContext,
+} from "../lib/facing-flow";
+import { liveBackend, type Keepsake, type TableBackend } from "../lib/table-backend";
+import { createReplayBackend, replayTexts } from "../lib/replay";
+import { dishPng } from "../lib/dish-png";
+import type { Composition, LiveStatus, MomaSnapshot, MomaWork, Slot } from "../lib/live-types";
+import momaSnapshot from "../fixtures/public/moma-snapshot.json";
+
+// The face-to-face table (storyboard V2, December 1). Person A sits at the top, person B at the bottom;
+// A's half of the screen is turned to face A. Each has a place setting and a plate in their colour with a
+// pile of post-it notes on it. Sliding a note away is the only control until the naming: the next note
+// comes when both have slid theirs. A plate glows while its person speaks. Q2 (a meal memory) and Q4
+// (what stayed with you) are transcribed; after Q4 the two plates slide together, Claude draws one dish
+// from both memories, and the pair name it together on two keyboards. Nothing is kept unless both slide
+// their last note.
+
+const SEATS: Slot[] = ["A", "B"];
+const GLOW_DB = -42; // a seat glows while its channel is louder than this
+const GLOW_HOLD_MS = 450;
+
+type Job<T> = { state: "idle" | "pending" | "ready" | "error"; data?: T; error?: string };
+type KeepState = { state: "none" | "saving" | "saved" | "error"; keepsake?: Keepsake | null; error?: string };
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+export default function FacingTable({ replay = false, idleSeconds = 180 }: { replay?: boolean; idleSeconds?: number }) {
+  const [backend] = useState<TableBackend>(() => replay ? createReplayBackend() : liveBackend);
+  const { capture, snapshot } = useSpeechCapture();
+  const [status, setStatus] = useState<LiveStatus | null>(null);
+  const [mic, setMic] = useState<"ask" | "opening" | "on" | "off">(replay ? "off" : "ask");
+  const [micError, setMicError] = useState("");
+  const [flow, setFlow] = useState<FlowState>(startFlow);
+  const [glow, setGlow] = useState<Record<Slot, boolean>>({ A: false, B: false });
+  const [meals, setMeals] = useState<Heard>(startHeard);
+  const [listens, setListens] = useState<Heard>(startHeard);
+  const [composition, setComposition] = useState<Job<Composition>>({ state: "idle" });
+  const [name, setName] = useState<SharedName>(emptyName);
+  const [moma, setMoma] = useState<MomaWork | null>(null);
+  const [keep, setKeep] = useState<KeepState>({ state: "none" });
+  const [replayDone, setReplayDone] = useState(false);
+  const [mergedAt, setMergedAt] = useState(false);
+  const [composeRequested, setComposeRequested] = useState(0);
+  const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
+  const flowRef = useRef(flow);
+  const sharedSvg = useRef<HTMLDivElement>(null);
+
+  const hosted = !!status?.hosted;
+  const index = flow.index;
+  const note = NOTES[index] ?? null;
+  const naming = index >= noteIndex("q5");
+  const finished = index >= noteIndex("keep");
+  const dish = composition.data;
+
+  useEffect(() => { flowRef.current = flow; }, [flow]);
+  useEffect(() => { if (!replay) liveBackend.status().then(setStatus).catch(() => setStatus(null)); }, [replay]);
+
+  // ---- Moving on ---------------------------------------------------------------------------------
+  const context: SlideContext = {
+    micOn: mic === "on" || replay,
+    nameReady: nameText(name).length > 0,
+    // The naming note waits for the dish; the keep note only exists where plates can be kept.
+    gate: (current) => current.key === "q5" ? !!dish : true,
+  };
+  const contextRef = useRef(context);
+  useEffect(() => { contextRef.current = context; });
+
+  // What happens as both seats arrive at a note.
+  const enter = useCallback((next: number, token: number) => {
+    const key = NOTES[next]?.key;
+    if (mic === "on" && (key === "q2" || key === "q4")) void capture.startTurn(key === "q2" ? "meal_a" : "listening_a", "A");
+    if (key === "q3" && mic === "on") void capture.finishTurn();
+    if (key === "q5") {
+      setMergedAt(true);
+      const finishing = mic === "on" ? capture.finishTurn() : Promise.resolve("");
+      void finishing.then(() => { if (token === run.current) setComposeRequested((n) => n + 1); });
+    }
+  }, [capture, mic]);
+
+  // One seat slides. When both have, the pair moves on once the second note has flown off.
+  const commitSlide = useCallback((seat: Slot) => {
+    const current = flowRef.current;
+    const next = slide(current, seat, contextRef.current);
+    if (next === current) return;
+    if (next.index === current.index) { setFlow(next); return; }
+    const token = run.current;
+    setFlow({ ...current, slid: { A: true, B: true } });
+    window.setTimeout(() => { if (token !== run.current) return; setFlow(next); enter(next.index, token); }, 520);
+  }, [enter]);
+
+  const reset = useCallback(() => {
+    run.current += 1;
+    setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
+    setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setKeep({ state: "none" }); setMergedAt(false);
+    setReplayDone(false);
+    if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
+  }, [capture, mic]);
+
+  // Parth's hidden key (a presentation clicker sends Page Down or the right arrow): move both seats on.
+  const hiddenKey = useCallback(() => {
+    const current = flowRef.current;
+    if (current.index >= NOTES.length - 1 || (current.index === noteIndex("keep") && hosted)) { reset(); return; }
+    const next = advance(current);
+    setFlow(next); enter(next.index, run.current);
+  }, [enter, hosted, reset]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "PageDown" || event.key === "ArrowRight") { event.preventDefault(); hiddenKey(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hiddenKey]);
+
+  // ---- Microphone, glow and who said what -------------------------------------------------------
+  const allowMic = async () => {
+    setMic("opening"); setMicError("");
+    try {
+      capture.setEngine("browser");
+      await capture.prepare();
+      setMic("on");
+    } catch {
+      setMicError("The microphone didn't open. The notes still work; nothing will be transcribed.");
+      setMic("off");
+    }
+  };
+
+  const energy = useRef<[number, number]>([0, 0]);
+  useEffect(() => {
+    if (mic !== "on") return;
+    let frame = 0;
+    const loud: Record<Slot, number> = { A: 0, B: 0 };
+    const shown: Record<Slot, boolean> = { A: false, B: false };
+    const tick = (now: number) => {
+      const levels = capture.levels();
+      SEATS.forEach((seat, i) => {
+        const db = levels[i];
+        if (Number.isFinite(db) && db > -70) energy.current[i] += Math.pow(10, db / 10);
+        if (db > GLOW_DB) loud[seat] = now;
+        const on = now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0;
+        if (on !== shown[seat]) {
+          shown[seat] = on;
+          setGlow((current) => ({ ...current, [seat]: on }));
+          if (on) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
+        }
+      });
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [capture, mic]);
+
+  // Each finished phrase goes to the seat whose channel carried more sound while it was spoken.
+  const processed = useRef<{ turn: string | null; count: number }>({ turn: null, count: 0 });
+  useEffect(() => {
+    if (processed.current.turn !== snapshot.turn) processed.current = { turn: snapshot.turn, count: 0 };
+    const fresh = snapshot.segments.slice(processed.current.count);
+    if (!fresh.length || !snapshot.turn) return;
+    processed.current.count = snapshot.segments.length;
+    const target = snapshot.turn.startsWith("meal") ? setMeals : setListens;
+    const spent = energy.current;
+    energy.current = [0, 0];
+    target((current) => fresh.reduce((heard, segment) => attribute(heard, segment.text, spent, Date.now()), current));
+  }, [snapshot.segments, snapshot.turn]);
+
+  // ---- The dish --------------------------------------------------------------------------------
+  useEffect(() => {
+    if (!composeRequested) return;
+    const token = run.current;
+    // What stayed with each listener travels with the memory it came from (storyboard frame 07).
+    const memory = (seat: Slot, listener: Slot) => {
+      const told = heardText(meals, seat), stayed = heardText(listens, listener);
+      return stayed ? `${told}\nWhat stayed with the other person: ${stayed}` : told;
+    };
+    const mealA = memory("A", "B"), mealB = memory("B", "A");
+    if (heardText(meals, "A").length < 3 || heardText(meals, "B").length < 3) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reporting a request that can't be made
+      setComposition({ state: "error", error: "The table didn't hear both meal memories. Clear the table and try again." });
+      return;
+    }
+    setComposition({ state: "pending" });
+    backend.compose({ requestId: newId("compose"), mealA, mealB })
+      .then((data) => { if (token === run.current) setComposition({ state: "ready", data }); })
+      .catch((error: Error) => { if (token === run.current) setComposition({ state: "error", error: error.message }); });
+    // meals and listens are read once, when the request is made.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composeRequested, backend]);
+
+  // The matched MoMA work for the finished card: live search, or the dated snapshot offline.
+  useEffect(() => {
+    if (!dish) return;
+    const token = run.current;
+    const terms = dish.collection_search_terms;
+    if (replay || !status?.moma) {
+      const works = (momaSnapshot as MomaSnapshot).works;
+      const work = terms.map((term) => works.find((item) => item.term === term)).find(Boolean) ?? null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
+      setMoma(replay ? work : null);
+      return;
+    }
+    const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
+    fetch("/api/live/moma", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requestId: newId("moma"), searches, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation }),
+    }).then((response) => response.ok ? response.json() : null)
+      .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) setMoma(data?.works?.[0] ?? null); })
+      .catch(() => undefined);
+  }, [dish, replay, status?.moma]);
+
+  // ---- Keeping it --------------------------------------------------------------------------------
+  const kept = index >= NOTES.length;
+  useEffect(() => {
+    if (!kept || !dish || keep.state !== "none") return;
+    const token = run.current;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the save starts the moment both slid
+    setKeep({ state: "saving" });
+    backend.savePlate({
+      agreement: "both_seats",
+      plate: {
+        components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
+        shapes: dish.shapes, origins: dish.origins, combination_explanation: dish.combination_explanation, traces: [], motifs: [],
+      },
+    }).then(async ({ plate }) => {
+      const svg = sharedSvg.current?.querySelector("svg");
+      const keepsake = svg ? await backend.keep({ plateId: plate.id, png: await dishPng(svg, 1024, { x: 0.5, y: 0.5, r: 0.475 }) }) : null;
+      if (token === run.current) setKeep({ state: "saved", keepsake });
+    }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
+  }, [kept, dish, keep.state, backend]);
+
+  // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
+  useEffect(() => {
+    if (replay || (index === 0 && !flow.slid.A && !flow.slid.B)) return;
+    let last = Date.now();
+    const touch = () => { last = Date.now(); };
+    const limit = (finished ? idleSeconds : Math.max(idleSeconds, 480)) * 1000;
+    window.addEventListener("pointerdown", touch);
+    const timer = window.setInterval(() => { if (Date.now() - last > limit) reset(); }, 1000);
+    return () => { window.clearInterval(timer); window.removeEventListener("pointerdown", touch); };
+  }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset]);
+
+  // ---- Naming ---------------------------------------------------------------------------------
+  const onKey = useCallback((seat: Slot, action: KeyAction) => {
+    setName((current) => action.type === "letter" ? typeLetter(current, seat, action.ch)
+      : action.type === "space" ? (current.letters[current.cursor[seat] - 1]?.ch === " " || current.cursor[seat] === 0 ? current : typeLetter(current, seat, " "))
+        : action.type === "delete" ? deleteLetter(current, seat) : moveCursor(current, seat, action.delta));
+  }, []);
+
+  // ---- The replay ------------------------------------------------------------------------------
+  const replayActions = useRef({ commitSlide, onKey, dish: !!dish });
+  useEffect(() => { replayActions.current = { commitSlide, onKey, dish: !!dish }; });
+  useEffect(() => {
+    if (!replay || replayDone) return;
+    let cancelled = false;
+    const act = () => replayActions.current;
+    const wait = (ms: number) => new Promise<void>((resolve, reject) => window.setTimeout(() => cancelled ? reject(new Error("stop")) : resolve(), ms));
+    const until = async (test: () => boolean) => { while (!test()) await wait(150); };
+    const speak = async (seat: Slot, ms: number, words?: { kind: "meal" | "listening"; text: string }) => {
+      setGlow((g) => ({ ...g, [seat]: true }));
+      setFlow((current) => hear(current, seat));
+      await wait(ms);
+      setGlow((g) => ({ ...g, [seat]: false }));
+      if (words) (words.kind === "meal" ? setMeals : setListens)((heard) => ({ ...heard, [seat]: [...heard[seat], words.text] }));
+      await wait(400);
+    };
+    const bothSlide = async () => { act().commitSlide("A"); await wait(800); act().commitSlide("B"); await wait(900); };
+    const typeWord = async (seat: Slot, text: string) => { for (const ch of text) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await wait(130); } };
+    (async () => {
+      await wait(1500); await bothSlide(); // the instruction note
+      await speak("A", 2000); await speak("B", 1800); await bothSlide(); // Q1, not recorded
+      await speak("A", 4200, { kind: "meal", text: replayTexts.meal_a }); await speak("B", 3600, { kind: "meal", text: replayTexts.meal_b }); await bothSlide(); // Q2
+      await speak("A", 1800); await speak("B", 1600); await bothSlide(); // Q3
+      await speak("A", 3000, { kind: "listening", text: replayTexts.listening_a }); await speak("B", 3000, { kind: "listening", text: replayTexts.listening_b }); await bothSlide(); // Q4
+      await until(() => act().dish); await wait(2600);
+      await typeWord("A", "Sunday "); await typeWord("B", "Fish Maggi"); await wait(900); await bothSlide(); // Q5
+      await wait(3000); await bothSlide(); // keep
+      await wait(5000); setReplayDone(true);
+    })().catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [replay, replayDone]);
+
+  // ---- The table -----------------------------------------------------------------------------
+  const foodsOf = (seat: Slot) => dish?.components.filter((item) => item.source_slot === seat).map((item) => item.label).join(" · ") ?? "";
+  const seatHalf = (seat: Slot) => {
+    const slidHere = flow.slid[seat];
+    const other: Slot = seat === "A" ? "B" : "A";
+    const waiting = slidHere && !flow.slid[other];
+    const pileNote = naming ? null : note;
+    return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (orange)" : "Bottom seat (blue)"}>
+      <div className="facing-setting">
+        <div className="setting-left"><Napkin /><Fork /></div>
+        <div className={`seat-plate-wrap${glow[seat] ? " is-glowing" : ""}`} style={{ "--glow": seatColour[seat].main } as React.CSSProperties}>
+          <SeatPlateArt slot={seat} />
+          {pileNote && <NotePile slot={seat} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
+            remaining={Math.max(0, noteIndex("q5") - index - 1)} slid={slidHere} waiting={waiting}
+            canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />}
+          {waiting && <p className="seat-waiting">Waiting for them</p>}
+        </div>
+        <div className="setting-right"><Knife /><Glass /></div>
+      </div>
+      {/* The last notes wait at each person's edge once the plates have come together. */}
+      {naming && note && !(note.key === "keep" && hosted) && <div className="edge-note">
+        <NotePile slot={seat} note={note} next={null} remaining={0} slid={slidHere} waiting={waiting}
+          canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
+        {waiting && <p className="seat-waiting">Waiting for them</p>}
+      </div>}
+      {naming && !finished && <NameKeyboard slot={seat} name={name} onKey={onKey} />}
+    </section>;
+  };
+
+  const finishedCard = (seat: Slot) => <div key={seat} className={`finished-side side-${seat.toLowerCase()}`}>
+    <p className="finished-name">“{nameText(name) || "Our dish"}”</p>
+    <p className="finished-foods"><span className="by-a">{foodsOf("A")}</span> + <span className="by-b">{foodsOf("B")}</span></p>
+    {moma && <figure className="finished-moma">
+      {moma.thumbnail && /^https:\/\//.test(moma.thumbnail) && (
+        // eslint-disable-next-line @next/next/no-img-element -- MoMA's own image host
+        <img src={moma.thumbnail} alt={`${moma.title} by ${moma.artist}`} />)}
+      <figcaption>{moma.title}, {moma.artist}, {moma.date} · MoMA collection</figcaption>
+    </figure>}
+    <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
+    {keep.state === "saved" && keep.keepsake && <figure className="finished-keep">
+      <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
+      <figcaption>Scan to keep the dish</figcaption>
+    </figure>}
+    {keep.state === "saved" && !keep.keepsake && <p className="finished-note">{replay ? "Both chose to keep it." : "Kept on the table."}</p>}
+    {keep.state === "error" && <p className="finished-note">{keep.error}</p>}
+  </div>;
+
+  return <main className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}`}>
+    {SEATS.map(seatHalf)}
+
+    {naming && <div className="shared-centre">
+      <div className={`shared-plate${dish ? " has-dish" : ""}${finished ? " is-white" : ""}`} ref={sharedSvg}>
+        {finished && <div className="shared-rim" aria-hidden="true" />}
+        <SharedPlateArt food={dish?.shapes} bleed={!finished} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
+        {composition.state === "pending" && <p className="shared-status">Painting your plate…</p>}
+        {composition.state === "error" && <p className="shared-status is-error">{composition.error}</p>}
+      </div>
+      {!finished && <div className="name-lines">
+        <div className="name-for-a"><NameLine name={name} placeholder="Name your dish together" /></div>
+        <div className="name-for-b"><NameLine name={name} placeholder="Name your dish together" /></div>
+      </div>}
+    </div>}
+
+    {finished && SEATS.map(finishedCard)}
+
+    {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
+      <p className="mic-line line-a">Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <div className="mic-staff">
+        <button type="button" className="mic-allow" disabled={mic === "opening"} onClick={() => void allowMic()}>{mic === "opening" ? "Opening…" : "Allow microphone"}</button>
+        <button type="button" className="mic-skip" onClick={() => setMic("off")}>Continue without it</button>
+      </div>
+      <p className="mic-line line-b">Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+    </div>}
+    {micError && <p className="mic-error" role="status">{micError}</p>}
+    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}</p>}
+  </main>;
+}

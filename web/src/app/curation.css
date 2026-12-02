@@ -107,3 +107,11 @@ body:has(.quiet-page) .site-header { display: none; }
 .table-corner .next-pair.next-pair-confirm { position: static; padding: 16px 20px; border-radius: 14px; border: 1px solid #3f6b30; background: #fffefa; color: var(--ink); text-align: left; width: 340px; max-width: none; }
 /* The microphone check (live, before Begin) keeps to the open area's top left. */
 .corner-shared > .speech-setup { top: 32px; left: 32px; }
+
+/* Credits (storyboard V2, frame 10). */
+.credits-page { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+.credits-page h1 { font-family: var(--font-caveat), cursive; font-size: 56px; margin: 0 0 12px; color: #2e5233; }
+.credits-page h2 { font-size: 20px; margin: 32px 0 8px; }
+.credits-page ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.credits-page li { display: grid; gap: 2px; }
+.credits-page li span, .credits-note { font-size: 15px; color: #5b5348; }

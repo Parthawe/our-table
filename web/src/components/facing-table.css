@@ -1,0 +1,182 @@
+/* The face-to-face table (storyboard V2). One unit, --u, sizes everything: 1px at 1920×1080 or larger,
+   smaller below, so a laptop shows the same table smaller. The top half is seat A's, turned 180°. */
+.facing-table {
+  --u: min(1px, calc(100vw / 1920), calc(100vh / 1080));
+  --a: #d9803f; --a-dark: #9c5121; --a-note: #fbe4cc;
+  --b: #4c74ad; --b-dark: #2c4c7c; --b-note: #e2e9f5;
+  --to-centre: calc(238 * var(--u));
+  position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; margin: 0; padding: 0;
+  overflow: hidden; touch-action: none; user-select: none;
+  background-color: #f6f1e6;
+  background-image: linear-gradient(rgba(250, 247, 240, 0.62), rgba(250, 247, 240, 0.62)), url("../../public/textures/fabric019.jpg");
+  background-size: auto, 320px 320px;
+  color: #2b241d;
+}
+
+.facing-half { position: absolute; left: 0; width: 100%; height: 50%; }
+.facing-half.half-a { top: 0; rotate: 180deg; }
+.facing-half.half-b { top: 50%; }
+
+/* The place setting: napkin and fork, the plate, knife and glass. */
+.facing-setting {
+  position: absolute; left: 50%; top: 44%; translate: -50% -50%;
+  display: flex; align-items: center; gap: calc(30 * var(--u));
+}
+.setting-left, .setting-right { display: flex; align-items: center; gap: calc(26 * var(--u)); transition: opacity 600ms ease-out; }
+.piece-napkin { width: calc(108 * var(--u)); height: calc(184 * var(--u)); }
+.piece-fork, .piece-knife { width: calc(44 * var(--u)); height: calc(250 * var(--u)); }
+.piece-glass { width: calc(100 * var(--u)); height: calc(100 * var(--u)); align-self: flex-start; margin-top: calc(-170 * var(--u)); }
+
+.seat-plate-wrap { position: relative; width: calc(410 * var(--u)); height: calc(410 * var(--u)); isolation: isolate; transition: translate 1400ms cubic-bezier(.5, 0, .2, 1), opacity 500ms ease-out 1200ms; }
+.seat-plate-wrap .piece-plate { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+/* Glow: that person is speaking. A soft halo in their colour, behind the plate. */
+.seat-plate-wrap::before {
+  content: ""; position: absolute; inset: calc(-46 * var(--u)); border-radius: 50%; z-index: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 62%, transparent) 72%, transparent 100%);
+  opacity: 0; transition: opacity 260ms ease-out;
+}
+.seat-plate-wrap.is-glowing::before { opacity: 1; transition-duration: 120ms; }
+
+/* The pile of post-its on the plate. */
+.note-pile { position: absolute; left: 50%; top: 50%; width: calc(250 * var(--u)); height: calc(226 * var(--u)); translate: -50% -50%; rotate: -3deg; z-index: 2; }
+.note-edge, .post-it { position: absolute; inset: 0; border-radius: calc(4 * var(--u)); }
+.half-a .note-edge, .half-a .post-it { background: var(--a-note); }
+.half-b .note-edge, .half-b .post-it { background: var(--b-note); }
+.note-edge {
+  translate: calc(var(--i) * 3 * var(--u)) calc(var(--i) * 4 * var(--u)); rotate: calc(var(--i) * 1.4deg);
+  box-shadow: 0 1px 2px rgba(40, 30, 20, 0.18); filter: brightness(0.96);
+}
+.post-it {
+  display: flex; align-items: center; padding: calc(20 * var(--u)) calc(22 * var(--u));
+  box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(40, 30, 20, 0.2);
+  cursor: grab; touch-action: none;
+  transition: translate 520ms cubic-bezier(.4, 0, .9, .6), rotate 520ms ease-in, opacity 420ms ease-in 120ms;
+}
+.post-it p { margin: 0; font-family: var(--font-caveat), cursive; font-size: calc(33 * var(--u)); line-height: 1.12; color: #3a2e24; }
+.post-it.is-intro p { font-size: calc(28 * var(--u)); }
+.post-it.is-dragging { cursor: grabbing; transition: none; }
+.post-it.is-gone { opacity: 0; pointer-events: none; }
+.post-it.is-next { opacity: 0.42; filter: saturate(0.6); cursor: default; }
+.post-it:not(.is-dragging):not(.is-gone):not(.is-next) { animation: note-in 420ms ease-out both; }
+.post-it.nudge-0, .post-it.nudge-1 { animation: note-nudge 420ms ease-in-out; }
+.post-it.nudge-1 { animation-name: note-nudge-again; }
+.post-it:focus-visible { outline: 3px solid #3f6b30; outline-offset: 4px; }
+.note-arrow { display: inline-block; animation: note-arrow 1.3s ease-in-out infinite; }
+@keyframes note-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes note-arrow { 0%, 100% { translate: 0 0; } 50% { translate: calc(14 * var(--u)) 0; } }
+@keyframes note-nudge { 20% { rotate: 2.5deg; } 50% { rotate: -2deg; } 80% { rotate: 1deg; } }
+@keyframes note-nudge-again { 20% { rotate: -2.5deg; } 50% { rotate: 2deg; } 80% { rotate: -1deg; } }
+.seat-waiting {
+  position: absolute; left: 50%; top: calc(100% + 14 * var(--u)); translate: -50% 0; margin: 0; white-space: nowrap;
+  font-size: calc(18 * var(--u)); font-weight: 600; color: #6d655a; z-index: 2;
+}
+
+/* ---- The plate (storyboard 08): the two plates slide to the middle and become one. ---- */
+.facing-table.is-merged .seat-plate-wrap { translate: 0 calc(-1 * var(--to-centre)); opacity: 0; pointer-events: none; }
+.facing-table.is-naming .setting-left, .facing-table.is-naming .setting-right { opacity: 0; pointer-events: none; }
+
+.shared-centre { position: absolute; inset: 0; pointer-events: none; }
+.shared-plate {
+  position: absolute; left: 50%; top: 50%; width: calc(420 * var(--u)); height: calc(420 * var(--u)); translate: -50% -50%;
+  animation: shared-in 700ms ease-out 1100ms both;
+}
+.shared-plate .piece-shared { width: 100%; height: 100%; filter: drop-shadow(0 calc(4 * var(--u)) calc(8 * var(--u)) rgba(50, 40, 30, 0.16)); }
+.shared-bleed { opacity: 0; transition: opacity 1400ms ease-out; }
+.shared-bleed.on { opacity: 0.55; transition-delay: 1300ms; }
+.shared-plate.has-dish .shared-bleed.on { opacity: 0.32; }
+.shared-food { animation: shared-in 900ms ease-out both; }
+.shared-status {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; width: 70%; text-align: center;
+  font-family: var(--font-caveat), cursive; font-size: calc(30 * var(--u)); color: #4b4036;
+}
+.shared-status.is-error { font-family: inherit; font-size: calc(18 * var(--u)); color: #8a2f1d; background: rgba(255, 253, 248, 0.92); padding: calc(10 * var(--u)); border-radius: calc(10 * var(--u)); }
+@keyframes shared-in { from { opacity: 0; } to { opacity: 1; } }
+/* Finished (storyboard 10): the plate turns white, with a bright painted rim in both colours. */
+.shared-rim {
+  position: absolute; inset: calc(-10 * var(--u)); border-radius: 50%;
+  background: conic-gradient(from 210deg, var(--a), #e7b450, #7aa05e, var(--b), #8c6fb0, var(--a));
+  mask-image: radial-gradient(closest-side, transparent 84%, #000 85.5%, #000 98%, transparent 99.5%);
+  filter: saturate(1.1) blur(0.4px); animation: shared-in 1200ms ease-out both;
+}
+
+/* ---- Naming (storyboard 09): one name line facing each person, a keyboard at each edge. ---- */
+.name-lines { position: absolute; inset: 0; }
+.name-for-a, .name-for-b { position: absolute; left: 50%; width: calc(620 * var(--u)); translate: -50% 0; animation: shared-in 600ms ease-out 1500ms both; }
+.name-for-b { top: calc(50% + 236 * var(--u)); }
+.name-for-a { bottom: calc(50% + 236 * var(--u)); rotate: 180deg; }
+.name-line {
+  min-height: calc(58 * var(--u)); border-bottom: 2px solid #8d8371; text-align: center; white-space: pre-wrap;
+  font-family: var(--font-caveat), cursive; font-size: calc(46 * var(--u)); line-height: 1.2;
+}
+.name-placeholder { color: #a59b8a; font-size: calc(30 * var(--u)); }
+.name-letter.by-a { color: var(--a-dark); }
+.name-letter.by-b { color: var(--b-dark); }
+.name-cursor { display: inline-block; width: calc(3 * var(--u)); height: 0.9em; margin: 0 -1px; vertical-align: -0.1em; animation: blink 1s steps(1) infinite; }
+.name-cursor.cursor-a { background: var(--a); }
+.name-cursor.cursor-b { background: var(--b); }
+@keyframes blink { 50% { opacity: 0; } }
+
+.name-keyboard {
+  position: absolute; left: 50%; bottom: calc(14 * var(--u)); translate: -50% 0;
+  display: grid; gap: calc(6 * var(--u)); pointer-events: auto;
+  animation: keyboard-in 520ms cubic-bezier(.2, .7, .2, 1) 1700ms both;
+}
+.key-row { display: flex; justify-content: center; gap: calc(6 * var(--u)); }
+.key {
+  min-width: calc(54 * var(--u)); height: calc(54 * var(--u)); padding: 0 calc(8 * var(--u));
+  border-radius: calc(10 * var(--u)); background: #fffdf8; font: 600 calc(22 * var(--u)) / 1 system-ui, sans-serif;
+  touch-action: manipulation; transition: scale 120ms ease, background-color 120ms ease;
+}
+.keyboard-a .key { border: 1.5px solid var(--a); color: var(--a-dark); }
+.keyboard-b .key { border: 1.5px solid var(--b); color: var(--b-dark); }
+.key:active { scale: 0.92; }
+.keyboard-a .key:active { background: var(--a-note); }
+.keyboard-b .key:active { background: var(--b-note); }
+.key-wide { min-width: calc(80 * var(--u)); }
+.key-space { min-width: calc(260 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 500; }
+@keyframes keyboard-in { from { translate: -50% 130%; } to { translate: -50% 0; } }
+
+/* The last notes wait at each person's edge once the plates have come together. */
+.edge-note { position: absolute; left: calc(150 * var(--u)); bottom: calc(60 * var(--u)); width: calc(224 * var(--u)); height: calc(204 * var(--u)); }
+.edge-note .note-pile { left: 0; top: 0; translate: none; rotate: -4deg; }
+.edge-note .seat-waiting { top: auto; bottom: calc(-34 * var(--u)); left: 50%; }
+
+/* The finished card, once facing each person. */
+.finished-side { position: absolute; inset: 0; pointer-events: none; animation: shared-in 900ms ease-out 600ms both; }
+.finished-side.side-a { rotate: 180deg; }
+.finished-name, .finished-foods { position: absolute; left: 50%; translate: -50% 0; margin: 0; width: calc(760 * var(--u)); text-align: center; }
+.finished-name { top: calc(50% + 228 * var(--u)); font-family: var(--font-caveat), cursive; font-size: calc(52 * var(--u)); line-height: 1.1; }
+.finished-foods { top: calc(50% + 296 * var(--u)); font-size: calc(18 * var(--u)); font-weight: 600; }
+.finished-foods .by-a { color: var(--a-dark); }
+.finished-foods .by-b { color: var(--b-dark); }
+.finished-moma { position: absolute; left: calc(50% + 290 * var(--u)); top: calc(50% + 10 * var(--u)); width: calc(250 * var(--u)); margin: 0; }
+.finished-moma img { display: block; width: 100%; max-height: calc(200 * var(--u)); object-fit: contain; object-position: left bottom; }
+.finished-moma figcaption { margin-top: calc(6 * var(--u)); font-size: calc(14 * var(--u)); color: #4b4036; line-height: 1.3; }
+.finished-credits {
+  position: absolute; left: calc(50% + 290 * var(--u)); top: calc(50% + 300 * var(--u)); pointer-events: auto;
+  font-size: calc(14 * var(--u)); font-weight: 600; color: #2c4c7c;
+}
+.finished-keep { position: absolute; right: calc(50% + 300 * var(--u)); top: calc(50% + 20 * var(--u)); margin: 0; width: calc(170 * var(--u)); text-align: center; animation: shared-in 600ms ease-out both; }
+.finished-keep svg { width: 100%; height: auto; }
+.finished-keep figcaption, .finished-note { font-size: calc(15 * var(--u)); font-weight: 600; color: #4b4036; }
+.finished-note { position: absolute; right: calc(50% + 300 * var(--u)); top: calc(50% + 120 * var(--u)); margin: 0; }
+
+/* ---- Microphone permission (storyboard 01): a see-through overlay, one line facing each person. ---- */
+.mic-overlay {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
+  background: rgba(250, 247, 240, 0.74); backdrop-filter: blur(2px);
+}
+.mic-line { position: absolute; left: 50%; width: calc(1100 * var(--u)); translate: -50% 0; margin: 0; text-align: center; font-size: calc(26 * var(--u)); line-height: 1.3; }
+.mic-line.line-a { top: 24%; rotate: 180deg; }
+.mic-line.line-b { bottom: 24%; }
+.mic-staff { display: flex; gap: calc(14 * var(--u)); align-items: center; }
+.mic-allow { padding: calc(14 * var(--u)) calc(30 * var(--u)); border-radius: 99px; background: #3f6b30; color: #fff; font-size: calc(20 * var(--u)); font-weight: 600; border: 0; }
+.mic-skip { background: none; border: 0; color: #5b5348; font-size: calc(16 * var(--u)); text-decoration: underline; }
+.mic-error { position: absolute; left: 50%; bottom: calc(10 * var(--u)); translate: -50% 0; margin: 0; font-size: calc(15 * var(--u)); color: #8a2f1d; }
+
+.facing-replay-label { position: absolute; right: calc(16 * var(--u)); bottom: calc(10 * var(--u)); margin: 0; font-size: 13px; color: #6d655a; }
+.facing-replay-label button { background: none; border: 0; padding: 0; color: #2e5233; font: inherit; font-weight: 600; text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .facing-table *, .facing-table *::before { animation: none !important; transition: none !important; }
+}
