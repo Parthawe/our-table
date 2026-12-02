@@ -1,0 +1,100 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { Slot } from "../lib/live-types";
+import { NOTES, noteIndex, type Note } from "../lib/facing-flow";
+import { arrowArt, noteArt } from "./facing-setting";
+
+// A seat's pile of post-it notes, each one Alfonssette's drawing for that question. The top note is the
+// current question; the person slides it off the plate with a finger when they're ready. The notes
+// still to come lie under it, a little askew, so the pile thins as the meal goes on. After a slide, the
+// next note waits dimmed until the other person has slid theirs.
+//
+// Drags are measured in the seat's own frame: seat A's half of the table is turned 180°, so a
+// movement on the screen is reversed before it moves the note.
+
+const THROW = 110; // px (scaled by --u) a note must travel, or a quick flick, to count as a slide
+const FLICK = 0.6; // px per ms
+
+// A fixed small tilt per note, so the pile looks laid by hand and stays the same on every render.
+const tilt: Record<string, number> = { intro: 0, q1: -5, q2: 3, q3: -3, q4: 4, q5: -4, keep: 3 };
+
+const paper = (slot: Slot, note: Note) => {
+  const art = noteArt(slot, note.key);
+  return { style: { "--paper": `url("${art.src}")`, "--aspect": art.aspect } as React.CSSProperties, light: art.light };
+};
+
+export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlide, onSlide, flyTo }: {
+  slot: Slot;
+  note: Note | null;
+  next: Note | null; // shown dimmed under a slid note
+  pile?: boolean; // show the notes still to come under this one (not for the notes waiting at the edge)
+  slid: boolean;
+  waiting: boolean; // this seat has slid and waits for the other
+  canSlide: boolean;
+  onSlide: (slot: Slot) => void;
+  flyTo?: [number, number]; // where a slid note goes, in the seat's frame (the replay picks a direction)
+}) {
+  // The notes under this one, up to the naming note, the deepest first. Two show; a thick pile hides the rest.
+  const at = note ? noteIndex(note.key) : -1;
+  const under = pile && at >= 0 ? NOTES.slice(at + 1, noteIndex("q5") + 1).slice(slid ? 1 : 0, (slid ? 1 : 0) + 2).reverse() : [];
+  return <div className={`note-pile${waiting ? " is-waiting" : ""}`}>
+    {under.map((item) => <div key={item.key} className="note-under" aria-hidden="true" style={{ ...paper(slot, item).style, rotate: `${tilt[item.key]}deg` }} />)}
+    {next && slid && <div className={`post-it is-next${paper(slot, next).light ? " is-light" : ""}`} aria-hidden="true" style={{ ...paper(slot, next).style, rotate: `${tilt[next.key]}deg` }}><p>{next.text}</p></div>}
+    {/* Keyed by note, so each new note starts in place. */}
+    {note && <TopNote key={note.key} slot={slot} note={note} slid={slid} canSlide={canSlide} onSlide={onSlide} flyTo={flyTo} />}
+  </div>;
+}
+
+function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
+  slot: Slot; note: Note; slid: boolean; canSlide: boolean; onSlide: (slot: Slot) => void; flyTo?: [number, number];
+}) {
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [thrown, setThrown] = useState<[number, number] | null>(null);
+  const [nudge, setNudge] = useState(0);
+  const pointer = useRef<{ id: number; x: number; y: number; t: number; scale: number } | null>(null);
+  // A slide that came from elsewhere (the replay, or the hidden key) still throws the note.
+  const away = slid ? thrown ?? flyTo ?? [760, -120] : null;
+
+  const flip = slot === "A" ? -1 : 1;
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (slid) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const scale = box.width / event.currentTarget.offsetWidth || 1;
+    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, scale };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const p = pointer.current;
+    if (!p || p.id !== event.pointerId) return;
+    const dx = (event.clientX - p.x) * flip / p.scale, dy = (event.clientY - p.y) * flip / p.scale;
+    // A note that can't go yet only gives a little, then springs back.
+    setDrag(canSlide ? { x: dx, y: dy } : { x: dx * 0.15, y: dy * 0.15 });
+  };
+  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const p = pointer.current;
+    if (!p || p.id !== event.pointerId) return;
+    pointer.current = null;
+    const dx = (event.clientX - p.x) * flip / p.scale, dy = (event.clientY - p.y) * flip / p.scale;
+    const distance = Math.hypot(dx, dy), speed = distance / Math.max(1, event.timeStamp - p.t);
+    setDrag(null);
+    if (!canSlide) { if (distance > 12) setNudge((n) => n + 1); return; }
+    if (distance > THROW || (distance > 30 && speed > FLICK)) {
+      const k = 900 / Math.max(1, distance);
+      setThrown([dx * k, dy * k]);
+      onSlide(slot);
+    }
+  };
+
+  const { style: paperStyle, light } = paper(slot, note);
+  return <div role="button" tabIndex={0}
+    aria-label={canSlide ? `${note.text} Slide this note away when you're ready.` : note.text}
+    className={`post-it${note.key === "intro" ? " is-intro" : ""}${light ? " is-light" : ""}${drag ? " is-dragging" : ""}${away ? " is-gone" : ""}${nudge ? ` nudge-${nudge % 2}` : ""}`}
+    style={{ ...paperStyle, ...(away ? { translate: `${away[0]}px ${away[1]}px`, rotate: `${away[0] > 0 ? 14 : -14}deg` } : drag ? { translate: `${drag.x}px ${drag.y}px`, rotate: `${drag.x / 30}deg` } : {}) }}
+    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { pointer.current = null; setDrag(null); }}
+    onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && canSlide && !slid) { event.preventDefault(); onSlide(slot); } }}>
+    <p>{note.text}</p>
+    {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn arrow */}
+    {note.key === "intro" && <img className="note-arrow" src={arrowArt(slot)} alt="" draggable={false} />}
+  </div>;
+}

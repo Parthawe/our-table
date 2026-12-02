@@ -5,6 +5,7 @@ import { LivePlate, Motif } from "./live-plate";
 import { MomaShelf } from "./moma-shelf";
 import { Candle, CutleryArt, PlateArt, TableSettings, type SeatProgress } from "./table-settings";
 import { pickRims } from "../lib/rims";
+import { dishPng } from "../lib/dish-png";
 import { ClothTraces } from "./cloth-traces";
 import { EarlierFeed } from "./earlier-feed";
 import { FoodIllustration } from "./sample-encounter";
@@ -868,39 +869,6 @@ function BackToPlate({ plate, onBack }: { plate: Composition; onBack: () => void
 }
 
 // The painted dish as a PNG (base64), drawn from the plate on screen, so the keepsake is exactly what they saw.
-async function dishPng(svg: SVGSVGElement, size = 1024): Promise<string> {
-  const clone = svg.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  // An SVG drawn as an image can't fetch anything, so the museum rim is carried inside it.
-  await Promise.all([...clone.querySelectorAll("image")].map(async (node) => {
-    const href = node.getAttribute("href");
-    if (!href || href.startsWith("data:")) return;
-    const rim = new Image();
-    rim.src = href;
-    await rim.decode().catch(() => { throw new Error("The plate's rim didn't load."); });
-    const canvas = document.createElement("canvas");
-    canvas.width = rim.naturalWidth; canvas.height = rim.naturalHeight;
-    canvas.getContext("2d")?.drawImage(rim, 0, 0);
-    node.setAttribute("href", canvas.toDataURL("image/jpeg", 0.9));
-  }));
-  clone.setAttribute("width", String(size));
-  clone.setAttribute("height", String(size));
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("This browser can't draw the dish.");
-    // PlateArt already has a transparent background. A second circular crop would cut off its rim.
-    context.drawImage(image, 0, 0, size, size);
-    return canvas.toDataURL("image/png").split(",")[1];
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 // The QR code that opens the dish on a phone on the same Wi-Fi. Path data comes from the local server.
 function KeepCode({ keep, onRetry }: { keep: { state: string; data?: Keepsake; error?: string }; onRetry?: () => void }) {

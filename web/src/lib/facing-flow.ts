@@ -1,0 +1,128 @@
+import type { Slot } from "./live-types.ts";
+
+// The face-to-face table (storyboard V2): each seat has a pile of post-it notes on its plate, one
+// question per note and no numbers. A person slides their own top note away when they're ready; the
+// next note appears only when both have. This file holds the rules, so they can be tested alone.
+
+export type NoteKey = "intro" | "q1" | "q2" | "q3" | "q4" | "q5" | "keep";
+export type Note = {
+  key: NoteKey;
+  text: string;
+  // Spoken questions: the safety net needs both seats to have been heard before a note slides.
+  spoken: boolean;
+  // Q2 and Q4 are transcribed; Q1 and Q3 are spoken but never recorded.
+  record: "meal" | "listening" | null;
+};
+
+export const NOTES: readonly Note[] = [
+  { key: "intro", text: "When you're ready, slide this note away. The next one comes when you've both slid yours. Try it", spoken: false, record: null },
+  { key: "q1", text: "What did you eat today, and where were you?", spoken: true, record: null },
+  { key: "q2", text: "A meal that reminds you of someone? The person, the kitchen, the table.", spoken: true, record: "meal" },
+  { key: "q3", text: "Something good that happened to you recently, big or small?", spoken: true, record: null },
+  { key: "q4", text: "One detail from their story that stayed with you, and why?", spoken: true, record: "listening" },
+  { key: "q5", text: "What would you name this dish? Name it together. Type below.", spoken: false, record: null },
+  { key: "keep", text: "Keep this plate? Slide this note to leave it on the table and take it on your phone.", spoken: false, record: null },
+];
+export const noteIndex = (key: NoteKey) => NOTES.findIndex((note) => note.key === key);
+
+export type FlowState = {
+  index: number; // the note both seats are on
+  slid: Record<Slot, boolean>; // who has slid the current note away
+  heard: Record<Slot, boolean>; // whose glow has lit for the current note
+};
+export const startFlow = (index = 0): FlowState => ({ index, slid: { A: false, B: false }, heard: { A: false, B: false } });
+
+export type SlideContext = {
+  micOn: boolean; // the safety net only applies while the microphone can hear
+  nameReady: boolean; // the naming note slides once the shared name has letters
+  gate?: (note: Note) => boolean; // anything else that must be true (the dish being ready, say)
+};
+
+// Whether this seat may slide its current note away now.
+export function canSlide(state: FlowState, seat: Slot, context: SlideContext) {
+  const note = NOTES[state.index];
+  if (!note || state.slid[seat]) return false;
+  if (note.spoken && context.micOn && !(state.heard.A && state.heard.B)) return false;
+  if (note.key === "q5" && !context.nameReady) return false;
+  return context.gate ? context.gate(note) : true;
+}
+
+// One seat slides its note. When the second seat does too, both move on together.
+export function slide(state: FlowState, seat: Slot, context: SlideContext): FlowState {
+  if (!canSlide(state, seat, context)) return state;
+  const slid = { ...state.slid, [seat]: true };
+  return slid.A && slid.B ? startFlow(state.index + 1) : { ...state, slid };
+}
+
+// Parth's hidden key: both seats move on one note, whatever the safety net says.
+export const advance = (state: FlowState): FlowState => startFlow(Math.min(state.index + 1, NOTES.length));
+
+export function hear(state: FlowState, seat: Slot): FlowState {
+  return state.heard[seat] ? state : { ...state, heard: { ...state.heard, [seat]: true } };
+}
+
+// ---- Who said it ---------------------------------------------------------------------------------
+// The browser's recognizer hears the room through one stream, so each finished phrase is given to the
+// seat whose own microphone channel carried more sound while it was spoken. With one shared
+// microphone (no difference between channels), the storyboard's order decides: A answers first, and
+// the answer passes to B after a pause once A has said a little.
+
+export type Heard = { A: string[]; B: string[]; monoSeat: Slot; lastAt: number; monoWords: number };
+export const startHeard = (): Heard => ({ A: [], B: [], monoSeat: "A", lastAt: 0, monoWords: 0 });
+
+const DB_MARGIN = 3; // one channel must be at least this much louder to decide
+const HANDOVER_PAUSE_MS = 3000;
+const HANDOVER_WORDS = 8;
+
+// energy: the summed linear power heard on each seat's channel since the previous phrase.
+export function attribute(heard: Heard, text: string, energy: [number, number], at: number): Heard {
+  const words = text.trim();
+  if (!words) return heard;
+  const [a, b] = energy;
+  const db = a > 0 && b > 0 ? 10 * Math.log10(a / b) : a > 0 ? Infinity : b > 0 ? -Infinity : 0;
+  let seat: Slot;
+  let { monoSeat, monoWords } = heard;
+  if (db >= DB_MARGIN) seat = "A";
+  else if (db <= -DB_MARGIN) seat = "B";
+  else {
+    if (monoSeat === "A" && monoWords >= HANDOVER_WORDS && heard.lastAt && at - heard.lastAt >= HANDOVER_PAUSE_MS) { monoSeat = "B"; monoWords = 0; }
+    seat = monoSeat;
+    monoWords += words.split(/\s+/).length;
+  }
+  return { ...heard, [seat]: [...heard[seat], words], monoSeat, monoWords, lastAt: at };
+}
+export const heardText = (heard: Heard, seat: Slot) => heard[seat].join(" ").trim();
+
+// ---- The shared name -----------------------------------------------------------------------------
+// Both people type into one name at once, like a shared document: each has a cursor, each letter keeps
+// the colour of whoever typed it, and either can delete or rewrite any of it.
+
+export type Letter = { ch: string; by: Slot };
+export type SharedName = { letters: Letter[]; cursor: Record<Slot, number> };
+export const NAME_MAX = 40;
+export const emptyName = (): SharedName => ({ letters: [], cursor: { A: 0, B: 0 } });
+const other = (seat: Slot): Slot => seat === "A" ? "B" : "A";
+
+export function typeLetter(name: SharedName, seat: Slot, ch: string): SharedName {
+  if (!ch || name.letters.length >= NAME_MAX) return name;
+  const at = name.cursor[seat];
+  const letters = [...name.letters.slice(0, at), { ch, by: seat }, ...name.letters.slice(at)];
+  // The other cursor keeps its place in the text: anything at or after the insert moves along.
+  const theirs = name.cursor[other(seat)];
+  return { letters, cursor: { [seat]: at + 1, [other(seat)]: theirs >= at ? theirs + 1 : theirs } as Record<Slot, number> };
+}
+
+export function deleteLetter(name: SharedName, seat: Slot): SharedName {
+  const at = name.cursor[seat];
+  if (at <= 0) return name;
+  const letters = [...name.letters.slice(0, at - 1), ...name.letters.slice(at)];
+  const theirs = name.cursor[other(seat)];
+  return { letters, cursor: { [seat]: at - 1, [other(seat)]: theirs >= at ? theirs - 1 : theirs } as Record<Slot, number> };
+}
+
+export function moveCursor(name: SharedName, seat: Slot, delta: number): SharedName {
+  const at = Math.max(0, Math.min(name.letters.length, name.cursor[seat] + delta));
+  return { ...name, cursor: { ...name.cursor, [seat]: at } };
+}
+
+export const nameText = (name: SharedName) => name.letters.map((letter) => letter.ch).join("").replace(/\s+/g, " ").trim();

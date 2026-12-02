@@ -10,10 +10,10 @@ import { browserRecognition } from "../lib/speech/browser-recognition";
 // line, and the active seat's captions with a small correction field. Styling lives in globals.css
 // under the speech- prefix.
 
-const DEVICE_KEY = "our-table.speech.device";
-const SWAP_KEY = "our-table.speech.swap";
-const read = (key: string) => { try { return window.localStorage.getItem(key); } catch { return null; } };
-const write = (key: string, value: string | null) => {
+export const DEVICE_KEY = "our-table.speech.device";
+export const SWAP_KEY = "our-table.speech.swap";
+export const read = (key: string) => { try { return window.localStorage.getItem(key); } catch { return null; } };
+export const write = (key: string, value: string | null) => {
   try { if (value === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch { /* per-machine convenience only */ }
 };
 
@@ -44,7 +44,7 @@ export function CaptureStatus({ snapshot }: { snapshot: Snapshot }) {
   return <strong className={`speech-state speech-state-${snapshot.state}`}><span aria-hidden="true">{symbol} </span>{captureLabels[snapshot.state]}</strong>;
 }
 
-function Meter({ capture, seat, label }: { capture: SpeechCapture; seat: 0 | 1; label: string }) {
+export function Meter({ capture, seat, label }: { capture: SpeechCapture; seat: 0 | 1; label: string }) {
   const bar = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let frame = 0;

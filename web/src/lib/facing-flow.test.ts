@@ -1,0 +1,99 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
+  startHeard, typeLetter, type SlideContext,
+} from "./facing-flow.ts";
+
+const free: SlideContext = { micOn: false, nameReady: false };
+const listening: SlideContext = { micOn: true, nameReady: false };
+
+test("the notes are the storyboard's: an instruction, five questions, then the keep choice; only Q2 and Q4 are recorded", () => {
+  assert.deepEqual(NOTES.map((note) => note.key), ["intro", "q1", "q2", "q3", "q4", "q5", "keep"]);
+  assert.deepEqual(NOTES.filter((note) => note.record).map((note) => [note.key, note.record]), [["q2", "meal"], ["q4", "listening"]]);
+  assert.ok(NOTES.every((note) => !/\d\./.test(note.text)), "no numbers on the notes");
+});
+
+test("the next note comes only when both seats have slid theirs; one slide leaves that seat waiting", () => {
+  let state = startFlow();
+  state = slide(state, "A", free);
+  assert.equal(state.index, 0);
+  assert.deepEqual(state.slid, { A: true, B: false });
+  assert.equal(canSlide(state, "A", free), false, "A can't slide twice");
+  assert.equal(slide(state, "A", free), state);
+  state = slide(state, "B", free);
+  assert.equal(state.index, 1);
+  assert.deepEqual(state.slid, { A: false, B: false });
+});
+
+test("safety net: with the microphone on, a spoken question slides only after both glows have lit", () => {
+  let state = startFlow(noteIndex("q1"));
+  assert.equal(canSlide(state, "A", listening), false);
+  state = hear(state, "A");
+  assert.equal(canSlide(state, "A", listening), false);
+  state = hear(state, "B");
+  assert.equal(canSlide(state, "A", listening), true);
+  assert.equal(canSlide(startFlow(noteIndex("intro")), "A", listening), true, "the instruction note isn't spoken");
+  assert.equal(canSlide(startFlow(noteIndex("q1")), "A", free), true, "without a microphone the notes slide freely");
+});
+
+test("the naming note slides once the name has letters, and an extra gate can hold any note", () => {
+  const q5 = startFlow(noteIndex("q5"));
+  assert.equal(canSlide(q5, "A", free), false);
+  assert.equal(canSlide(q5, "A", { ...free, nameReady: true }), true);
+  assert.equal(canSlide(startFlow(), "A", { ...free, gate: () => false }), false);
+});
+
+test("the hidden key moves both seats on, whatever the safety net says", () => {
+  const state = advance(hear(startFlow(noteIndex("q2")), "A"));
+  assert.equal(state.index, noteIndex("q3"));
+  assert.deepEqual(state.heard, { A: false, B: false });
+});
+
+test("each phrase goes to the louder seat's channel", () => {
+  let heard = startHeard();
+  heard = attribute(heard, "My grandmother made rice", [10, 1], 1000);
+  heard = attribute(heard, "On Sundays we ate on the roof", [1, 10], 2000);
+  heard = attribute(heard, "  ", [10, 1], 2500);
+  assert.equal(heardText(heard, "A"), "My grandmother made rice");
+  assert.equal(heardText(heard, "B"), "On Sundays we ate on the roof");
+});
+
+test("with one shared microphone, A answers first and the answer passes to B after a pause", () => {
+  let heard = startHeard();
+  heard = attribute(heard, "My dad fried the fish whole on Sundays", [5, 5], 1000);
+  heard = attribute(heard, "and let me pick the tail", [5, 5], 2000); // no pause yet: still A
+  heard = attribute(heard, "Mum made Maggi when I was sick", [5, 5], 6000); // a 4 s pause after 13 words: B
+  heard = attribute(heard, "with peas", [5, 5], 6500);
+  assert.equal(heardText(heard, "A"), "My dad fried the fish whole on Sundays and let me pick the tail");
+  assert.equal(heardText(heard, "B"), "Mum made Maggi when I was sick with peas");
+});
+
+test("two people type one name at once; each letter keeps its writer and both cursors stay put", () => {
+  let name = emptyName();
+  for (const ch of "Arroz") name = typeLetter(name, "A", ch);
+  name = moveCursor(name, "B", 99);
+  for (const ch of " del Sunday") name = typeLetter(name, "B", ch);
+  assert.equal(nameText(name), "Arroz del Sunday");
+  assert.equal(name.letters[0].by, "A");
+  assert.equal(name.letters.at(-1)?.by, "B");
+  assert.deepEqual(name.cursor, { A: 16, B: 16 }, "A's cursor was at the end, so it stays at the end");
+  // A moves back into the middle and types there: B's cursor moves along with the text.
+  name = moveCursor(name, "A", -11);
+  name = typeLetter(name, "A", "!");
+  assert.equal(nameText(name), "Arroz! del Sunday");
+  assert.deepEqual(name.cursor, { A: 6, B: 17 });
+  // A deletes it again; B's cursor moves back.
+  name = deleteLetter(name, "A");
+  assert.deepEqual(name.cursor, { A: 5, B: 16 });
+  assert.equal(deleteLetter(emptyName(), "A").letters.length, 0);
+});
+
+test("both appending at the end stay at the end", () => {
+  let name = emptyName();
+  name = typeLetter(name, "A", "a");
+  name = typeLetter(name, "B", "b");
+  name = typeLetter(name, "A", "c");
+  assert.equal(nameText(name), "abc");
+  assert.deepEqual(name.cursor, { A: 3, B: 3 });
+});
