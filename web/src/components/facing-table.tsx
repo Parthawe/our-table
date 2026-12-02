@@ -79,6 +79,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const keepRef = useRef<string | null>(null);
   const failedRef = useRef(false);
   const sharedSvg = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   // Sound heard on each seat's channel since the last finished phrase (see attribute()).
   const energy = useRef<[number, number]>([0, 0]);
 
@@ -194,10 +195,18 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     let frame = 0;
     const loud: Record<Slot, number> = { A: 0, B: 0 };
     const shown: Record<Slot, boolean> = { A: false, B: false };
+    // How loud each seat is, smoothed, as --level-a and --level-b (0 to 1): the glow swells with the voice.
+    const level = [0, 0], written = [-1, -1];
     const tick = (now: number) => {
       const levels = capture.levels();
       SEATS.forEach((seat, i) => {
         const db = levels[i];
+        const target = Number.isFinite(db) ? Math.max(0, Math.min(1, (db + 55) / 30)) : 0;
+        level[i] += (target - level[i]) * (target > level[i] ? 0.35 : 0.08);
+        if (Math.abs(level[i] - written[i]) > 0.01) {
+          written[i] = level[i];
+          mainRef.current?.style.setProperty(`--level-${seat.toLowerCase()}`, level[i].toFixed(3));
+        }
         if (Number.isFinite(db) && db > -70) energy.current[i] += Math.pow(10, db / 10);
         if (db > GLOW_DB) loud[seat] = now;
         const on = now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0;
@@ -442,7 +451,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     {ringPlates.map((plate, i) => {
       const at = RING[i], arriving = clearing && plate.id === keptId;
       return <button key={plate.id} type="button" disabled={!finished || clearing}
-        className={`earlier-plate${at.top ? " faces-a" : ""}${arriving ? " is-arriving" : ""}${opened === plate.id ? " is-open" : ""}`}
+        className={`earlier-plate${at.top ? " faces-a" : ""}${arriving ? " is-arriving" : ""}${plate.id === lastKept ? " is-new" : ""}${opened === plate.id ? " is-open" : ""}`}
         style={{ "--x": at.x, "--y": at.y, "--i": i } as React.CSSProperties}
         aria-label={`${plate.name ?? "An earlier dish"}: ${plate.components.map((item) => item.label).join(", ")}`}
         onClick={() => setOpened((current) => current === plate.id ? null : plate.id)}>
@@ -490,14 +499,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
   </div>;
 
-  return <main className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
+  return <main ref={mainRef} className={`facing-table${naming ? " is-naming" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
     style={{ "--paper-bg": `url("${tableArt("ot_background")}")`, "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
     {ring}
 
     {naming && <div className="shared-centre">
       <div className={`shared-plate${dish ? " has-dish" : ""}`} ref={sharedSvg}>
-        <SharedPlateArt food={dish?.shapes} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
+        <SharedPlateArt food={dish?.shapes} animate label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
         {composition.state === "pending" && <p className="shared-status">Painting your plate…</p>}
         {composition.state === "error" && <div className="shared-status is-error" role="alert">
           <p>{composition.error}</p>
