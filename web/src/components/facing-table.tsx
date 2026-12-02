@@ -16,6 +16,10 @@ import { liveBackend, type Keepsake, type TableBackend } from "../lib/table-back
 import { createReplayBackend, replayEarlierPlates, replayTexts } from "../lib/replay";
 import { dishPng } from "../lib/dish-png";
 import { BELT_PLACES, beltAt, beltMax, dragToBelt } from "../lib/earlier-belt";
+import {
+  MANNERS_KEY, MANNERS_TEXT, mayShow, noteShown, overlapStep, quietSeat, startManners, startOverlap, unkind, unkindName,
+  type MannersCard, type MannersEntry, type MannersKind,
+} from "../lib/table-manners";
 import type { Composition, LiveStatus, MomaSnapshot, MomaWork, SavedPlate, Slot } from "../lib/live-types";
 import momaSnapshot from "../fixtures/public/moma-snapshot.json";
 
@@ -69,6 +73,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   // How far a finished pair has moved the belt of earlier plates (0: newest at the bottom right).
   const [belt, setBelt] = useState(0);
   const [belting, setBelting] = useState(false);
+  // Hidden cards (lib/table-manners.ts): one per seat at most, on top of that seat's pile.
+  const [manners, setManners] = useState<Record<Slot, MannersCard | null>>({ A: null, B: null });
+  const mannersRef = useRef(manners);
+  const mannersLog = useRef(startManners());
   const [lastKept, setLastKept] = useState<string | null>(null); // the plate the pair before left
   const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
   // One id per encounter, so a save retried after a lost answer can't leave a second plate.
@@ -84,6 +92,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const mainRef = useRef<HTMLElement>(null);
   // Sound heard on each seat's channel since the last finished phrase (see attribute()).
   const energy = useRef<[number, number]>([0, 0]);
+  const stereoRef = useRef(false);
+  useEffect(() => { stereoRef.current = snapshot.channelCount >= 2; }, [snapshot.channelCount]);
 
   const hosted = !!status?.hosted;
   const index = flow.index;
@@ -113,12 +123,59 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     // The safety net holds only while the microphone can hear: after a failure, or with no input at
     // all, notes slide freely rather than lock the pair in.
     micOn: (mic === "on" && !snapshot.failure && !deaf) || replay,
-    nameReady: nameText(name).length > 0,
+    nameReady: nameText(name).length > 0 && !unkindName(nameText(name)),
     // The naming note waits for the dish; the keep note only exists where plates can be kept.
     gate: (current) => current.key === "q5" ? !!dish : true,
   };
   const contextRef = useRef(context);
   useEffect(() => { contextRef.current = context; });
+
+  // ---- Hidden cards --------------------------------------------------------------------------------
+  useEffect(() => { mannersRef.current = manners; }, [manners]);
+  // For staff, on this computer only: the kind of card and the time. The replay leaves no record.
+  const record = useCallback((kind: MannersKind) => {
+    if (replay) return;
+    try {
+      const log: MannersEntry[] = JSON.parse(window.localStorage.getItem(MANNERS_KEY) ?? "[]");
+      window.localStorage.setItem(MANNERS_KEY, JSON.stringify([...log, { kind, at: new Date().toISOString() }].slice(-200)));
+    } catch { /* storage blocked: the card still shows */ }
+  }, [replay]);
+  const raise = useCallback((kind: MannersKind, seats: Slot[]) => {
+    const now = Date.now();
+    if (!mayShow(mannersLog.current, kind, now)) return;
+    mannersLog.current = noteShown(mannersLog.current, kind, now);
+    const card: MannersCard = { kind, text: MANNERS_TEXT[kind], seats };
+    setManners((current) => ({ A: seats.includes("A") ? card : current.A, B: seats.includes("B") ? card : current.B }));
+    record(kind);
+  }, [record]);
+  const raiseRef = useRef(raise);
+  useEffect(() => {
+    raiseRef.current = raise;
+    // Development only: lets the cards be checked without two people talking over each other.
+    if (process.env.NODE_ENV !== "production") (window as unknown as { ourTableRaise?: typeof raise }).ourTableRaise = raise;
+  });
+  const dismissCard = (seat: Slot) => { activity.current = Date.now(); setManners((current) => ({ ...current, [seat]: null })); };
+
+  // A name that would be unkind to leave on the table can't be kept; the card asks for another.
+  const nameNow = nameText(name);
+  const nameBad = nameNow.length > 0 && unkindName(nameNow);
+  // It stays up until the name changes; there is nothing to slide away.
+  useEffect(() => { if (nameBad) record("name"); }, [nameBad, record]);
+
+  // One person not joining in: on a spoken note, long after the other started talking.
+  const firstHeard = useRef<{ index: number; at: number }>({ index: -1, at: 0 });
+  useEffect(() => {
+    if ((flow.heard.A || flow.heard.B) && firstHeard.current.index !== flow.index) firstHeard.current = { index: flow.index, at: Date.now() };
+  }, [flow.heard.A, flow.heard.B, flow.index]);
+  useEffect(() => {
+    if (replay || !context.micOn || !note?.spoken || flow.slid.A || flow.slid.B) return;
+    const timer = window.setInterval(() => {
+      const current = flowRef.current, started = firstHeard.current;
+      const seat = started.index === current.index ? quietSeat(current.heard, started.at, Date.now()) : null;
+      if (seat && !mannersRef.current[seat]) raise("quiet", [seat]);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [replay, context.micOn, note?.spoken, flow.slid.A, flow.slid.B, flow.index, raise]);
 
   // What happens as both seats arrive at a note.
   const enter = useCallback((next: number, token: number) => {
@@ -137,6 +194,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
   // One seat slides. When both have, the pair moves on once the second note has flown off.
   const commitSlide = useCallback((seat: Slot) => {
+    if (mannersRef.current[seat]) return; // a hidden card is on top of this seat's pile
     const current = flowRef.current;
     const next = slide(current, seat, contextRef.current);
     if (next === current) return;
@@ -153,6 +211,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false); setBelt(0);
+    setManners({ A: null, B: null }); mannersLog.current = startManners();
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
   }, [capture, mic]);
 
@@ -171,6 +230,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const hiddenKey = useCallback(() => {
     // Not while staff are still setting up the microphone.
     if (micRef.current === "ask" || micRef.current === "opening" || micRef.current === "check") return;
+    // A hidden card up: the first press clears it, so staff can step in without skipping a question.
+    if (mannersRef.current.A || mannersRef.current.B) { setManners({ A: null, B: null }); return; }
     const current = flowRef.current;
     if (current.index >= NOTES.length - 1) { clearTable(); return; }
     // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
@@ -206,8 +267,18 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     // How loud each seat is, smoothed, as --level-a and --level-b (0 to 1): the glow swells with the voice.
     const level = [0, 0], written = [-1, -1];
     let silentSince = 0, wasDeaf = false;
+    let overlap = startOverlap(), lastFrame = 0;
     const tick = (now: number) => {
       const levels = capture.levels();
+      // Talking over each other: only with a split (two-channel) receiver, and only on a spoken note.
+      const dt = lastFrame ? Math.min(100, now - lastFrame) : 16;
+      lastFrame = now;
+      const talkingNote = NOTES[flowRef.current.index]?.spoken && !(flowRef.current.slid.A || flowRef.current.slid.B);
+      if (mic === "on" && stereoRef.current && talkingNote) {
+        const step = overlapStep(overlap, levels[0], levels[1], dt);
+        overlap = step.state;
+        if (step.over) raiseRef.current("over", ["A", "B"]);
+      } else overlap = startOverlap();
       const dead = !levels.some(Number.isFinite);
       silentSince = dead ? silentSince || now : 0;
       const isDeaf = dead && now - silentSince > 2000;
@@ -264,6 +335,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     const spent = energy.current;
     energy.current = [0, 0];
     target((current) => fresh.reduce((heard, segment) => attribute(heard, segment.text, spent, Date.now()), current));
+    // Words aimed at the other person bring the kindness card to both plates. Nothing is kept.
+    if (fresh.some((segment) => unkind(segment.text))) raiseRef.current("unkind", ["A", "B"]);
   }, [snapshot.segments, snapshot.turn]);
 
   // ---- The dish --------------------------------------------------------------------------------
@@ -383,6 +456,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   }, []);
   const memoryDone = (seat: Slot) => {
     if (!ask) return;
+    if (unkind(nameText(ask.text[seat]))) raise("unkind", ["A", "B"]);
     const done = { ...ask.done, [seat]: true };
     setAsk({ ...ask, done });
     if (ask.seats.every((item) => done[item])) setComposeRequested((n) => n + 1);
@@ -424,6 +498,17 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   // ---- The table -----------------------------------------------------------------------------
   const typing = !!ask && ask.seats.some((seat) => !ask.done[seat]);
   const foodsOf = (seat: Slot) => dish?.components.filter((item) => item.source_slot === seat).map((item) => item.label).join(" · ") ?? "";
+  // A hidden card lies on top of the pile (or by the edge once the plates have merged) until this
+  // person slides it away. It uses the keep note's paper; the dashed tape marks it as not a question.
+  const cardFor = (seat: Slot): MannersCard | null => manners[seat] ?? (nameBad && naming && !finished ? { kind: "name", text: MANNERS_TEXT.name, seats: SEATS } : null);
+  const mannersCard = (seat: Slot) => {
+    const card = cardFor(seat);
+    if (!card) return null;
+    return <div className={`manners-card is-${card.kind}`} role="status">
+      <NotePile key={card.kind} slot={seat} note={{ key: "keep", text: card.text, spoken: false, record: null }} next={null} pile={false}
+        slid={false} waiting={false} canSlide={card.kind !== "name"} onSlide={dismissCard} />
+    </div>;
+  };
   const seatHalf = (seat: Slot) => {
     const slidHere = flow.slid[seat];
     const other: Slot = seat === "A" ? "B" : "A";
@@ -434,9 +519,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       {/* The rims paint in once the pair has shared a meal memory (storyboard 06). */}
       <SeatStage slot={seat} coloured={index >= noteIndex("q3")} glowing={glow[seat]}>
         {pileNote && <NotePile slot={seat} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
-          slid={slidHere} waiting={waiting} canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />}
-        {pileNote && waiting && <p className="seat-waiting">Waiting for them</p>}
+          slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
+        {pileNote && waiting && !manners[seat] && <p className="seat-waiting">Waiting for them</p>}
+        {!mergedAt && mannersCard(seat)}
       </SeatStage>
+      {mergedAt && cardFor(seat) && <div className="manners-edge">{mannersCard(seat)}</div>}
       {asked && <div className="memory-ask">
         <p className="memory-prompt">We didn&apos;t catch your meal. Type it in a few words.</p>
         <div className="memory-row">

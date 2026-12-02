@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { SavedPlatesAdmin } from "../../components/saved-plates-admin";
+import { MannersLog } from "../../components/manners-log";
 import { keepOrigin, lanAddresses } from "../../server/keepsakes";
 import { hostedLive } from "../../server/public-mode";
 
@@ -28,5 +29,6 @@ export default async function OperatorPage() {
       </> : "This hosted copy keeps no plates, so it shows no QR codes."}</dd></div>
     </dl>
     <SavedPlatesAdmin />
+    <MannersLog />
   </div>;
 }
