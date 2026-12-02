@@ -1,4 +1,4 @@
-import { PlateStoreError, deletePlate, listPlates, savePlate } from "../../../../server/plates.ts";
+import { PlateStoreError, deletePlate, listPlates, savePlate, contributionId } from "../../../../server/plates.ts";
 import { hostedLive, publicDemo } from "../../../../server/public-mode.ts";
 import { requireLocalRequest } from "../../../../server/request-policy.ts";
 import { LiveError } from "../../../../server/errors.ts";
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     requireLocalRequest(request);
     const body = await readBody(request);
     if (body.agreement !== "both_seats") throw new PlateStoreError("A plate is saved only when both seats agree.");
-    const plate = savePlate(body.plate);
+    const plate = savePlate(body.plate, new Date(), contributionId(body.contributionId));
     return Response.json({ plate }, { status: 201, headers: noStore });
   } catch (error) { return failure(error); }
 }
