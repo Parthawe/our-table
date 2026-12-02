@@ -58,3 +58,9 @@
 .feed-dish:nth-child(4n + 3)::after { background-image: url("../../public/rims/met-48815.jpg"); }
 .feed-dish:nth-child(4n)::after { background-image: url("../../public/rims/met-5978.jpg"); }
 .feed-dish.open { z-index: 2; }
+.feed-keyboard-help {
+  position: fixed; top: 12px; right: 16px; z-index: 5;
+  margin: 0; padding: 8px 12px; background: #fffefa; color: #2e5233;
+  font-size: 15px; opacity: 0; pointer-events: none;
+}
+.earlier-feed:focus-within + .feed-keyboard-help { opacity: 1; }
