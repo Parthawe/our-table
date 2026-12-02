@@ -122,7 +122,7 @@ async function claudePicks(results: SearchResult[], input: { components: { id: s
 const LISTEN_SYSTEM = `You listen at Our Table, where two people sit facing each other and tell each other stories over a meal.
 ${SOURCE_RULES}
 
-From each person's answer, pick up to four concrete, drawable things that carry the memory: places, objects, animals, weather, vehicles, furniture. Never food, dishes, ingredients, kitchens or cooking things. Use the word exactly as they said it, in the order they said it. For each, draw a small doodle as ONE continuous pen stroke: an SVG path in a 100 by 100 box, starting with a single M, at most 12 segments (L, Q or C), no fill, the whole thing recognizable at 60 pixels. If a person said nothing drawable, give them none.
+From each person's answer, pick up to four concrete, drawable things that carry the memory: places, objects, animals, weather, vehicles, furniture. Never food, dishes, ingredients, kitchens or cooking things. Use the word exactly as they said it, in the order they said it. For each, draw a small doodle as ONE continuous pen stroke: an SVG path in a 100 by 100 box, written as a single M followed only by L and Q commands with absolute coordinates between 0 and 100, at most 12 of them, no fill, the whole thing recognizable at 60 pixels. If a person said nothing drawable, give them none.
 
 After the meal question only, also write the cue: what the two meal stories have in common, 4 to 6 words, starting "You both". Prefer a place or a person over a food, for example "You both shared a kitchen." or "You both cooked for someone." After any other question, leave the cue empty.`;
 
@@ -140,7 +140,10 @@ export async function listenFor(note: "q2" | "q3", textA: string, textB: string)
     maxTokens: 3000,
     effort: "low",
   });
-  return cleanListening(raw, note, { A: textA, B: textB });
+  const result = cleanListening(raw, note, { A: textA, B: textB });
+  // Counts only, never the words: how many symbols Claude proposed and how many reached the table.
+  console.info(`listen ${note}: ${raw.symbols.length} symbols proposed, ${result.symbols.length} drawn`);
+  return result;
 }
 
 const WORDS_SYSTEM = `You write the few lines Our Table says when a pair's shared plate arrives. Two people sat facing each other and answered: a meal that reminds them of someone, something good that happened recently, and the one detail from the other's story that stayed with them. The table has already painted one dish from both meals.

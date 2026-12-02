@@ -6,9 +6,10 @@ const bike = "M10 70 Q25 50 40 70 Q25 90 10 70 L40 70 L55 45 L70 70 Q85 50 90 70
 
 test("a symbol path is one short stroke inside the box", () => {
   assert.equal(cleanPath(bike), bike);
-  assert.equal(cleanPath("M10 10 L20 20 M30 30 L40 40"), null); // two strokes
+  assert.equal(cleanPath("M10 10 L20 20 M30 30 L40 40"), "M10 10 L20 20 M30 30 L40 40"); // a pen lift is fine
+  assert.equal(cleanPath("M1 1 L2 2 M3 3 L4 4 M5 5 L6 6 M7 7 L8 8"), null); // four strokes
   assert.equal(cleanPath("M0 0 L500 500"), null); // outside the box
-  assert.equal(cleanPath(`M0 0 ${"L10 10 ".repeat(13)}`), null); // too many segments
+  assert.equal(cleanPath(`M0 0 ${"L10 10 ".repeat(25)}`), null); // too many segments
   assert.equal(cleanPath("<script>"), null);
 });
 
@@ -47,4 +48,11 @@ test("plate messages avoid the banned words and never repeat", () => {
   assert.deepEqual(banned.messages, { A: FALLBACK_MESSAGE, B: FALLBACK_MESSAGE });
   assert.equal(cleanWords({ ...raw, bubble: { ...raw.bubble, why: "Because AI said so." } }, ["Fish"]).bubble.why, "One plate, because you listened to each other.");
   assert.equal(cleanWords(raw, ["Fish"]).signature, "Two stories. One table.");
+});
+
+test("a word Claude couldn't draw cleanly is drawn from the table's own set", () => {
+  const texts = { A: "the cat sat on the rooftop", B: "" };
+  const result = cleanListening({ cue: "", symbols: [{ seat: "A", word: "cat", path: "not a path" }, { seat: "A", word: "rooftop", path: "M0 0 L999 999" }] }, "q3", texts);
+  assert.deepEqual(result.symbols.map((item) => item.word), ["cat", "rooftop"]);
+  assert.ok(result.symbols.every((item) => item.d.startsWith("M")));
 });

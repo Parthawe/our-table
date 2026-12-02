@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Slot } from "../lib/live-types.ts";
 import type { Listening, TableSymbol, TableWords } from "../lib/table-words-types.ts";
+import { doodleFor } from "./symbol-doodles.ts";
 
 // Storyboard v3 (Alfonssette, December 2): the words the face-to-face table says beyond the dish.
 // Two calls. "Listening" runs as each spoken question ends: the symbols (a small one-line doodle of a
@@ -30,10 +31,10 @@ const PATH = /^[MLHVCSQTAZmlhvcsqtaz0-9\s,.\-]+$/;
 
 export function cleanPath(path: string) {
   const d = path.trim();
-  if (!d || d.length > 600 || !PATH.test(d) || !/^[Mm]/.test(d)) return null;
-  // One stroke: a single move, then at most 12 drawing commands.
-  if ((d.match(/[Mm]/g) ?? []).length > 1) return null;
-  if ((d.match(/[LHVCSQTAZlhvcsqtaz]/g) ?? []).length > 12) return null;
+  if (!d || d.length > 900 || !PATH.test(d) || !/^[Mm]/.test(d)) return null;
+  // A line drawing: asked for as one stroke, accepted with up to three pen lifts and 24 commands.
+  if ((d.match(/[Mm]/g) ?? []).length > 3) return null;
+  if ((d.match(/[LHVCSQTAZlhvcsqtaz]/g) ?? []).length > 24) return null;
   // Every number stays near the 100 by 100 box.
   const numbers = (d.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number);
   if (!numbers.length || numbers.some((value) => !Number.isFinite(value) || value < -10 || value > 110)) return null;
@@ -49,7 +50,8 @@ export function cleanListening(raw: RawListening, note: "q2" | "q3", texts: Reco
   const symbols: TableSymbol[] = [];
   for (const item of raw.symbols) {
     const word = item.word.trim().toLowerCase().slice(0, 24);
-    const d = cleanPath(item.path);
+    // Claude's own drawing when it passes; otherwise the table's drawing of the same word, if it has one.
+    const d = cleanPath(item.path) ?? doodleFor(word);
     if (!d || !word || FOOD.test(word) || !said(word, texts[item.seat])) continue;
     if (symbols.filter((symbol) => symbol.seat === item.seat).length >= 4) continue;
     if (symbols.some((symbol) => symbol.seat === item.seat && symbol.word === word)) continue;
