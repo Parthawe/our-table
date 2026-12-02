@@ -13,7 +13,7 @@ import {
   startHeard, typeLetter, type FlowState, type Heard, type SharedName, type SlideContext,
 } from "../lib/facing-flow";
 import { liveBackend, type Keepsake, type TableBackend } from "../lib/table-backend";
-import { createReplayBackend, replayTexts } from "../lib/replay";
+import { createReplayBackend, replayEarlierPlates, replayTexts } from "../lib/replay";
 import { dishPng } from "../lib/dish-png";
 import type { Composition, LiveStatus, MomaSnapshot, MomaWork, SavedPlate, Slot } from "../lib/live-types";
 import momaSnapshot from "../fixtures/public/moma-snapshot.json";
@@ -92,8 +92,17 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   useEffect(() => { flowRef.current = flow; }, [flow]);
   useEffect(() => { dishRef.current = !!dish; failedRef.current = composition.state === "error"; }, [dish, composition.state]);
   useEffect(() => { keepRef.current = keep.state === "saved" ? keep.plateId ?? null : null; }, [keep]);
-  useEffect(() => { if (!replay) liveBackend.status().then(setStatus).catch(() => setStatus(null)); }, [replay]);
-  useEffect(() => { backend.listPlates().then(setEarlier).catch(() => setEarlier([])); }, [backend]);
+  // The online copy keeps nothing, so its ring starts with the example plates (labelled as examples)
+  // and a plate a pair keeps stays in this browser only.
+  useEffect(() => {
+    if (replay) return;
+    liveBackend.status().then((data) => {
+      setStatus(data);
+      if (data?.hosted) setEarlier((current) => current.length ? current : replayEarlierPlates);
+    }).catch(() => setStatus(null));
+  }, [replay]);
+  // An empty list (the online copy, or a new table) never clears what is already shown.
+  useEffect(() => { backend.listPlates().then((plates) => setEarlier((current) => plates.length ? plates : current)).catch(() => undefined); }, [backend]);
 
   // ---- Moving on ---------------------------------------------------------------------------------
   const context: SlideContext = {
@@ -154,12 +163,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   // Parth's hidden key (a presentation clicker sends Page Down or the right arrow): move both seats on.
   const hiddenKey = useCallback(() => {
     const current = flowRef.current;
-    if (current.index >= NOTES.length - 1 || (current.index === noteIndex("keep") && hosted)) { clearTable(); return; }
+    if (current.index >= NOTES.length - 1) { clearTable(); return; }
     // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
     if (current.index === noteIndex("q5") && !dishRef.current) { if (failedRef.current) reset(); return; }
     const next = advance(current);
     setFlow(next); enter(next.index, run.current);
-  }, [enter, hosted, reset, clearTable]);
+  }, [enter, reset, clearTable]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "PageDown" || event.key === "ArrowRight") { event.preventDefault(); hiddenKey(); } };
     window.addEventListener("keydown", onKey);
@@ -285,7 +294,18 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   useEffect(() => {
     if (!kept || !dish || keep.state !== "none") return;
     const token = run.current;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the save starts the moment both slid
+    if (hosted) {
+      const local: SavedPlate = {
+        id: newId("on-screen"), saved_at: new Date().toISOString(), consent: "both_seats_agreed_on_screen",
+        ...(nameText(name) ? { name: nameText(name) } : {}),
+        components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
+        shapes: dish.shapes, origins: dish.origins, combination_explanation: dish.combination_explanation, traces: [], motifs: [],
+      };
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- kept on this screen only
+      setEarlier((current) => [local, ...current]);
+      setKeep({ state: "saved", keepsake: null, plateId: local.id });
+      return;
+    }
     setKeep({ state: "saving" });
     backend.savePlate({
       contributionId: contribution.current, agreement: "both_seats",
@@ -302,7 +322,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
     // The name is read once, as both keep the plate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kept, dish, keep.state, backend]);
+  }, [kept, dish, keep.state, backend, hosted]);
 
   // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
   useEffect(() => {
@@ -398,8 +418,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       {asked && <NameKeyboard slot={seat} name={ask.text[seat]} onKey={onMemoryKey} sentence />}
       {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for them</p>}
       {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
-      {naming && note && !(note.key === "keep" && hosted) && !typing && <div className="edge-note">
-        <NotePile slot={seat} note={note} next={null} pile={false} slid={slidHere} waiting={waiting}
+      {naming && note && !typing && <div className="edge-note">
+        <NotePile slot={seat} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Slide this note to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for them</p>}
       </div>}
@@ -466,7 +486,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
       <figcaption>Scan to keep the dish</figcaption>
     </figure>}
-    {keep.state === "saved" && !keep.keepsake && <p className="finished-note">{replay ? "Both chose to keep it." : "Kept on the table."}</p>}
+    {keep.state === "saved" && !keep.keepsake && <p className="finished-note">{replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy saves nothing." : "Kept on the table."}</p>}
     {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
   </div>;
 
@@ -503,6 +523,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       <p className="mic-line line-b">Our Table listens while you talk. Nothing is kept unless you both choose.</p>
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
+    {hosted && !replay && <p className="facing-replay-label">The plates at the sides are examples. This online table saves nothing.</p>}
     {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}</p>}
   </main>;
 }

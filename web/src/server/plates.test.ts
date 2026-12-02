@@ -114,7 +114,8 @@ test("a named dish keeps its name; older plates without one still load", () => w
   assert.throws(() => toSavedPlate({ ...finishedPlate(), name: "x".repeat(41) }));
   savePlate({ ...finishedPlate(), name: "Sunday Fish Maggi" });
   savePlate(finishedPlate());
-  assert.deepEqual(listPlates().map((plate) => plate.name), [undefined, "Sunday Fish Maggi"]);
+  // Both save within the same millisecond, so compare without depending on their order.
+  assert.deepEqual(listPlates().map((plate) => plate.name ?? "").sort(), ["", "Sunday Fish Maggi"]);
 }));
 
 test("deleting removes only that plate", () => withStore(() => {

@@ -6,7 +6,11 @@ import { hostedLive, publicPageDestination } from "./server/public-mode";
 // Passcode gate for a hosted link. Set OUR_TABLE_PASSCODE on the host and every
 // request needs it through the browser's sign-in prompt (any user name).
 // With the variable unset (local use), nothing changes.
+// The one path open without the passcode: which commit is deployed (see app/api/version).
+const OPEN_PATHS = new Set(["/api/version"]);
+
 export function proxy(request: NextRequest) {
+  if (OPEN_PATHS.has(request.nextUrl.pathname)) return NextResponse.next();
   const passcode = process.env.OUR_TABLE_PASSCODE;
   // A hosted live copy spends the Claude allowance, so it never runs without a passcode.
   if (hostedLive() && !passcode?.trim()) return new NextResponse("This copy of Our Table isn't ready: its passcode hasn't been set.", {
