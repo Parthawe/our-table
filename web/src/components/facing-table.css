@@ -532,3 +532,9 @@
 }
 .finish-card p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .finish-plate { animation: none; } }
+
+.phone-code-state button { min-height: 44px; margin: 6px; padding: 8px 14px; background: #fffdf5; border: 1px solid #315d83; color: #254d75; }
+.phone-code-state p { margin: 4px; }
+
+.finished-card:has(.phone-code-state) { z-index: 30; }
+.phone-code-state { pointer-events: auto; padding: 12px; background: #fffdf5; }

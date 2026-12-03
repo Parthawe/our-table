@@ -7,6 +7,7 @@ import { SeatStage, SharedPlateArt, frames, tableArt } from "./facing-setting";
 import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
+import { makePhoneCode, type PhoneCodeState } from "../lib/phone-code";
 import { FacingMicCheck } from "./facing-mic-check";
 import {
   NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
@@ -113,6 +114,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [moma, setMoma] = useState<MomaWork | null>(null);
   const [momaShape, setMomaShape] = useState<"landscape" | "portrait">("landscape");
   const [keep, setKeep] = useState<KeepState>({ state: "none" });
+  const [phoneCode, setPhoneCode] = useState<PhoneCodeState>({ state: "idle" });
+  const phoneCodeBusy = useRef(false);
   const [replayDone, setReplayDone] = useState(false);
   const [mergedAt, setMergedAt] = useState(false);
   const [composeRequested, setComposeRequested] = useState(0);
@@ -363,6 +366,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
+    setPhoneCode({ state: "idle" }); phoneCodeBusy.current = false;
     setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); cueRef.current = null;
@@ -630,6 +634,23 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       .catch(() => undefined);
   }, [dish, replay, status?.moma]);
 
+  const requestPhoneCode = useCallback((plateId: string) => {
+    if (phoneCodeBusy.current) return;
+    phoneCodeBusy.current = true;
+    const token = run.current;
+    setPhoneCode({ state: "pending" });
+    void makePhoneCode(async () => {
+      const svg = sharedSvg.current?.querySelector("svg");
+      if (!svg) throw new Error("The plate image is not ready. Try again.");
+      const png = await dishPng(svg, 1024);
+      return backend.keep({ plateId, png });
+    }).then((result) => {
+      if (token !== run.current) return;
+      setPhoneCode(result);
+      if (result.state === "ready") setKeep((current) => current.plateId === plateId ? { ...current, keepsake: result.keepsake } : current);
+    }).finally(() => { if (token === run.current) phoneCodeBusy.current = false; });
+  }, [backend]);
+
   // ---- Keeping it --------------------------------------------------------------------------------
   const kept = index >= NOTES.length;
   useEffect(() => {
@@ -660,35 +681,36 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       // The plate is kept the moment it's saved; the phone link is extra and may fail on its own.
       setKeep({ state: "saved", keepsake: null, plateId: plate.id });
       backend.listPlates().then((plates) => { if (token === run.current) setEarlier(plates); }).catch(() => undefined);
-      const svg = sharedSvg.current?.querySelector("svg");
-      if (!svg) return;
-      dishPng(svg, 1024).then((png) => backend.keep({ plateId: plate.id, png }))
-        .then((keepsake) => { if (token === run.current && keepsake) setKeep((current) => current.plateId === plate.id ? { ...current, keepsake } : current); })
-        .catch(() => undefined);
+      if (!replay) requestPhoneCode(plate.id);
     }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
     // The name is read once, as both keep the plate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kept, dish, keep.state, backend, hosted]);
+  }, [kept, dish, keep.state, backend, hosted, replay, requestPhoneCode]);
 
   // The last movement (storyboard 10): once both keep the plate, it moves into its place among the
   // earlier plates after a little while (time to read it, or scan the QR code), and the table is set
   // for the next pair. The replay does this sooner on its own.
   useEffect(() => {
-    if (replay || keep.state !== "saved" || !finished || clearing) return;
-    const timer = window.setTimeout(() => clearTable(), 20_000);
-    return () => window.clearTimeout(timer);
-  }, [replay, keep.state, finished, clearing, clearTable]);
+    if (replay || keep.state !== "saved" || !finished || clearing || (!hosted && phoneCode.state !== "ready")) return;
+    let lastTouch = Date.now();
+    const touch = () => { lastTouch = Date.now(); };
+    window.addEventListener("pointerdown", touch);
+    const timer = window.setInterval(() => { if (Date.now() - lastTouch >= 20_000) clearTable(); }, 1000);
+    return () => { window.clearInterval(timer); window.removeEventListener("pointerdown", touch); };
+  }, [replay, keep.state, finished, clearing, clearTable, hosted, phoneCode.state]);
 
   // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
   useEffect(() => {
     if (replay || (index === 0 && !flow.slid.A && !flow.slid.B)) return;
+    // Pending or failed phone codes remain until the pair retries or explicitly finishes.
+    if (keep.state === "saved" && !hosted && phoneCode.state !== "ready") return;
     activity.current = Date.now();
     const touch = () => { activity.current = Date.now(); };
     const limit = (finished ? idleSeconds : Math.max(idleSeconds, 480)) * 1000;
     window.addEventListener("pointerdown", touch);
     const timer = window.setInterval(() => { if (Date.now() - activity.current > limit) { if (finished) clearTable(); else reset(); } }, 1000);
     return () => { window.clearInterval(timer); window.removeEventListener("pointerdown", touch); };
-  }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset, clearTable]);
+  }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset, clearTable, keep.state, hosted, phoneCode.state]);
 
   // ---- Naming ---------------------------------------------------------------------------------
   const onKey = useCallback((seat: Slot, action: KeyAction) => {
@@ -897,6 +919,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       <figcaption>Scan to keep the dish</figcaption>
     </figure>}
     {keep.state === "saved" && !keep.keepsake && <p className="finished-note">{replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy saves nothing." : "Kept on the table."}</p>}
+    {keep.state === "saved" && !hosted && !replay && phoneCode.state !== "ready" && <div className="finished-note phone-code-state" role={phoneCode.state === "error" ? "alert" : "status"}>
+      <p>{phoneCode.state === "error" ? phoneCode.error : "Making your phone code…"}</p>
+      {phoneCode.state === "error" && <button type="button" onClick={() => keep.plateId && requestPhoneCode(keep.plateId)}>Try phone code again</button>}
+      <button type="button" onClick={() => clearTable()}>Finish</button>
+    </div>}
     {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
     {finishRow}
   </div>;
