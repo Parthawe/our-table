@@ -14,12 +14,12 @@ export function proxy(request: NextRequest) {
   // An open copy (OUR_TABLE_OPEN=1) is public: no passcode, and the API routes limit each visitor.
   const passcode = openHosted() ? undefined : process.env.OUR_TABLE_PASSCODE;
   // Otherwise a hosted live copy spends the Claude allowance, so it never runs without a passcode.
-  if (hostedLive() && !openHosted() && !passcode?.trim()) return new NextResponse("This copy of Our Table isn't ready: its passcode hasn't been set.", {
+  if (hostedLive() && !openHosted() && !passcode?.trim()) return new NextResponse("This copy of Said Over Dinner isn't ready: its passcode hasn't been set.", {
     status: 503, headers: { "X-Robots-Tag": "noindex, nofollow", "cache-control": "no-store" },
   });
-  if (passcode && !passcodeMatches(request.headers.get("authorization"), passcode)) return new NextResponse("This preview of Our Table is private. Ask Parth or Alfonssette for the passcode.", {
+  if (passcode && !passcodeMatches(request.headers.get("authorization"), passcode)) return new NextResponse("This preview of Said Over Dinner is private. Ask Parth or Alfonssette for the passcode.", {
     status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Our Table preview", charset="UTF-8"', "X-Robots-Tag": "noindex, nofollow", "cache-control": "no-store" },
+    headers: { "WWW-Authenticate": 'Basic realm="Said Over Dinner preview", charset="UTF-8"', "X-Robots-Tag": "noindex, nofollow", "cache-control": "no-store" },
   });
   // Unlike next.config redirects, this also observes the runtime flag when a
   // previously built app is started in public mode.

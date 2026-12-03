@@ -8,7 +8,7 @@ import "./about.css";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Alfonssette's coloured-pencil drawings for Our Table, and what the table is.",
+  description: "The art of Said Over Dinner, generated with AI from public-domain references, in a gouache, coloured-pencil and marker look, and what the table is.",
 };
 
 // A side page about the art of Our Table, not part of the table's flow. Every drawing is Alfonssette's
@@ -76,9 +76,9 @@ export default function AboutPage() {
   return <PieceViewer>
     <article className="about-page">
       <header className="about-head">
-        <h1>The art of Our Table</h1>
-        <p className="about-byline">Drawings by <span className="about-coral">Alfonssette</span>, built by <span className="about-cobalt">Parth</span></p>
-        <p className="about-hint">Every piece here is one of Alfonssette&apos;s coloured-pencil drawings. Tap any of them to see it closer.</p>
+        <h1>The art of Said Over Dinner</h1>
+        <p className="about-byline">Built by <span className="about-coral">Alfonssette</span> and <span className="about-cobalt">Parth</span></p>
+        <p className="about-hint">Every piece of the table was generated with AI from public-domain references, in a gouache, coloured-pencil and marker look. Tap any of them to see it closer.</p>
       </header>
 
       <section className="about-section" aria-labelledby="about-table">
@@ -92,9 +92,9 @@ export default function AboutPage() {
 
       <section className="about-section about-what" aria-labelledby="about-what">
         <div className="about-what-text">
-          <h2 id="about-what">What Our Table is</h2>
-          <p>Our Table is a dinner table on a screen. Two strangers sit at it and answer questions written on post-it notes: what they ate today, a meal that reminds them of someone, something good that happened recently, and one detail from the other person&apos;s story that stayed with them.</p>
-          <p>Claude listens to both meal memories and paints one shared dish from them, keeping each person&apos;s foods in their own words. The plate is matched with a work from MoMA&apos;s collection, and the two of them name the dish together.</p>
+          <h2 id="about-what">What Said Over Dinner is</h2>
+          <p>Said Over Dinner is a dinner table on a screen. Two strangers sit at it and answer questions written on post-it notes: what they ate today, a meal that reminds them of someone, something good that happened recently, and one detail from the other person&apos;s story that stayed with them.</p>
+          <p>Claude listens to both meal memories and paints one shared dish from them, keeping each person&apos;s foods in their own words. The plate is named from what the two of them said and matched with a work from MoMA&apos;s collection.</p>
           <p>A meal memory can give two people a concrete way into a personal conversation. Asking each person to reflect on the other&apos;s story may make listening visible. A shared plate can hold both memories while keeping their differences.</p>
         </div>
         <Piece id="shared-dish" className="about-what-dish" />
@@ -144,19 +144,17 @@ export default function AboutPage() {
         <div className="about-people">
           <div className="about-person about-person-a">
             <h3>Alfonssette</h3>
-            <p className="about-role">Illustrator. Drew every piece on this page.</p>
             <PersonLine who="alfonssette" />
           </div>
           <div className="about-person about-person-b">
             <h3>Parth</h3>
-            <p className="about-role">Builder. Made the table work.</p>
             <PersonLine who="parth" />
           </div>
         </div>
-        <p className="about-aside">Our Table is by Parth and Alfonssette for the MoMA × Anthropic Creative Sprint, responding to the prompt Create Connections.</p>
+        <p className="about-aside">Said Over Dinner is built by Alfonssette and Parth for the MoMA × Anthropic Creative Sprint, responding to the prompt Create Connections.</p>
       </section>
 
-      <nav className="about-links" aria-label="More of Our Table">
+      <nav className="about-links" aria-label="More of Said Over Dinner">
         {tableHref && (tableHref.startsWith("http")
           ? <a href={tableHref}>Sit at the table</a>
           : <Link href={tableHref}>Sit at the table</Link>)}

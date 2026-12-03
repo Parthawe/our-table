@@ -1,4 +1,6 @@
-# Our Table
+# Said Over Dinner
+
+Built by Alfonssette and Parth. Live at https://saidoverdinner.com. (Working name: Our Table.)
 
 Parth and Alfonssette's project for the MoMA × Anthropic Creative Sprint, responding to the prompt *Create Connections*.
 
