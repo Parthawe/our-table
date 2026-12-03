@@ -83,8 +83,8 @@ export function SharedPlateArt({ food, label, animate = false, rimHue = 0, paint
   return <svg className="piece piece-shared" viewBox="0 0 400 400" {...(food && label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
     <PaintFilters id={`${id}-food`} />
     <image href={tableArt("ot_shared_plate")} x="0" y="0" width="400" height="400" style={rimHue ? { filter: `hue-rotate(${rimHue}deg)` } : undefined} />
-    {/* The food library draws inside a 150-unit circle; the drawn rim starts at 133. */}
-    {food && <g className="shared-food" transform="translate(200 200) scale(0.84) translate(-200 -200)"><PaintedFood shapes={food} id={`${id}-food`} animate={animate} /></g>}
+    {/* The food library draws inside a 150-unit circle; at 0.88 it reaches 132, just inside the drawn rim (133). */}
+    {food && <g className="shared-food" transform="translate(200 200) scale(0.88) translate(-200 -200)"><PaintedFood shapes={food} id={`${id}-food`} animate={animate} /></g>}
   </svg>;
 }
 

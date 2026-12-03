@@ -12,7 +12,9 @@ import {
   NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, startPhrases, typeLetter, type FlowState, type Heard, type Phrases, type SharedName, type SlideContext,
 } from "../lib/facing-flow";
-import { liveBackend, type Keepsake, type TableBackend } from "../lib/table-backend";
+import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } from "../lib/table-backend";
+import { sameWord } from "../lib/symbol-words";
+import { SymbolDoodle, SymbolPencil } from "./symbol-doodle";
 import { createReplayBackend, replayEarlierPlates, replayNews, replayTexts } from "../lib/replay";
 import type { TableSymbol, TableWords } from "../lib/table-words-types";
 import { dishPng } from "../lib/dish-png";
@@ -27,8 +29,8 @@ import momaSnapshot from "../fixtures/public/moma-snapshot.json";
 // A's half of the screen is turned to face A. Each has a place setting and a plate in their colour with a
 // pile of post-it notes on it. Sliding a note away is the only control until the naming: the next note
 // comes when both have slid theirs. A plate glows while its person speaks. Q2 (a meal memory) and Q4
-// (what stayed with you) are transcribed; after Q4 the two plates slide together, Claude draws one dish
-// from both memories, and the pair name it together on two keyboards. Nothing is kept unless both slide
+// (what stayed with you) are transcribed. Claude starts the one dish from both meals as soon as Q2
+// ends, so it is ready when, after Q4, the two plates slide together and the pair name it on two keyboards. Nothing is kept unless both slide
 // their last note.
 
 const SEATS: Slot[] = ["A", "B"];
@@ -43,6 +45,7 @@ type Ask = { seats: Slot[]; text: Record<Slot, SharedName>; done: Record<Slot, b
 const MEMORY_MAX = 160;
 
 const CLEAR_MS = 1600;
+const NO_WORDS_MS = 20_000; // voices with no words for this long on a recorded question: tell staff
 // Storyboard v3: where a symbol can be drawn in a half of the table, in --u from the centre of its top
 // edge: beside the place setting, clear of the mat, the napkin, the cup and the earlier plates.
 // The naming note waits at the right edge (x 420–620, y 294–494), so the right side's lower spots sit outside it.
@@ -113,6 +116,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [replayDone, setReplayDone] = useState(false);
   const [mergedAt, setMergedAt] = useState(false);
   const [composeRequested, setComposeRequested] = useState(0);
+  // The dish is started as soon as the meal question is answered (early), so it is ready when the
+  // plates come together; at the naming it is only requested again if that early try didn't happen.
+  const composeEarly = useRef(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   // The latest answers, so two Done presses in the same moment both count.
   const askRef = useRef(ask);
@@ -226,7 +232,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       if (token !== run.current) return;
       setSymbols((current) => {
         // Each thing once, up to four per person per question, while there's room on their side.
-        if (current.some((item) => item.seat === symbol.seat && item.word === symbol.word)) return current;
+        if (current.some((item) => item.seat === symbol.seat && sameWord(item.word, symbol.word))) return current;
         if (current.filter((item) => item.seat === symbol.seat && item.note === note).length >= SYMBOLS_PER_ANSWER) return current;
         const side = current.filter((item) => item.seat === symbol.seat).length;
         if (side >= SYMBOL_SPOTS.length) return current;
@@ -234,6 +240,23 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       });
     }, 500 * (i + 1)));
   }, []);
+  // One request for symbols. A failed one is tried once more after a moment with the same request id,
+  // so an answer the server did finish isn't paid for twice. If that fails too, staff see why.
+  const [symbolTrouble, setSymbolTrouble] = useState("");
+  // A recorded question where the microphone hears voices but no words come back (see below).
+  const [noWords, setNoWords] = useState(false);
+  const voiceAt = useRef(0); // the last time either channel was loud enough to glow
+  const wordsAt = useRef(0); // the last time the recognizer returned any words
+  const listen = useCallback((body: ListenRequest, token: number) => backend.listen(body)
+    .catch(() => new Promise((resolve) => window.setTimeout(resolve, 2000)).then(() => {
+      if (token !== run.current) throw new Error("stale");
+      return backend.listen(body);
+    }))
+    .then((result) => { if (token === run.current) setSymbolTrouble(""); return result; })
+    .catch((error: Error) => {
+      if (token === run.current && error.message !== "stale") setSymbolTrouble(`Symbols didn't arrive: ${error.message}`);
+      throw error;
+    }), [backend]);
   // Storyboard 04–05: while someone talks, each few finished phrases go to Claude, and the things it
   // picks are drawn about half a second later. The whole answer is asked again as the question ends,
   // for anything missed (the replay, which has no phrases, uses only that).
@@ -246,11 +269,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       const { state, ask: text } = gatherPhrase(spoken.current.phrases, seat, said[seat].join(" "), SYMBOLS_PER_ANSWER);
       spoken.current.phrases = state;
       if (!text) continue;
-      backend.listen({ requestId: newId("listen"), note, textA: seat === "A" ? text : "", textB: seat === "B" ? text : "" })
+      listen({ requestId: newId("listen"), note, textA: seat === "A" ? text : "", textB: seat === "B" ? text : "" }, token)
         .then((result) => { if (token === run.current) placeSymbols(result.symbols.filter((item) => item.seat === seat), token, note); })
         .catch(() => undefined);
     }
-  }, [backend, placeSymbols]);
+  }, [listen, placeSymbols]);
   const liveSymbolsRef = useRef(liveSymbols);
   useEffect(() => { liveSymbolsRef.current = liveSymbols; });
   // What each person said for a question, once its stream has closed, goes to Claude for the symbols
@@ -261,13 +284,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       const heard = note === "q2" ? heardRef.current.meals : heardRef.current.news;
       const textA = heardText(heard, "A"), textB = heardText(heard, "B");
       if (textA.length < 3 && textB.length < 3) return null;
-      return backend.listen({ requestId: newId("listen"), note, textA, textB });
+      return listen({ requestId: newId("listen"), note, textA, textB }, token);
     }).then((result) => {
       if (!result || token !== run.current) return;
       if (note === "q2" && result.cue) cueRef.current = result.cue;
       placeSymbols(result.symbols, token, note);
     }).catch(() => undefined);
-  }, [backend, placeSymbols]);
+  }, [listen, placeSymbols]);
   // Storyboard 06: a cue line at the centre of the table (two copies, one turned), then the rims paint
   // in. It waits a few seconds for Claude's line and otherwise says the plain one.
   const showCue = useCallback((token: number) => {
@@ -297,7 +320,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     }
     // As the meal question ends: its symbols, and the cue line before the rims paint in. As the good
     // news ends: its symbols.
-    if (key === "q3") { listenTo("q2", token, settled); showCue(token); }
+    if (key === "q3") {
+      listenTo("q2", token, settled); showCue(token);
+      void settled.then(() => { if (token === run.current) { composeEarly.current = true; setComposeRequested((n) => n + 1); } });
+    }
     if (key === "q4") listenTo("q3", token, settled);
     if (key === "q5") {
       setMergedAt(true);
@@ -323,11 +349,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     run.current += 1;
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
-    setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
+    composeEarly.current = false; setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); cueRef.current = null;
     spoken.current = { note: "", phrases: startPhrases() };
+    setSymbolTrouble(""); setNoWords(false);
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
   }, [capture, mic]);
 
@@ -408,7 +435,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           mainRef.current?.style.setProperty(`--level-${seat.toLowerCase()}`, level[i].toFixed(3));
         }
         if (Number.isFinite(db) && db > -70) energy.current[i] += Math.pow(10, db / 10);
-        if (db > GLOW_DB) { loud[seat] = now; activity.current = Date.now(); }
+        if (db > GLOW_DB) { loud[seat] = now; activity.current = Date.now(); voiceAt.current = Date.now(); }
         const on = now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0;
         // Someone already talking when a new note arrives counts as heard for it too.
         const flowNow = flowRef.current;
@@ -448,6 +475,21 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     }
   }, [mic, recordingNote, snapshot.state, snapshot.turn, snapshot.failure, capture]);
 
+  // Nothing on the table shows the transcript, so a recognizer that hears nothing (a browser whose
+  // speech service doesn't answer, or the Mac's input set to another microphone) would look like a
+  // working table with no symbols. When a recorded question has had voices for a while and no words
+  // at all, staff see a line saying so.
+  useEffect(() => { if (snapshot.interim) wordsAt.current = Date.now(); }, [snapshot.interim]);
+  useEffect(() => {
+    if (mic !== "on" || !recordingNote) return;
+    const since = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setNoWords(now - since > NO_WORDS_MS && wordsAt.current < since && voiceAt.current > since + 3000);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [mic, recordingNote]);
+
   // Each finished phrase goes to the seat whose channel carried more sound while it was spoken.
   const processed = useRef<{ turn: string | null; count: number }>({ turn: null, count: 0 });
   useEffect(() => {
@@ -455,6 +497,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const fresh = snapshot.segments.slice(processed.current.count);
     if (!fresh.length || !snapshot.turn) return;
     processed.current.count = snapshot.segments.length;
+    wordsAt.current = Date.now();
     const spent = energy.current;
     energy.current = [0, 0];
     // Taking turns, everything said belongs to the person whose turn it is; otherwise the louder
@@ -488,6 +531,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   useEffect(() => {
     if (!composeRequested) return;
     const token = run.current;
+    const early = composeEarly.current;
+    composeEarly.current = false;
+    // Already made (or on its way) from the early try: nothing more to ask for.
+    if (!early && (composition.state === "pending" || composition.state === "ready")) return;
     // What stayed with each listener travels with the memory it came from (storyboard frame 07).
     const told = (seat: Slot) => ask?.done[seat] ? nameText(ask.text[seat]) : heardText(meals, seat);
     const memory = (seat: Slot, listener: Slot) => {
@@ -495,6 +542,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       return stayed ? `${told(seat)}\nWhat stayed with the other person: ${stayed}` : told(seat);
     };
     const missing = SEATS.filter((seat) => told(seat).length < 3);
+    // The early try never interrupts the questions: a meal the microphone missed is asked for at the naming.
+    if (early && missing.length) return;
     if (missing.length) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- asking for what the microphone missed
       setAsk({ seats: missing, text: { A: emptyName(), B: emptyName() }, done: { A: false, B: false } });
@@ -511,8 +560,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   }, [composeRequested, backend]);
 
   // Storyboard v3: once the dish is out, the table's lines (plate messages, bubbles, ingredients).
+  // The dish may be ready during Q3; these lines wait for the plates to come together, so they can
+  // use the good news and what stayed with each person.
   useEffect(() => {
-    if (!dish) return;
+    if (!dish || !mergedAt) return;
     const token = run.current;
     const text = (heard: Heard, seat: Slot) => heardText(heard, seat);
     // A meal typed because the microphone missed it counts as what was said.
@@ -528,9 +579,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
     }).then((data) => { if (token === run.current) setWords(data); })
       .catch(() => { if (token === run.current) setWords(fallback); });
-    // The answers are read once, when the dish arrives.
+    // The answers are read once, when the dish is out on the merged table.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dish, backend]);
+  }, [dish, mergedAt, backend]);
 
   // The matched MoMA work for the finished card: live search, or the dated snapshot offline.
   useEffect(() => {
@@ -638,6 +689,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     askRef.current = next;
     setAsk(next);
     if (next.seats.every((item) => next.done[item])) setComposeRequested((n) => n + 1);
+    // The microphone missed this meal, so its symbols come from the typed words instead.
+    const typed = nameText(current.text[seat]);
+    const token = run.current;
+    listen({ requestId: newId("listen"), note: "q2", textA: seat === "A" ? typed : "", textB: seat === "B" ? typed : "" }, token)
+      .then((result) => { if (token === run.current) placeSymbols(result.symbols.filter((item) => item.seat === seat), token, "q2"); })
+      .catch(() => undefined);
   };
 
   // ---- The replay ------------------------------------------------------------------------------
@@ -711,10 +768,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {/* Symbols from the other person's story, drawn on this side, facing this person. */}
       {symbols.filter((symbol) => symbol.seat !== seat).map((symbol) => {
         const [x, y] = (portrait ? SYMBOL_SPOTS_PORTRAIT : SYMBOL_SPOTS)[symbol.spot] ?? SYMBOL_SPOTS[symbol.spot];
-        return <svg key={symbol.key} className={`table-symbol from-${symbol.seat.toLowerCase()}`} viewBox="0 0 100 100" role="img" aria-label={symbol.word}
-          style={{ "--x": x, "--y": y, "--tilt": `${symbol.tilt}deg`, "--size": symbol.size } as React.CSSProperties}>
-          <path d={symbol.d} pathLength={1} />
-        </svg>;
+        return <SymbolDoodle key={symbol.key} className="table-symbol" d={symbol.d} seat={symbol.seat} label={symbol.word}
+          style={{ "--x": x, "--y": y, "--tilt": `${symbol.tilt}deg`, "--size": symbol.size } as React.CSSProperties} />;
       })}
       {/* Storyboard 09: a bubble from the shared plate to this person, with the name both are typing. */}
       {naming && !finished && dish && <div className={`seat-bubble bubble-${seat.toLowerCase()}`} role="status">
@@ -803,7 +858,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {!(moma.thumbnail && /^https:\/\//.test(moma.thumbnail)) && <span className="moma-untitled" style={{ left: `${frame.hole.left * 100}%`, top: `${frame.hole.top * 100}%`, width: `${(1 - frame.hole.left - frame.hole.right) * 100}%`, height: `${(1 - frame.hole.top - frame.hole.bottom) * 100}%` }}>{moma.title}</span>}
       {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn frame */}
       <img className="moma-frame" src={tableArt(frame.file)} alt="" draggable={false} />
-      <figcaption>{moma.title}, {moma.artist}, {moma.date} · MoMA collection<br />
+      <figcaption>{moma.match === "claude" && moma.connection && <span className="moma-connection">{moma.connection}</span>}
+        {moma.title}, {moma.artist}, {moma.date} · MoMA collection<br />
         <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link></figcaption>
     </figure>}
     {!moma && <Link className="finished-credits is-alone" href="/credits">All credits &amp; public-domain references ›</Link>}
@@ -820,6 +876,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
     {/* Storyboard 06: the cue line, once for each person. */}
+    {/* The coloured-pencil filters every symbol on the table uses. */}
+    <SymbolPencil />
     {cue && <div className="cue-line" role="status"><p className="cue-a">{cue}</p><p className="cue-b">{cue}</p></div>}
 
     {naming && <div className="shared-centre">
@@ -848,6 +906,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       <p className="mic-line line-b">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
+    {/* For staff: why no symbols are coming. Transcription first, since symbols depend on it. */}
+    {!replay && !micError && (() => {
+      const line = mic === "on" && snapshot.failure ? `Transcription stopped: ${snapshot.failure.message}`
+        : mic === "on" && noWords ? "Voices, but no words transcribed on this question. This browser's speech recognition may not be working; try Google Chrome. A meal it didn't hear is asked for in writing before the plate."
+          : symbolTrouble;
+      return line ? <p className="mic-error speech-trouble" role="status">{line}</p> : null;
+    })()}
     {hosted && !replay && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing.</p>}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
       <h2>Our Table needs a big screen</h2>

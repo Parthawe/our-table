@@ -52,7 +52,7 @@ export const compositionSchema = z.object({
     stroke_width: z.number(),
     opacity: z.number(),
   })).describe("40 to 140 shapes drawn back to front"),
-  collection_search_terms: z.array(z.string()).describe("2 to 4 single English words for searching artwork titles: foods, vessels, or kitchen acts actually mentioned"),
+  collection_search_terms: z.array(z.string()).describe("3 to 5 short English search terms (one or two words) for MoMA artwork titles, most promising first. Mix a food on the dish with details that could link to art: the dish's colours, or an object, place, plant, animal or act from the two stories, e.g. fish, coconut, garden, leaves, beach, still life, red. Only things said in the stories or visible on the dish."),
 });
 export type RawComposition = z.infer<typeof compositionSchema>;
 
@@ -61,14 +61,14 @@ export type RawComposition = z.infer<typeof compositionSchema>;
 export const plateSchema = compositionSchema.omit({ shapes: true }).extend({
   elements: z.array(z.object({
     component_id: z.string(),
-    form: z.enum(foodFormKeys as [string, ...string[]]).describe("The authored drawing closest to this food"),
-    x: z.number().describe("Centre x on the 400 by 400 plate; the plate's centre is 200"),
-    y: z.number().describe("Centre y on the 400 by 400 plate; the plate's centre is 200"),
-    size: z.number().describe("0.6 to 1.6; 1 is about a quarter of the plate across"),
-    rotation: z.number().describe("Degrees, -180 to 180"),
-    main: z.enum(foodColourKeys as [string, ...string[]]),
-    accent: z.enum(foodColourKeys as [string, ...string[]]),
-  })).describe("2 to 8 elements drawn back to front. Every component needs at least one element."),
+    form: z.enum(foodFormKeys as [string, ...string[]]).describe("The drawn form closest to this food: a base, a main or a garnish"),
+    x: z.number().describe("Centre x on the 400 by 400 plate; the plate's centre is 200. Bases and mains sit within 40 of the centre."),
+    y: z.number().describe("Centre y on the 400 by 400 plate; the plate's centre is 200. A sauce under a base sits about 25 lower."),
+    size: z.number().describe("0.4 to 2.4. Base 1.9 to 2.2; sauce under a base 1.8 to 1.9; main 1.2 to 1.7; scattered garnish 1.4 to 1.9 (how widely it scatters); a single wheel 0.5 to 0.7"),
+    rotation: z.number().describe("Degrees, -180 to 180. Usually 0; turn a single piece, fish or egg to taste."),
+    main: z.enum(foodColourKeys as [string, ...string[]]).describe("The food's own colour"),
+    accent: z.enum(foodColourKeys as [string, ...string[]]).describe("The detail colour: darker strands, crisp skin, rind, char spots, specks"),
+  })).describe("3 to 5 elements drawn back to front: the base first, then the main on it, then garnish. Every component needs at least one element."),
 });
 export type RawPlate = z.infer<typeof plateSchema>;
 
@@ -125,7 +125,7 @@ export function cleanComposition(raw: RawComposition, mealA: string, mealB: stri
     origins: (["A", "B"] as const).map((seat) => ({ slot: seat, summary: raw.origins.find((item) => item.slot === seat)?.summary.trim() ?? "" })),
     combination_explanation: raw.combination_explanation.trim(),
     shapes,
-    collection_search_terms: raw.collection_search_terms.map((term) => term.trim().toLowerCase()).filter((term) => /^[a-z][a-z' -]{1,24}$/.test(term)).slice(0, 4),
+    collection_search_terms: raw.collection_search_terms.map((term) => term.trim().toLowerCase()).filter((term) => /^[a-z][a-z' -]{1,24}$/.test(term)).slice(0, 5),
   };
 }
 
@@ -196,7 +196,7 @@ export const pickSchema = z.object({
   picks: z.array(z.object({
     object_number: z.string(),
     linked_component_id: z.string(),
-    connection: z.string().describe("At most 25 words linking the work to the plate, using only the listed metadata. Say what is shared, e.g. the same food in the title."),
+    connection: z.string().describe("One sentence of at most 20 words, to the two people, naming what this work shares with their plate (a food, colour, place, plant, animal or act), using only the listed metadata."),
   })).describe("Up to 3 works; fewer is better than a weak link"),
 });
 export type RawPicks = z.infer<typeof pickSchema>;

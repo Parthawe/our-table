@@ -23,18 +23,23 @@ function getClient() {
 }
 
 type Effort = "low" | "medium" | "high";
+// An image sent before the text, with the input tokens to reserve for it (base64 bytes are not tokens).
+export type ImageInput = { mediaType: "image/webp" | "image/png" | "image/jpeg"; data: string; tokens: number };
 
 export async function structuredCall<Schema extends z.ZodType>(options: {
   route: string;
   system: string;
   user: string;
+  images?: ImageInput[];
   schema: Schema;
   maxTokens: number;
   effort: Effort;
 }): Promise<z.infer<Schema>> {
   const anthropic = getClient();
   const format = betaZodOutputFormat(options.schema);
-  const inputBytes = Buffer.byteLength(JSON.stringify({ system: options.system, user: options.user, format }), "utf8");
+  const images = options.images ?? [];
+  const inputBytes = Buffer.byteLength(JSON.stringify({ system: options.system, user: options.user, format }), "utf8") +
+    images.reduce((sum, image) => sum + Math.ceil(image.tokens), 0);
   let reservation: string;
   try {
     reservation = await reserve(options.route, worstCase(inputBytes, options.maxTokens));
@@ -49,7 +54,10 @@ export async function structuredCall<Schema extends z.ZodType>(options: {
       model: MODEL,
       max_tokens: options.maxTokens,
       system: options.system,
-      messages: [{ role: "user", content: options.user }],
+      messages: [{ role: "user", content: images.length ? [
+        ...images.map((image) => ({ type: "image" as const, source: { type: "base64" as const, media_type: image.mediaType, data: image.data } })),
+        { type: "text" as const, text: options.user },
+      ] : options.user }],
       output_config: { format, effort: options.effort },
     });
   } catch (error) {

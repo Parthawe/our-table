@@ -15,7 +15,7 @@ function dishName(code: string) {
 const style = `@font-face{font-family:Caveat;src:url(/k/font) format("truetype");font-weight:400 700;font-display:swap}
 *{box-sizing:border-box}
 html{background:#ead9c4 url(/table/ot_background.webp) center/520px repeat}
-body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 40px;color:#252923;font:16px/1.5 Arial,Helvetica,sans-serif;text-align:center}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 40px;color:#252923;font:21px/1.4 Caveat,cursive;text-align:center}
 img{display:block;width:min(100%,480px);height:auto;-webkit-touch-callout:default}
 h1{margin:20px 0 0;padding:0 18px 12px;font:600 clamp(34px,9vw,44px)/1.1 Caveat,cursive;color:#1f3d86;background:url(/table/ot_shared_name-line.webp) center bottom/100% auto no-repeat}
 p{margin:12px 0 0;color:#5d554a}

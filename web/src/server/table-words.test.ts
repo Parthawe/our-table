@@ -59,6 +59,75 @@ test("a word Claude couldn't draw cleanly is drawn from the table's own set", ()
 
 test("the words in the team's own stories have a drawing to fall back on", async () => {
   const { doodleFor } = await import("./symbol-doodles.ts");
-  for (const word of ["coast", "beach", "podcast", "space", "skills", "career", "hostel", "train", "window"]) assert.ok(doodleFor(word), word);
+  for (const word of ["coast", "beach", "podcast", "space", "skills", "career", "hostel", "train", "window", "aunt", "father", "mom", "leaves", "leaf", "mac mini", "device", "laptop", "videos"]) assert.ok(doodleFor(word), word);
   assert.equal(doodleFor("coconut"), null); // food is never drawn
+});
+
+// A real pair's spoken answers (December 2), as the browser's recognizer heard them.
+const december2 = {
+  q2: {
+    A: "It reminds me of my aunt she used to cook it for me when I would go visit. It's made out of leaves, and those leaves were made in the garden where I used to live. So that was the experience of picking up the leaves and actually making parts from the leaves which are cut at that particular moment.",
+    B: "I would say fried coconut fish with tomato base that my father would cook for us every time we come back from the beach in the Dominican Republic. He grew up on the coast in the south of the Dominican Republic, and it's a really cozy and warm meal that I love.",
+  },
+  q3: {
+    A: "Something good which happened was I got my first Mac Mini, so I'm quite excited to have a new device which I can offload and put my AI to work too.",
+    B: "I'm really happy for my mom because I helped her build her own podcast. Now she's editing her own videos with the help of AI. And I'm excited about my own space, my own little house. And I'm also excited about having a bike that I can take around the city.",
+  },
+};
+
+test("the December 2 answers draw their people, places and things, never their food", () => {
+  // Claude's paths fail the checks here, so every symbol must come from the table's own drawings.
+  const unusable = "M1 1 L2 2 M3 3 L4 4 M5 5 L6 6 M7 7 L8 8";
+  const say = (seat: "A" | "B", word: string) => ({ seat, word, path: unusable });
+  const meal = cleanListening({ cue: "You both cooked with family", symbols: [
+    say("A", "aunt"), say("A", "leaves"), say("A", "leaf"), say("A", "garden"),
+    say("B", "coconut fish"), say("B", "tomato"), say("B", "father"), say("B", "beach"), say("B", "coast"),
+  ] }, "q2", december2.q2);
+  // "leaf" is the leaves again; the coast is drawn like the beach, so it isn't drawn twice.
+  assert.deepEqual(meal.symbols.map((item) => `${item.seat}:${item.word}`), ["A:aunt", "A:leaves", "A:garden", "B:father", "B:beach"]);
+  assert.equal(meal.cue, "You both cooked with family.");
+
+  const news = cleanListening({ cue: "", symbols: [
+    say("A", "Mac Mini"), say("A", "device"), say("A", "AI"),
+    say("B", "mom"), say("B", "podcast"), say("B", "videos"), say("B", "house"), say("B", "bike"),
+  ] }, "q3", december2.q3);
+  assert.deepEqual(news.symbols.map((item) => `${item.seat}:${item.word}`), ["A:mac mini", "B:mom", "B:podcast", "B:videos", "B:house"]);
+});
+
+test("Claude's own drawings pass for words said in another form, and unsaid words never do", () => {
+  let n = 0;
+  const say = (seat: "A" | "B", word: string) => ({ seat, word, path: `M10 ${10 + (n += 1)} L90 50` });
+  const result = cleanListening({ cue: "", symbols: [
+    say("A", "leaf"), say("A", "aunt's garden"), say("A", "computer"),
+    say("B", "Dominican Republic"), say("B", "dad"), say("B", "bus"),
+  ] }, "q2", { ...december2.q2, B: `${december2.q2.B} We took the bus.` });
+  assert.deepEqual(result.symbols.map((item) => `${item.seat}:${item.word}`), ["A:leaf", "A:aunt's garden", "B:dominican republic", "B:bus"]);
+});
+
+test("said() matches plurals, possessives and short words", async () => {
+  const { said, sameWord } = await import("../lib/symbol-words.ts");
+  assert.ok(said("leaf", "picking up the leaves"));
+  assert.ok(said("leaves", "a fallen leaf"));
+  assert.ok(said("bus", "we took the bus"));
+  assert.ok(said("aunt", "my aunt's house"));
+  assert.ok(said("Mac Mini", "I got my first mac mini"));
+  assert.ok(!said("AI", "my AI")); // too short to draw
+  assert.ok(!said("mini van", "I got my first mac mini"));
+  assert.ok(!said("garden", "we guarded it")); // a whole word, not part of one
+  assert.ok(sameWord("leaf", "leaves"));
+  assert.ok(!sameWord("mac mini", "mini"));
+});
+
+test("the table's own drawings stay line drawings in the box, and the prompt's examples pass the checks", async () => {
+  const { doodleList } = await import("./symbol-doodles.ts");
+  for (const [words, d] of doodleList) {
+    assert.match(d, /^M[MLQZ0-9 .\-]+$/, words[0]);
+    assert.ok((d.match(/M/g) ?? []).length <= 4, `${words[0]}: at most four pen strokes`);
+    const numbers = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+    assert.ok(numbers.every((value) => value >= 0 && value <= 100), `${words[0]}: inside the box`);
+  }
+  const { LISTEN_SYSTEM } = await import("./live.ts");
+  const examples = [...LISTEN_SYSTEM.matchAll(/^- \w+: (M[^\n]+)$/gm)].map((match) => match[1]);
+  assert.equal(examples.length, 3);
+  for (const example of examples) assert.equal(cleanPath(example), example);
 });

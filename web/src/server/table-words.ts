@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Slot } from "../lib/live-types.ts";
 import type { Listening, TableSymbol, TableWords } from "../lib/table-words-types.ts";
 import { doodleFor } from "./symbol-doodles.ts";
+import { said, sameWord } from "../lib/symbol-words.ts";
 
 // Storyboard v3 (Alfonssette, December 2): the words the face-to-face table says beyond the dish.
 // Two calls. "Listening" runs as each spoken question ends: the symbols (a small one-line doodle of a
@@ -41,20 +42,18 @@ export function cleanPath(path: string) {
   return d;
 }
 
-const said = (word: string, text: string) => {
-  const stem = word.toLowerCase().replace(/(es|s)$/, "");
-  return stem.length >= 3 && text.toLowerCase().includes(stem);
-};
-
 export function cleanListening(raw: RawListening, note: "q2" | "q3", texts: Record<Slot, string>): Listening {
   const symbols: TableSymbol[] = [];
   for (const item of raw.symbols) {
     const word = item.word.trim().toLowerCase().slice(0, 24);
     // Claude's own drawing when it passes; otherwise the table's drawing of the same word, if it has one.
-    const d = cleanPath(item.path) ?? doodleFor(word);
+    const own = cleanPath(item.path);
+    const d = own ?? doodleFor(word);
     if (!d || !word || FOOD.test(word) || !said(word, texts[item.seat])) continue;
     if (symbols.filter((symbol) => symbol.seat === item.seat).length >= 4) continue;
-    if (symbols.some((symbol) => symbol.seat === item.seat && symbol.word === word)) continue;
+    // Each thing once per seat: "leaf" after "leaves" is the same thing, and the table's own drawing
+    // isn't repeated for a second word it stands for (the coast after the beach).
+    if (symbols.some((symbol) => symbol.seat === item.seat && ((!own && symbol.d === d) || sameWord(symbol.word, word)))) continue;
     symbols.push({ seat: item.seat, word, d });
   }
   const cue = raw.cue.trim().replace(/\s+/g, " ");

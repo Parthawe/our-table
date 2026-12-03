@@ -23,7 +23,7 @@
       "term": "noodles",
       "match": "claude",
       "linked_component_id": "noodles",
-      "connection": "Both the work title \"Made With Love: Noodles\" and the plate name noodles as the shared food."
+      "connection": "Like the Maggi on your plate, this drawing is about noodles made with love."
     },
     {
       "objectNumber": "527.1998",
@@ -39,7 +39,7 @@
       "term": "tomato",
       "match": "claude",
       "linked_component_id": "sauce",
-      "connection": "The title \"Heinz Tomato Ketchup Box\" names a tomato-based sauce, which shares tomato with the coconut–tomato sauce on the plate."
+      "connection": "The tomato in your sauce is the tomato on this ketchup box."
     },
     {
       "objectNumber": "1772.2001",
@@ -55,7 +55,7 @@
       "term": "fish",
       "match": "claude",
       "linked_component_id": "fish",
-      "connection": "The title \"Mouth of a Fish\" names fish, the same food as the crisp fish on the plate."
+      "connection": "Like the crisp fish on your plate, this photograph looks closely at a fish."
     }
   ]
 }
