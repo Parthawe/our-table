@@ -1,18 +1,22 @@
 "use client";
 
-import { replayComposition } from "../lib/replay";
-import { SharedPlateArt, tableArt } from "./facing-setting";
+import { noteArt, SharedPlateArt, tableArt } from "./facing-setting";
 
-// One place setting from the face-to-face table, for the home page and the 404, in Alfonssette's
-// drawings: napkin and fork, the shared plate (holding the replay's authored test dish), knife and cup.
-// The 404 plate is empty.
+// The home page's decoration, in Alfonssette's drawings: two stories, one table. The warm seat's plate
+// and the cool seat's plate sit either side, each with a question on its post-it, and the shared
+// plate, with her painted dish, lies across both in front. The 404 shows the shared plate empty.
 export function HomeSetting({ empty = false }: { empty?: boolean }) {
   const art = (name: string, className: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- fixed drawings
     <img className={`piece ${className}`} src={tableArt(name)} alt="" draggable={false} />);
+  const note = (seat: "A" | "B", text: string) => {
+    const paper = noteArt(seat, seat === "A" ? "q2" : "q4");
+    return <div className={`home-note home-note-${seat.toLowerCase()}${paper.light ? " is-light" : ""}`}
+      style={{ backgroundImage: `url("${paper.src}")`, aspectRatio: paper.aspect } as React.CSSProperties}><span>{text}</span></div>;
+  };
   return <div className={empty ? "home-setting home-setting-empty" : "home-setting"} aria-hidden="true">
-    {art("ot_napkin_seatA_yellow", "piece-napkin")}{art("ot_fork_seatB_yellow", "piece-fork")}
-    <div className="home-setting-plate"><SharedPlateArt food={empty ? undefined : replayComposition.shapes} /></div>
-    {art("ot_knife_seatB_coral", "piece-knife")}{art("ot_cup_seatB", "piece-glass")}
+    <div className="home-seat home-seat-a">{art("ot_plate_seatA_2-color", "piece-seat-plate")}{!empty && note("A", "A meal that reminds you of someone?")}</div>
+    <div className="home-seat home-seat-b">{art("ot_plate_seatB_2-color", "piece-seat-plate")}{!empty && note("B", "One detail from their story that stayed with you?")}</div>
+    <div className="home-setting-plate"><SharedPlateArt painted={!empty} /></div>
   </div>;
 }

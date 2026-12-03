@@ -406,31 +406,43 @@
    Each half is much taller than in landscape, so the unit grows to fill the width: the place settings,
    plates and notes come out larger. The earlier plates run along the two outer edges, the symbols sit
    between the settings, and the finish stacks the plate above the framed work. ---- */
-@media (orientation: portrait) {
-  .facing-table { --u: min(1.25px, calc(100vw / 980), calc(100vh / 1600)); }
+/* The tall table (.is-tall): set by script when the screen stands vertical, or, turned on its side
+   (.is-side, below), on a wide screen. */
+.facing-table.is-tall { --u: min(1.25px, calc(100vw / 980), calc(100vh / 1600)); --half-h: 50vh; }
 
-  .earlier-plate { width: calc(120 * var(--u)); translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (50vh - 80 * var(--u))); }
-  .earlier-name { font-size: calc(18 * var(--u)); }
-  .earlier-card { translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (50vh - 300 * var(--u))); }
-  .belt-lane.is-top, .belt-lane.is-bottom { left: 0; right: 0; width: auto; height: calc(170 * var(--u)); }
-  .belt-lane.is-top { top: 0; bottom: auto; }
-  .belt-lane.is-bottom { top: auto; bottom: 0; }
-  .facing-table.is-clearing.is-keeping .shared-plate { translate: calc(-50% + 220 * var(--u)) calc(-50% + 50vh - 92 * var(--u)); width: calc(120 * var(--u)); }
+.is-tall .earlier-plate { width: calc(120 * var(--u)); translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (var(--half-h) - 80 * var(--u))); }
+.is-tall .earlier-name { font-size: calc(18 * var(--u)); }
+.is-tall .earlier-card { translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (var(--half-h) - 300 * var(--u))); }
+.is-tall .belt-lane.is-top, .is-tall .belt-lane.is-bottom { left: 0; right: 0; width: auto; height: calc(170 * var(--u)); }
+.is-tall .belt-lane.is-top { top: 0; bottom: auto; }
+.is-tall .belt-lane.is-bottom { top: auto; bottom: 0; }
 
-  /* The notes waiting at each person's edge sit at its right end, clear of the earlier plates. */
-  .edge-note { right: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(150 * var(--u)); }
-  .edge-note .post-it p { font-size: calc(17 * var(--u)); }
-  .manners-edge { left: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(170 * var(--u)); }
+/* The notes waiting at each person's edge sit at its right end, clear of the earlier plates. */
+.is-tall .edge-note { right: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(150 * var(--u)); }
+.is-tall .edge-note .post-it p { font-size: calc(17 * var(--u)); }
+.is-tall .manners-edge { left: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(170 * var(--u)); }
+.is-tall .mic-line { width: calc(900 * var(--u)); }
 
-  .facing-table.is-finished .shared-plate { translate: -50% calc(-50% - 330 * var(--u)); width: calc(480 * var(--u)); }
-  .finished-words { left: 50%; top: calc(50% - 70 * var(--u)); }
-  .finished-moma { left: 50%; top: calc(50% + 300 * var(--u)); width: calc(360 * var(--u)); }
-  .finished-moma.is-portrait { width: calc(300 * var(--u)); }
-  .finished-credits.is-alone { left: 50%; top: calc(50% + 300 * var(--u)); }
-  .finished-keep { left: calc(50% + 330 * var(--u)); top: calc(50% + 330 * var(--u)); width: calc(150 * var(--u)); }
-  .finished-note { left: calc(50% + 330 * var(--u)); top: calc(50% + 300 * var(--u)); max-width: calc(220 * var(--u)); }
-  .mic-line { width: calc(900 * var(--u)); }
+/* Standing vertical, the finish stacks the plate above the framed work. */
+.facing-table.is-tall:not(.is-side).is-clearing.is-keeping .shared-plate { translate: calc(-50% + 220 * var(--u)) calc(-50% + var(--half-h) - 92 * var(--u)); width: calc(120 * var(--u)); }
+.facing-table.is-tall:not(.is-side).is-finished .shared-plate { translate: -50% calc(-50% - 330 * var(--u)); width: calc(480 * var(--u)); }
+.is-tall:not(.is-side) .finished-words { left: 50%; top: calc(50% - 70 * var(--u)); }
+.is-tall:not(.is-side) .finished-moma { left: 50%; top: calc(50% + 300 * var(--u)); width: calc(360 * var(--u)); }
+.is-tall:not(.is-side) .finished-moma.is-portrait { width: calc(300 * var(--u)); }
+.is-tall:not(.is-side) .finished-credits.is-alone { left: 50%; top: calc(50% + 300 * var(--u)); }
+.is-tall:not(.is-side) .finished-keep { left: calc(50% + 330 * var(--u)); top: calc(50% + 330 * var(--u)); width: calc(150 * var(--u)); }
+.is-tall:not(.is-side) .finished-note { left: calc(50% + 330 * var(--u)); top: calc(50% + 300 * var(--u)); max-width: calc(220 * var(--u)); }
+
+/* On its side (a wide screen: desktop, laptop, the ViewSonic): the tall table turned a quarter left,
+   so seat A sits at the left end and seat B at the right, and the plates come out larger. The shared
+   plate and the finish are turned back upright for whoever watches the screen, in the wide layout. */
+.facing-table.is-side {
+  --u: min(1.25px, calc(100vh / 920), calc(100vw / 1600)); --half-h: 50vw;
+  inset: auto; left: 50%; top: 50%; width: 100vh; height: 100vw; translate: -50% -50%; rotate: -90deg;
 }
+.is-side .shared-centre, .is-side .finished-card { inset: auto; left: 50%; top: 50%; width: 100vw; height: 100vh; translate: -50% -50%; rotate: 90deg; }
+.facing-table.is-side.is-clearing.is-keeping .shared-plate { translate: calc(-50% + 50vw - 92 * var(--u)) calc(-50% - 220 * var(--u)); width: calc(120 * var(--u)); }
+.is-side .mic-staff, .is-side .mic-check { rotate: 90deg; }
 
 /* Taking turns: the glowing plate's person talks; the other listens. */
 .seat-waiting.seat-turn { color: #6d655a; }
