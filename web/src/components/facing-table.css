@@ -24,15 +24,16 @@
    (664 × 431 units, centred in the 810 × 540 stage), converted here to the stage's own percentages. */
 .art-placemat { left: 50%; top: 50%; width: 82%; translate: -50% -50%; transition: opacity 700ms ease-out, translate 900ms cubic-bezier(.4, 0, .2, 1); }
 /* Glow: that person is speaking. Fades in on their voice, breathes, fades out on silence. */
-.art-glow { left: 50%; top: 51.5%; width: 78%; aspect-ratio: 1; translate: -50% -50%; opacity: 0; transition: opacity 500ms ease-out; }
+.art-glow { left: 50%; top: 51.5%; width: 90%; aspect-ratio: 1; translate: -50% -50%; opacity: 0; transition: opacity 500ms ease-out; }
 .art-glow .art-glow-ring { width: 100%; height: 100%; }
 .art-glow.is-on { opacity: 1; transition-duration: 300ms; }
 /* The glow swells with how loud that person is (--level-a/-b, set each frame from the microphone). */
 .half-a .art-glow { scale: calc(1 + var(--level-a, 0) * 0.09); }
 .half-b .art-glow { scale: calc(1 + var(--level-b, 0) * 0.09); }
-/* motion.md: fade in 300 ms, pulse 40–100 % on a 2 s loop while that person talks, fade out 500 ms. */
+/* motion.md: fade in 300 ms, pulse on a 2 s loop, fade out 500 ms. The glow now says whose turn it is,
+   so it dips only to 70 % (the spec's 40 % made the warm glow hard to see on the mat). */
 .art-glow.is-on .art-glow-ring { animation: glow-breathe 2s ease-in-out infinite; }
-@keyframes glow-breathe { 50% { opacity: 0.4; } }
+@keyframes glow-breathe { 50% { opacity: 0.7; } }
 .seat-plate { left: 24.2%; top: 12.8%; width: 51.6%; aspect-ratio: 1; transition: opacity 1000ms ease-out, translate 1300ms cubic-bezier(.4, 0, .2, 1); }
 .plate-white, .plate-colour, .plate-colour-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 /* Storyboard 06 (motion.md): the white rim cross-fades to the painted one in place, 1500 ms, linear,
