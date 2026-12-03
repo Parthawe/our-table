@@ -431,21 +431,35 @@
 .seat-bubble .name-line { min-height: calc(52 * var(--u)); font-size: calc(40 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .symbol-art path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }
 
-/* On a phone the table is too small to use: say so, and offer the sample or the table anyway. */
-.small-screen { display: none; }
+/* On a phone the table is too small to use: say so, and offer the sample or the table anyway. It sits on
+   the site's paper with the two seats' plates and the shared plate, as on the home page. */
+.small-screen, .replay-home { display: none; }
 @media (max-width: 760px), (max-height: 460px) {
   .small-screen {
-    position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center;
-    background: #f3ebe0; color: #2b241d;
+    position: fixed; inset: 0; z-index: 20; display: grid; place-content: safe center; gap: 14px; padding: 24px 20px; overflow-y: auto;
+    text-align: center; background: #ead9c4 url("../../public/table/ot_background.webp") center / 640px repeat; color: #2b241d;
   }
-  .small-screen h2 { margin: 0; font-family: var(--font-caveat), cursive; font-size: 40px; line-height: 1.1; color: #1f3d86; }
-  .small-screen p { margin: 0 auto; max-width: 30em; font-size: 16px; line-height: 1.45; }
-  .small-screen-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  .small-screen::before {
+    content: ""; justify-self: center; width: min(250px, 100%); aspect-ratio: 2.1;
+    background: url("../../public/table/ot_shared_plate.webp") center bottom / auto 74% no-repeat,
+      url("../../public/table/ot_plate_seatA_2-color.webp") left top / auto 78% no-repeat,
+      url("../../public/table/ot_plate_seatB_2-color.webp") right top / auto 78% no-repeat;
+  }
+  @media (max-height: 460px) { .small-screen::before { display: none; } }
+  .small-screen h2 { margin: 0; font-family: var(--font-caveat), cursive; font-size: 40px; font-weight: 600; line-height: 1.1; color: #1f3d86; }
+  .small-screen p { margin: 0 auto; max-width: 30em; font-size: 21px; line-height: 1.35; }
+  .small-screen-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
   .small-screen-actions a, .small-screen-actions button {
-    min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1.5px solid #2c55b5; background: #fff; color: #1f3d86;
-    font: 700 20px/42px var(--font-caveat), cursive; text-decoration: none;
+    min-height: 48px; padding: 0 22px; border-radius: 99px; border: 1.5px solid #2c55b5; background: #fffaf0; color: #1f3d86;
+    font: 700 22px/45px var(--font-caveat), cursive; text-decoration: none;
   }
   .small-screen-actions a { background: #2c55b5; color: #fff; }
+  .small-screen-actions .small-screen-about { flex-basis: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #1f3d86; font-weight: 600; }
+  /* The replay plays at phone size; its label grows to a readable size and offers a way home. */
+  .facing-replay-label { right: 12px; bottom: 6px; max-width: calc(100% - 24px); text-align: right; font-size: 18px; line-height: 1.2; }
+  .facing-replay-label button, .facing-replay-label a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; }
+  .facing-replay-label a { color: #1f3d86; font-weight: 600; }
+  .replay-home { display: inline; }
 }
 
 /* ---- Portrait: the screen stood vertical, each person at a short end (Alfonssette's 3:4 storyboard).
