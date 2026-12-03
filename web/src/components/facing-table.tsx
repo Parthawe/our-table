@@ -8,6 +8,7 @@ import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
 import { FacingMicCheck } from "./facing-mic-check";
+import { MomaMore } from "./moma-more";
 import {
   NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, startPhrases, typeLetter, type FlowState, type Heard, type Phrases, type SharedName, type SlideContext,
@@ -112,6 +113,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [composition, setComposition] = useState<Job<Composition>>({ state: "idle" });
   const [name, setName] = useState<SharedName>(emptyName);
   const [moma, setMoma] = useState<MomaWork | null>(null);
+  // The works after the first, swiped through beside the main frame (moma-more.tsx).
+  const [momaMore, setMomaMore] = useState<MomaWork[]>([]);
   const [momaShape, setMomaShape] = useState<"landscape" | "portrait">("landscape");
   const [keep, setKeep] = useState<KeepState>({ state: "none" });
   const [replayDone, setReplayDone] = useState(false);
@@ -366,7 +369,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     run.current += 1;
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
-    composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
+    composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaMore([]); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); cueRef.current = null;
@@ -623,16 +626,19 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // The replay's plate is the one the stored lines were written for, so only it keeps them.
     const stored = () => storedWork((momaSnapshot as MomaSnapshot).works, terms, moods, { keepLines: replay });
     if (replay || !status?.moma) {
+      const first = stored();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
-      setMoma(stored());
+      setMoma(first);
+      // The replay's stored lines were all written for its plate, so it shows the other stored works too.
+      setMomaMore(replay ? (momaSnapshot as MomaSnapshot).works.filter((work) => work.objectNumber !== first?.objectNumber) : []);
       return;
     }
     const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
     fetch("/api/live/moma", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ requestId: newId("moma"), searches, moods, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation }),
+      body: JSON.stringify({ requestId: newId("moma"), searches, moods, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation, origins: dish.origins }),
     }).then((response) => response.ok ? response.json() : null)
-      .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) setMoma(data?.works?.[0] ?? stored()); })
+      .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) { setMoma(data?.works?.[0] ?? stored()); setMomaMore(data?.works?.slice(1, 4) ?? []); } })
       .catch(() => { if (token === run.current) setMoma(stored()); });
   }, [dish, replay, status?.moma]);
 
@@ -896,6 +902,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         {moma.title}, {moma.artist}, {moma.date} · MoMA collection<br />
         <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link></figcaption>
     </figure>}
+    {moma && momaMore.length > 0 && <MomaMore works={momaMore} />}
     {!moma && <Link className="finished-credits is-alone" href="/credits">All credits &amp; public-domain references ›</Link>}
     {keep.state === "saved" && keep.keepsake && <figure className="finished-keep">
       <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>

@@ -70,6 +70,9 @@ export type MomaWork = {
   // title: its title contains a search term. claude: Claude linked it to a food on the plate.
   // mood: linked by the feeling the two stories share, not by a shared food.
   match: "title" | "claude" | "mood";
+  // From the catalogue entry (lib/moma-media.ts). Missing on works stored before they existed.
+  kind?: string;
+  year?: number | null;
 };
 
 export type CollectionSearch = { term: string; component_id: string };

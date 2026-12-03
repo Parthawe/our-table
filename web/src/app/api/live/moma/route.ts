@@ -22,7 +22,12 @@ export async function POST(request: Request) {
     // The feeling the two stories share, searched when no food finds a work. Cleaned again in findCollectionWorks.
     const moods = Array.isArray(body.moods) ? body.moods.filter((item): item is string => typeof item === "string").map((item) => item.slice(0, 40)).slice(0, 5) : [];
     const combination = typeof body.combination === "string" ? body.combination.slice(0, 300) : "";
-    const input = { searches, components, combination, moods };
+    // Each person's story in a sentence (Composition.origins), so Claude can link a work to a person, not a food.
+    const origins = Array.isArray(body.origins) ? body.origins.flatMap((item) => {
+      const { slot, summary } = (item ?? {}) as Record<string, unknown>;
+      return (slot === "A" || slot === "B") && typeof summary === "string" ? [{ slot: slot as "A" | "B", summary: summary.slice(0, 400) }] : [];
+    }).slice(0, 2) : [];
+    const input = { searches, components, combination, moods, origins };
     return once(body.requestId, () => findCollectionWorks(input), { scope: "moma", input });
   }, { publicRead: publicDemo() });
 }

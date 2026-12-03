@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { acceptPicks, cleanComposition, cleanMood, cleanSearches, cleanStoryLayer, pickPool, quotedIn, titlePicks } from "./checks.ts";
 import type { RawComposition, RawStory, SearchResult } from "./checks.ts";
 import type { MomaCandidate } from "./moma.ts";
+import { workKind } from "../lib/moma-media.ts";
 
 // Invented test memories. No real participant words.
 const mealA = "My grandmother fried small fish on Sundays, and the kitchen smelled of mustard oil.";
@@ -251,8 +252,11 @@ test("a missing or empty trace makes the story layer need review", () => {
 
 // ---------- MoMA picks ----------
 
-function work(objectNumber: string, classification: string, thumbnail: string | null = null): MomaCandidate {
-  return { objectNumber, title: `Work ${objectNumber}`, artist: "", date: "", medium: "", classification, creditLine: "", onView: false, thumbnail, url: `https://www.moma.org/collection/works/${objectNumber.replace(/\D/g, "")}` };
+function work(objectNumber: string, classification: string, thumbnail: string | null = null, extra: Partial<MomaCandidate> = {}): MomaCandidate {
+  return {
+    objectNumber, title: `Work ${objectNumber}`, artist: "", date: "", medium: "", classification, creditLine: "", onView: false, thumbnail,
+    url: `https://www.moma.org/collection/works/${objectNumber.replace(/\D/g, "")}`, kind: workKind({ classification, medium: "" }), year: null, description: "", ...extra,
+  };
 }
 const plateFoods = [{ id: "fish", label: "Fried fish" }, { id: "sauce", label: "Coconut sauce" }];
 
@@ -303,27 +307,49 @@ test("title picks stop at the limit", () => {
   ], plateFoods).length, 6);
 });
 
-test("Claude's picks must come from the candidates it was shown, once each, at most three", () => {
+test("Claude's picks must come from the candidates it was shown, once each, at most four", () => {
   const results: SearchResult[] = [
-    { search: { term: "fish", component_id: "fish" }, works: Array.from({ length: 8 }, (_, index) => work(`F${index}`, "Print")) },
+    { search: { term: "fish", component_id: "fish" }, works: Array.from({ length: 10 }, (_, index) => work(`F${index}`, "Print")) },
     { search: { term: "pot", component_id: "" }, works: [work("F0", "Print"), work("P1", "Print")] },
   ];
   const pool = pickPool(results);
-  assert.deepEqual([...pool.keys()], ["F0", "F1", "F2", "F3", "F4", "F5", "P1"], "six per search, first search wins");
+  assert.deepEqual([...pool.keys()], ["F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "P1"], "eight per search, first search wins");
   const picks = acceptPicks({
     picks: [
-      { object_number: "F7", linked_component_id: "fish", connection: "Not shown to Claude." },
+      { object_number: "F9", linked_component_id: "fish", connection: "Not shown to Claude." },
       { object_number: "P1", linked_component_id: "ghost", connection: "  A pot in the title. " },
       { object_number: "P1", linked_component_id: "fish", connection: "Again." },
       { object_number: "F0", linked_component_id: "fish", connection: "Fish." },
       { object_number: "F1", linked_component_id: "fish", connection: "Fish." },
       { object_number: "F2", linked_component_id: "fish", connection: "Fish." },
+      { object_number: "F3", linked_component_id: "fish", connection: "Fish." },
     ],
   }, pool, plateFoods);
   assert.deepEqual(picks.map((item) => [item.objectNumber, item.term, item.linked_component_id, item.match]), [
-    ["P1", "pot", "", "claude"], ["F0", "fish", "fish", "claude"], ["F1", "fish", "fish", "claude"],
+    ["P1", "pot", "", "claude"], ["F0", "fish", "fish", "claude"], ["F1", "fish", "fish", "claude"], ["F2", "fish", "fish", "claude"],
   ]);
   assert.equal(picks[0].connection, "A pot in the title.");
+});
+
+test("the pool Claude sees takes each kind of work in turn, so a film or a book isn't crowded out by prints", () => {
+  const prints = Array.from({ length: 9 }, (_, index) => work(`P${index}`, "Print"));
+  const pool = pickPool([{ search: { term: "kitchen", component_id: "" }, works: [
+    ...prints, work("V1", "Video"), work("B1", "Illustrated Book"), work("S1", "Audio"), work("F1", "Film"),
+  ] }]);
+  assert.deepEqual([...pool.keys()], ["P0", "V1", "B1", "S1", "P1", "F1", "P2", "P3"]);
+  assert.deepEqual([...pool.values()].map(({ work: item }) => item.kind), ["print", "video", "book", "sound work", "print", "film", "print", "print"]);
+});
+
+test("picks carry the kind and year to the browser, never the catalogue description", () => {
+  const entry = work("V1", "Video", null, { year: 1998, description: "Catalogue text for Claude only." });
+  const pool = pickPool([{ search: { term: "kitchen", component_id: "" }, works: [entry] }]);
+  const [pick] = acceptPicks({ picks: [{ object_number: "V1", linked_component_id: "", connection: "For the left seat's aunt: a 1998 video." }] }, pool, plateFoods);
+  assert.equal(pick.kind, "video");
+  assert.equal(pick.year, 1998);
+  assert.ok(!("description" in pick));
+  const [title] = titlePicks([{ search: { term: "kitchen", component_id: "" }, works: [entry] }], plateFoods);
+  assert.ok(!("description" in title));
+  assert.equal(title.kind, "video");
 });
 
 test("title picks from the mood or broad fallback are marked as linked by feeling, not food", () => {
