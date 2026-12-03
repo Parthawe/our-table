@@ -25,7 +25,18 @@
 .art-placemat { left: 50%; top: 50%; width: 82%; translate: -50% -50%; transition: opacity 700ms ease-out, translate 900ms cubic-bezier(.4, 0, .2, 1); }
 /* Glow: that person is speaking. Fades in on their voice, breathes, fades out on silence. */
 .art-glow { left: 50%; top: 51.5%; width: 90%; aspect-ratio: 1; translate: -50% -50%; opacity: 0; transition: opacity 500ms ease-out; }
-.art-glow .art-glow-ring { width: 100%; height: 100%; }
+/* The glow drawing's faint haze runs out to the corners of its square file, so on the mat it read as a
+   blotchy square. A round mask keeps the bright ring and fades the haze out to a circle just inside the
+   file's edges; the art keeps its size. The rings are drawn a little off their files' centres
+   (measured: A about 0.5 % right and 0.2 % high, B about 0.3 % left and 0.7 % high), so each is
+   nudged back onto the plate's centre. */
+.art-glow .art-glow-ring {
+  width: 100%; height: 100%;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 80%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 80%, transparent 100%);
+}
+.half-a .art-glow-ring { translate: -0.5% 0.2%; }
+.half-b .art-glow-ring { translate: 0.3% 0.7%; }
 .art-glow.is-on { opacity: 1; transition-duration: 300ms; }
 /* The glow swells with how loud that person is (--level-a/-b, set each frame from the microphone). */
 .half-a .art-glow { scale: calc(1 + var(--level-a, 0) * 0.09); }
@@ -62,8 +73,7 @@
   /* motion.md: a slid note leaves in 300 ms, easing out, and fades over the last third. */
   transition: translate 300ms ease-out, rotate 300ms ease-out, opacity 100ms linear 200ms;
 }
-.post-it p { margin: 0; text-align: center; font-family: var(--font-caveat), cursive; font-size: calc(24 * var(--u)); line-height: 1.06; color: #33281f; }
-.post-it.is-light p { color: #fffaf0; }
+.post-it p { margin: 0; text-align: center; font-family: var(--font-caveat), cursive; font-size: calc(24 * var(--u)); line-height: 1.06; color: var(--ink, #33281f); }
 /* Seat A's first note is a long strip of paper: it sits wider so the instruction fits. */
 .half-a .post-it.is-intro { --w: 1.45; }
 .post-it.is-intro { padding: 7% 9% 9%; }
@@ -224,7 +234,15 @@
 .edge-note { position: absolute; right: calc(340 * var(--u)); bottom: calc(46 * var(--u)); width: calc(200 * var(--u)); aspect-ratio: 1; animation: fade-in 700ms ease-out 600ms both; }
 .edge-note .note-pile { width: 100%; rotate: 8deg; }
 .edge-note .post-it p { font-size: calc(21 * var(--u)); }
-.edge-note .seat-waiting { top: auto; bottom: calc(-30 * var(--u)); }
+/* Above the note (on the side away from the person), where the Keep it button was: below it, the line
+   ran off the screen's edge. */
+.edge-note .seat-waiting { top: auto; bottom: calc(100% + 10 * var(--u)); }
+/* At the finish the keyboards have gone, so the keep note moves to the middle of each person's near
+   edge, clear of the corners (where it was cut off) and of the finish in the centre. Standing
+   vertical, the framed work's caption reaches the bottom edge, so there it stays to the right. */
+.facing-table.is-finished .edge-note { right: auto; left: 50%; translate: -50% 0; }
+.is-tall:not(.is-side).is-finished .edge-note { left: auto; right: calc(64 * var(--u)); translate: none; }
+.is-tall:not(.is-side) .seat-finished-note { left: auto; right: calc(40 * var(--u)); translate: none; max-width: calc(250 * var(--u)); }
 
 /* ---- Finished (storyboard 10): the plate to the left with its name, the MoMA work framed to the right. ---- */
 .facing-table.is-finished .shared-plate { translate: calc(-50% - 290 * var(--u)) calc(-50% - 170 * var(--u)); width: calc(420 * var(--u)); }
@@ -252,11 +270,19 @@
 .finished-keep { position: absolute; left: calc(50% + 640 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; width: calc(170 * var(--u)); text-align: center; animation: qr-in 520ms cubic-bezier(.2, .8, .3, 1.25) both; }
 @keyframes qr-in { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
 .finished-keep svg { width: 100%; height: auto; }
-.finished-keep figcaption, .finished-note { font-size: calc(19 * var(--u)); font-weight: 600; color: #4b4036; }
-.finished-note { position: absolute; left: calc(50% + 640 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; max-width: calc(260 * var(--u)); text-align: center; }
-.finished-note.is-retry { pointer-events: auto; }
+.finished-keep figcaption { font-size: calc(19 * var(--u)); font-weight: 600; color: #4b4036; }
 .finished-next { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% + 178 * var(--u)); translate: -50% 0; margin: 0; width: calc(420 * var(--u)); text-align: center; font-size: calc(22 * var(--u)); color: #5d554a; animation: fade-in 600ms ease-out 800ms both; }
-.finished-note button { margin-top: calc(6 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 600; }
+/* "Both chose to keep it." (or a failed keep), once in each half: at that person's near edge, in the
+   middle of it, turned with the half to face them. In the side layout A's copy reads from the left edge
+   and B's from the right. */
+.seat-finished-note {
+  position: absolute; left: 50%; bottom: calc(56 * var(--u)); translate: -50% 0; margin: 0; max-width: calc(420 * var(--u)); z-index: 3;
+  padding: calc(6 * var(--u)) calc(18 * var(--u)); border-radius: calc(16 * var(--u)); background: rgba(255, 250, 240, 0.9);
+  text-align: center; font-size: calc(21 * var(--u)); font-weight: 600; line-height: 1.3; color: #4b4036;
+  animation: fade-in 700ms ease-out 900ms both;
+}
+.seat-finished-note.is-retry { pointer-events: auto; color: #8a2f1d; }
+.seat-finished-note button { margin-top: calc(6 * var(--u)); min-height: calc(44 * var(--u)); padding: 0 calc(18 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 600; }
 
 .finished-invite { margin: calc(14 * var(--u)) 0 0; font-family: var(--font-caveat), cursive; font-size: calc(22 * var(--u)); color: #6b6253; }
 
@@ -311,7 +337,7 @@
 
 /* Clearing: the finished card and notes go, a kept plate shrinks into the first place in the ring
    (bottom right) while the others move along; a plate nobody kept is simply cleared away. */
-.is-clearing .finished-card, .is-clearing .edge-note { opacity: 0; transition: opacity 500ms ease-out; }
+.is-clearing .finished-card, .is-clearing .edge-note, .is-clearing .seat-finished-note { opacity: 0; transition: opacity 500ms ease-out; }
 /* A kept plate shrinks into the middle of the row of earlier plates. */
 .facing-table.is-clearing.is-keeping .shared-plate {
   translate: -50% calc(-50% + 330 * var(--u)); width: calc(96 * var(--u));
@@ -493,7 +519,6 @@
 .is-tall:not(.is-side) .finished-moma.is-portrait { width: calc(300 * var(--u)); }
 .is-tall:not(.is-side) .finished-credits.is-alone { left: 50%; top: calc(50% + 470 * var(--u)); }
 .is-tall:not(.is-side) .finished-keep { left: calc(50% + 330 * var(--u)); top: calc(50% + 470 * var(--u)); width: calc(150 * var(--u)); }
-.is-tall:not(.is-side) .finished-note { left: calc(50% + 330 * var(--u)); top: calc(50% + 470 * var(--u)); max-width: calc(220 * var(--u)); }
 .is-tall:not(.is-side) .finished-next { left: 50%; top: calc(50% - 660 * var(--u)); }
 
 /* On its side (a wide screen: desktop, laptop, the ViewSonic): the tall table turned a quarter left,

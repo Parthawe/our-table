@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { PlateShape, Slot } from "../lib/live-types";
 import type { NoteKey } from "../lib/facing-flow";
+import { noteInk } from "../lib/note-ink";
 import { PaintFilters, PaintedFood } from "./painted-food";
 
 // The face-to-face table's drawings, by Alfonssette (coloured pencil, December 2, 2026): a placemat,
@@ -38,11 +39,10 @@ const noteAspect: Record<Slot, Record<Exclude<NoteKey, "keep">, number>> = {
   A: { intro: 277 / 247, q1: 267 / 223, q2: 266 / 216, q3: 294 / 255, q4: 284 / 257, q5: 269 / 280 },
   B: { intro: 229 / 221, q1: 257 / 247, q2: 224 / 223, q3: 252 / 247, q4: 241 / 225, q5: 228 / 223 },
 };
-// The darkest papers take light writing.
-const lightInk = new Set(["B:q1", "B:q3"]);
+// Each paper has its own writing colour, chosen to pass WCAG AA on it (lib/note-ink.ts).
 export function noteArt(slot: Slot, key: NoteKey) {
   const shape = key === "keep" ? "q5" : key;
-  return { src: tableArt(`ot_note_seat${slot}_${noteNumber[key]}`), aspect: noteAspect[slot][shape], light: lightInk.has(`${slot}:${shape}`) };
+  return { src: tableArt(`ot_note_seat${slot}_${noteNumber[key]}`), aspect: noteAspect[slot][shape], ink: noteInk(slot, shape) };
 }
 
 // One seat's place setting, laid out as in Alfonssette's storyboard: a 3:2 stage per half of the

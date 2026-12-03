@@ -831,13 +831,18 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
       {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
       {naming && note && !typing && (scene === "naming" || finished) && <div className="edge-note">
-        <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Swipe this note to the right to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
+        <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate for the next pair? Swipe it right." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
         {/* The naming has its own Done key on the keyboard, so only the keep note gets a button. */}
         {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={!canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
       </div>}
+      {/* What became of the plate, once for each person, at their own edge and facing them. The two
+          copies say the same thing, so a screen reader hears it once. */}
+      {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
+        {replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy saves nothing." : "Kept on the table."}</p>}
+      {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
@@ -908,10 +913,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
       <figcaption>Scan to keep the dish</figcaption>
     </figure>}
-    {keep.state === "saved" && !keep.keepsake && <p className="finished-note">{replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy saves nothing." : "Kept on the table."}</p>}
     {/* What happens next, so the end isn't a mystery: the plate joins the table and it is set again. */}
     {keep.state === "saved" && !clearing && <ClearCountdown key={keep.plateId} seconds={replay ? 5 : 20} />}
-    {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
+    {/* "Kept" and a failed keep are said at each person's edge (seatHalf), not here. */}
     {finishRow}
   </div>;
 
