@@ -104,4 +104,8 @@ export type SavedPlate = {
   combination_explanation: string;
   traces: (Omit<Trace, "wording"> & { wording: "paraphrase" })[];
   motifs: Motif[];
+  // The MoMA work shown beside the plate when it was kept (catalogue fields only), so anyone who opens
+  // the plate later sees it with its reference. Older plates don't have one.
+  moma?: SavedMoma;
 };
+export type SavedMoma = { objectNumber: string; title: string; artist: string; date: string; classification: string; medium: string; thumbnail: string | null; connection: string };
