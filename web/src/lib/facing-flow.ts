@@ -2,7 +2,10 @@ import type { Slot } from "./live-types.ts";
 
 // The face-to-face table (storyboard V2): each seat has a pile of post-it notes on its plate, one
 // question per note and no numbers. A person slides their own top note away when they're ready; the
-// next note appears only when both have. This file holds the rules, so they can be tested alone.
+// next note appears only when both have. On a spoken question they take turns (Parth and Alfonssette,
+// December 2): the top seat's plate glows, they talk, and they slide (or tap) their note to pass the
+// turn; then the other plate glows. Only the glowing plate talks. This file holds the rules, so they
+// can be tested alone.
 
 export type NoteKey = "intro" | "q1" | "q2" | "q3" | "q4" | "q5" | "keep";
 export type Note = {
@@ -29,12 +32,14 @@ export const noteIndex = (key: NoteKey) => NOTES.findIndex((note) => note.key ==
 export type FlowState = {
   index: number; // the note both seats are on
   slid: Record<Slot, boolean>; // who has slid the current note away
-  heard: Record<Slot, boolean>; // whose glow has lit for the current note
+  heard: Record<Slot, boolean>; // whose voice the table has heard on the current note
+  turn: Slot | null; // on a spoken question, whose turn it is to talk (A first); otherwise null
 };
-export const startFlow = (index = 0): FlowState => ({ index, slid: { A: false, B: false }, heard: { A: false, B: false } });
+export const startFlow = (index = 0): FlowState => ({ index, slid: { A: false, B: false }, heard: { A: false, B: false }, turn: NOTES[index]?.spoken ? "A" : null });
 
 export type SlideContext = {
   micOn: boolean; // the safety net only applies while the microphone can hear
+  patient?: boolean; // the turn has gone on long enough that the net lets go (the microphone may not hear them)
   nameReady: boolean; // the naming note slides once the shared name has letters
   gate?: (note: Note) => boolean; // anything else that must be true (the dish being ready, say)
 };
@@ -43,7 +48,10 @@ export type SlideContext = {
 export function canSlide(state: FlowState, seat: Slot, context: SlideContext) {
   const note = NOTES[state.index];
   if (!note || state.slid[seat]) return false;
-  if (note.spoken && context.micOn && !(state.heard.A && state.heard.B)) return false;
+  // A spoken question: only the person whose turn it is, and (while the microphone can hear) only once
+  // it has heard them, unless they've waited long enough for that.
+  if (note.spoken && state.turn !== seat) return false;
+  if (note.spoken && context.micOn && !context.patient && !state.heard[seat]) return false;
   if (note.key === "q5" && !context.nameReady) return false;
   return context.gate ? context.gate(note) : true;
 }
@@ -52,7 +60,9 @@ export function canSlide(state: FlowState, seat: Slot, context: SlideContext) {
 export function slide(state: FlowState, seat: Slot, context: SlideContext): FlowState {
   if (!canSlide(state, seat, context)) return state;
   const slid = { ...state.slid, [seat]: true };
-  return slid.A && slid.B ? startFlow(state.index + 1) : { ...state, slid };
+  if (slid.A && slid.B) return startFlow(state.index + 1);
+  // On a spoken question the turn passes to the other person.
+  return { ...state, slid, turn: state.turn ? (seat === "A" ? "B" : "A") : null };
 }
 
 // Parth's hidden key: both seats move on one note, whatever the safety net says.

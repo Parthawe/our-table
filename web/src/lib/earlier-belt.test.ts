@@ -37,3 +37,15 @@ test("dragging down the right margin or up the left one brings older plates roun
   assert.ok(dragToBelt(-100, "left") > 0);
   assert.equal(dragToBelt(BELT_STEP, "right"), 1);
 });
+
+test("in portrait the belt runs along the bottom edge, round the left end and back along the top", async () => {
+  const { beltAtPortrait, dragToBeltPortrait, PORTRAIT_STEP } = await import("./earlier-belt.ts");
+  const places = Array.from({ length: BELT_PLACES }, (_, t) => beltAtPortrait(t));
+  assert.deepEqual(places.map((place) => place.row), [1, 1, 1, 1, -1, -1, -1, -1]);
+  assert.deepEqual(places.map((place) => place.x), [220, 80, -60, -200, -200, -60, 80, 220]);
+  assert.ok(places.every((place) => place.opacity === 1));
+  assert.deepEqual(places.map((place) => place.angle), [0, 0, 0, 0, 180, 180, 180, 180]);
+  assert.equal(beltAtPortrait(3.5).opacity, 0);
+  assert.equal(dragToBeltPortrait(PORTRAIT_STEP, "bottom"), 1);
+  assert.equal(dragToBeltPortrait(-PORTRAIT_STEP, "top"), 1);
+});

@@ -26,13 +26,29 @@ test("the next note comes only when both seats have slid theirs; one slide leave
   assert.deepEqual(state.slid, { A: false, B: false });
 });
 
-test("safety net: with the microphone on, a spoken question slides only after both glows have lit", () => {
+test("a spoken question is taken in turns: A talks and passes, then B", () => {
+  let state = startFlow(noteIndex("q1"));
+  assert.equal(state.turn, "A");
+  assert.equal(canSlide(state, "B", free), false, "B waits for A");
+  state = slide(state, "A", free);
+  assert.equal(state.index, noteIndex("q1"));
+  assert.equal(state.turn, "B");
+  assert.equal(canSlide(state, "A", free), false);
+  state = slide(state, "B", free);
+  assert.equal(state.index, noteIndex("q2"));
+  assert.equal(state.turn, "A", "each question starts with A");
+  assert.equal(startFlow(noteIndex("intro")).turn, null, "the instruction note isn't taken in turns");
+  assert.equal(startFlow(noteIndex("q5")).turn, null, "the name is typed together");
+});
+
+test("safety net: with the microphone on, a turn passes only once that person has been heard, or after a wait", () => {
   let state = startFlow(noteIndex("q1"));
   assert.equal(canSlide(state, "A", listening), false);
   state = hear(state, "A");
-  assert.equal(canSlide(state, "A", listening), false);
-  state = hear(state, "B");
   assert.equal(canSlide(state, "A", listening), true);
+  state = slide(state, "A", listening);
+  assert.equal(canSlide(state, "B", listening), false, "B hasn't spoken yet");
+  assert.equal(canSlide(state, "B", { ...listening, patient: true }), true, "after a wait the net lets go");
   assert.equal(canSlide(startFlow(noteIndex("intro")), "A", listening), true, "the instruction note isn't spoken");
   assert.equal(canSlide(startFlow(noteIndex("q1")), "A", free), true, "without a microphone the notes slide freely");
 });
