@@ -255,6 +255,7 @@
 .finished-keep figcaption, .finished-note { font-size: calc(19 * var(--u)); font-weight: 600; color: #4b4036; }
 .finished-note { position: absolute; left: calc(50% + 560 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; max-width: calc(260 * var(--u)); text-align: center; }
 .finished-note.is-retry { pointer-events: auto; }
+.finished-next { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% + 178 * var(--u)); translate: -50% 0; margin: 0; width: calc(420 * var(--u)); text-align: center; font-size: calc(22 * var(--u)); color: #5d554a; animation: fade-in 600ms ease-out 800ms both; }
 .finished-note button { margin-top: calc(6 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 600; }
 
 .finished-invite { margin: calc(14 * var(--u)) 0 0; font-family: var(--font-caveat), cursive; font-size: calc(22 * var(--u)); color: #6b6253; }
@@ -477,6 +478,7 @@
 .is-tall:not(.is-side) .finished-credits.is-alone { left: 50%; top: calc(50% + 470 * var(--u)); }
 .is-tall:not(.is-side) .finished-keep { left: calc(50% + 330 * var(--u)); top: calc(50% + 470 * var(--u)); width: calc(150 * var(--u)); }
 .is-tall:not(.is-side) .finished-note { left: calc(50% + 330 * var(--u)); top: calc(50% + 470 * var(--u)); max-width: calc(220 * var(--u)); }
+.is-tall:not(.is-side) .finished-next { left: 50%; top: calc(50% - 660 * var(--u)); }
 
 /* On its side (a wide screen: desktop, laptop, the ViewSonic): the tall table turned a quarter left,
    so seat A sits at the left end and seat B at the right, and the plates come out larger. The shared

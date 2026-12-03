@@ -823,9 +823,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
-        {!slidHere && <button type="button" className="edge-button" disabled={!canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>
-          {note.key === "keep" ? "Keep it" : "Done"}
-        </button>}
+        {/* The naming has its own Done key on the keyboard, so only the keep note gets a button. */}
+        {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={!canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
       </div>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
@@ -897,6 +896,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       <figcaption>Scan to keep the dish</figcaption>
     </figure>}
     {keep.state === "saved" && !keep.keepsake && <p className="finished-note">{replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy saves nothing." : "Kept on the table."}</p>}
+    {/* What happens next, so the end isn't a mystery: the plate joins the table and it is set again. */}
+    {keep.state === "saved" && !clearing && <ClearCountdown key={keep.plateId} seconds={replay ? 5 : 20} />}
     {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
     {finishRow}
   </div>;
@@ -962,4 +963,15 @@ function GlowMark() {
     <circle cx="12" cy="12" r="6.8" fill="#fffdf7" stroke="#3b3027" strokeWidth="1.3" />
     <circle cx="12" cy="12" r="3.8" fill="none" stroke="#3b3027" strokeWidth="0.8" opacity="0.5" />
   </svg>;
+}
+
+// The finish says what happens next: in a few seconds the plate joins the earlier ones and the table is
+// set for the next pair. Mounted when the plate is kept, alongside the timer that clears the table.
+function ClearCountdown({ seconds }: { seconds: number }) {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <p className="finished-next" role="timer" aria-live="off">Your plate joins the table for the next pair in {left}…</p>;
 }
