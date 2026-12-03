@@ -124,7 +124,7 @@ test("the phone page shows the dish's name, escaped, when the pair named it", ()
     const namedHtml = await page(named.id);
     assert.match(namedHtml, /<h1>Sunday &#60;b&#62;Fish&#60;\/b&#62;<\/h1>/);
     assert.doesNotMatch(namedHtml, /<b>Fish/);
-    assert.match(await page(plain.id), /<h1>Your dish from Our Table<\/h1>/);
+    assert.match(await page(plain.id), /<h1>Your dish from Said Over Dinner<\/h1>/);
   } finally {
     if (previous === undefined) delete process.env.OUR_TABLE_PLATES_FILE; else process.env.OUR_TABLE_PLATES_FILE = previous;
     rmSync(store, { recursive: true, force: true });

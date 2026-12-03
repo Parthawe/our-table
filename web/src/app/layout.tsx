@@ -16,10 +16,10 @@ const caveat = localFont({
 
 export const metadata: Metadata = {
   // The open site (saidoverdinner.com) is the real table, not a sample.
-  title: { default: staticDemo ? "Our Table · Stored sample" : hostedLive() ? "Our Table" : "Our Table · Local sample", template: "%s · Our Table" },
-  description: staticDemo ? "A public replay of one stored, labeled sample encounter for Our Table." : hostedLive()
+  title: { default: staticDemo ? "Said Over Dinner · Stored sample" : hostedLive() ? "Said Over Dinner" : "Said Over Dinner · Local sample", template: "%s · Said Over Dinner" },
+  description: staticDemo ? "A public replay of one stored, labeled sample encounter for Said Over Dinner." : hostedLive()
     ? "Two people sit face to face and tell each other about a meal. Claude paints the dish they share."
-    : "A local sample encounter for Our Table using stored, labeled example content.",
+    : "A local sample encounter for Said Over Dinner using stored, labeled example content.",
   robots: { index: false, follow: false },
 };
 
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteChrome>
           <a className="skip-link" href="#main">Skip to content</a>
           <header className="site-header">
-            <Link className="wordmark" href="/">Our Table</Link>
+            <Link className="wordmark" href="/">Said Over Dinner</Link>
             {/* The table is the experience: the only routes offered are the table and its sample. */}
             <nav aria-label="Routes">
               {!staticDemo && <Link href="/table-mode">Table</Link>}

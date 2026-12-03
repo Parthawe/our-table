@@ -1,6 +1,6 @@
-# Table drawings
+# Table artwork
 
-Alfonssette's coloured-pencil drawings for the face-to-face table (storyboard v3, December 2, 2026). Full-resolution PNGs from the team's "Our Table Assets" Drive folder, trimmed to their drawn edges and converted to WebP.
+The face-to-face table's artwork (storyboard v3, December 2, 2026), generated with AI from public-domain references, in a gouache, coloured-pencil and marker look. Not hand-drawn. Full-resolution PNGs from the team's "Our Table Assets" Drive folder, trimmed to their drawn edges and converted to WebP.
 
 - Each seat (`seatA` warm, `seatB` cool): placemat, plate (`1-white`, then `2-color`), glow ring, napkin, fork, knife, and a note for each step (`0-instruction`, `1-q1` to `5-q5`). Each seat has its own cup (`ot_cup_seatA`, `ot_cup_seatB`). The napkins are swapped on the table on purpose: the green one on A's warm mat, the yellow one on B's cool mat.
 - Shared: the name line and four picture frames (`horizontal` and `vertical`, `bronze` and `brown`; the table uses the brown ones), the instruction arrows and the background paper.

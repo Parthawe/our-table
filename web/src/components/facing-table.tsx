@@ -930,13 +930,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     {finished && finishedCard}
 
     {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
-      <p className="mic-line line-a">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <p className="mic-line line-a">Use your microphone? Said Over Dinner listens while you talk. Nothing is kept unless you both choose.</p>
       {mic === "check" ? <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
         onStart={() => setMic("on")} onSkip={() => { void capture.stopAll(); setMic("off"); }} /> : <div className="mic-staff">
         <button type="button" className="mic-allow" disabled={mic === "opening"} onClick={() => void allowMic()}>{mic === "opening" ? "Opening…" : "Allow microphone"}</button>
         <button type="button" className="mic-skip" onClick={() => setMic("off")}>Continue without it</button>
       </div>}
-      <p className="mic-line line-b">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <p className="mic-line line-b">Use your microphone? Said Over Dinner listens while you talk. Nothing is kept unless you both choose.</p>
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
     {/* For staff: why no symbols are coming. Transcription first, since symbols depend on it. */}
@@ -948,7 +948,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     })()}
     {hosted && !replay && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing.</p>}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
-      <h2>Our Table needs a big screen</h2>
+      <h2>Said Over Dinner needs a big screen</h2>
       <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>
       <div className="small-screen-actions">
         <Link href="/replay">Watch the sample</Link>
