@@ -12,6 +12,8 @@ test("the notes are the storyboard's: an instruction, five questions, then the k
   assert.deepEqual(NOTES.map((note) => note.key), ["intro", "q1", "q2", "q3", "q4", "q5", "keep"]);
   assert.deepEqual(NOTES.filter((note) => note.record).map((note) => [note.key, note.record]), [["q2", "meal"], ["q3", "news"], ["q4", "listening"]]);
   assert.ok(NOTES.every((note) => !/\d\./.test(note.text)), "no numbers on the notes");
+  // The table's tutorial (a drawn finger on this note) teaches the same gesture the note names.
+  assert.match(NOTES[noteIndex("intro")].text, /^Hold this note and swipe it to the right/);
 });
 
 test("the next note comes only when both seats have slid theirs; one slide leaves that seat waiting", () => {

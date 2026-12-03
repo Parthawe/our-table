@@ -19,7 +19,7 @@ export type Note = {
 };
 
 export const NOTES: readonly Note[] = [
-  { key: "intro", text: "When you're ready, swipe this note to the right. The next one comes when you've both done yours. Try it", spoken: false, record: null },
+  { key: "intro", text: "Hold this note and swipe it to the right when you're ready. The next one comes when you've both done yours.", spoken: false, record: null },
   { key: "q1", text: "What did you eat today, and where were you?", spoken: true, record: null },
   { key: "q2", text: "A meal that reminds you of someone? The person, the kitchen, the table.", spoken: true, record: "meal" },
   { key: "q3", text: "Something good that happened to you recently, big or small?", spoken: true, record: "news" },

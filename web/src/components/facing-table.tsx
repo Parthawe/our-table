@@ -661,7 +661,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const pass = async (seat: Slot) => { act().commitSlide(seat); await wait(900); }; // a turn handed on
     const typeWord = async (seat: Slot, text: string) => { for (const ch of text) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await wait(130); } };
     (async () => {
-      await wait(1500); await bothSlide(); // the instruction note
+      await wait(4800); await bothSlide(); // the instruction note: one turn of the drawn finger first
       await speak("A", 2000); await pass("A"); await speak("B", 1800); await pass("B"); // Q1, not recorded
       await speak("A", 4200, { kind: "meal", text: replayTexts.meal_a }); await pass("A");
       await speak("B", 3600, { kind: "meal", text: replayTexts.meal_b }); await pass("B"); // Q2
@@ -705,7 +705,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
           slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && !manners[seat] && (waiting ? <p className="seat-waiting">Waiting for the other</p>
-          : flow.turn && !slidHere ? <p className={`seat-waiting seat-turn${flow.turn === seat ? " is-yours" : ""}`}>{flow.turn === seat ? "Your turn" : "Listening"}</p> : null)}
+          // Before the first question: a glowing plate means it is your turn to talk.
+          : pileNote.key === "intro" && !slidHere ? <p className="seat-waiting seat-tip"><GlowMark />Talk when your plate glows. That&apos;s your turn.</p>
+          : flow.turn && !slidHere ? <p className={`seat-waiting seat-turn${flow.turn === seat ? " is-yours" : ""}`}>{flow.turn === seat ? "Your turn" : "Listening"}
+            {pileNote.key === "q1" && <span className="turn-tip">{flow.turn === seat ? "Your plate glows. Talk now." : "Talk when your plate glows."}</span>}</p> : null)}
         {!mergedAt && mannersCard(seat)}
       </SeatStage>
       {/* Symbols from the other person's story, drawn on this side, facing this person. */}
@@ -859,4 +862,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     </div>}
     {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}</p>}
   </main>;
+}
+
+// A small plate with its glow, in the seat's colour, beside the line that explains the glow.
+function GlowMark() {
+  return <svg className="glow-mark" viewBox="0 0 24 24" aria-hidden="true">
+    <circle className="glow-mark-ring" cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="3.5" opacity="0.55" />
+    <circle cx="12" cy="12" r="6.8" fill="#fffdf7" stroke="#3b3027" strokeWidth="1.3" />
+    <circle cx="12" cy="12" r="3.8" fill="none" stroke="#3b3027" strokeWidth="0.8" opacity="0.5" />
+  </svg>;
 }
