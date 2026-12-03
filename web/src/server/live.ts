@@ -32,13 +32,13 @@ The dish
 Make one appetising, coherent dish from both memories, plated the way a cook would: one person's food sits in or on the other's. Usually one food is the base that holds the rest (noodles, rice, a sauce or curry, a flatbread, salad leaves, a mash), the other person's main food sits on top of it, and small foods either person said (peas, herbs, onion, chilli, a lime) are scattered over last. Every food you draw must be one that someone said: never add a garnish, side or sauce nobody mentioned. If two foods truly can't share a dish, such as a cake and a curry, set them next to each other, just touching, instead of mixing them. If a detail like which vegetables were used was not said, draw them generically and don't name them. The dish is an artwork, not a claim about a real recipe.
 
 The drawing
-The attached image is Alfonssette's painting of a shared dish on this table's plate. Follow it for house style and layering: a generous dish filling most of the plate's white centre, a base swirled out towards the edge, the main food in a few large pieces on top, small garnish scattered over everything, colours as true and warm as the real food. It is a guide to composition, not food to copy: draw only what these two people said.
+The attached image is the reference painting of a shared dish on this table's plate. Follow it for house style and layering: a generous dish filling most of the plate's white centre, a base swirled out towards the edge, the main food in a few large pieces on top, small garnish scattered over everything, colours as true and warm as the real food. It is a guide to composition, not food to copy: draw only what these two people said.
 
 Lay the dish out from a fixed set of drawn forms on a 400 by 400 plate centred at (200,200); the food stays within 150 of the centre. Give 3 to 5 elements, drawn in this order, back to front:
-1. A sauce or curry that goes under the base, if one was said: size 1.8 to 1.9, about 25 below the centre (y 220 to 230). It is wider than it is tall, so it spreads out around the base and shows below it.
-2. The base: one form marked base, size 1.9 to 2.2, within 15 of (200,200).
-3. The main: one or two forms marked main, size 1.2 to 1.7, on the base within 40 of the centre.
-4. Garnish: forms marked garnish, scattered over and around the whole dish, centred within 20 of the centre, size 1.4 to 1.9 (how widely they scatter); a single wheel 0.5 to 0.7, on top of the main.
+1. A sauce or curry that goes under the base, if one was said: size 1.9 to 2, about 25 below the centre (y 220 to 230). It is wider than it is tall, so it spreads out around the base and shows below it.
+2. The base: one form marked base, size 2.1 to 2.3, within 15 of (200,200), so it fills most of the white centre.
+3. The main: one or two forms marked main, size 1.4 to 1.8, on the base within 40 of the centre. Fried, grilled or curried fish, chicken, paneer, tofu or meat is pieces unless they described one large piece (a steak, a whole breast); then it is fillet.
+4. Garnish: forms marked garnish, scattered over and around the whole dish, centred within 20 of the centre, size 1.6 to 2 (how widely they scatter); a single wheel 0.5 to 0.7, on top of the main.
 Pick the form a person would recognise at a glance, and colours true to the real food: Maggi or tomato noodles masala_orange, plain noodles noodle_yellow, fried fish or chicken golden_fried with dark_crust skin, rice rice_white, dal turmeric, roti wheat with dark_crust char, peas pea_green, coriander leaf_green, red onion onion_purple. The accent colour is the detail: darker strands in noodles, crisp skin on fish, the rind of a lime, specks on rice, char spots on a roti. Rotation is usually 0; turn a single fillet, fish or egg if it helps.
 
 Forms:
@@ -46,16 +46,16 @@ ${Object.entries(foodForms).map(([key, description]) => `- ${key}: ${description
 
 Example 1, matching the painting. The left seat's father fried fish with a coconut and tomato sauce; the right seat's mother made vegetable Maggi with peas. Components: crisp-fish (A), sauce (A), maggi (B), peas (B). Elements, back to front:
 - sauce: curry, x 200, y 225, size 1.9, rotation 0, tomato_red, accent coconut
-- maggi: noodles, x 200, y 192, size 2, rotation 0, masala_orange, accent curry_orange
-- crisp-fish: pieces, x 200, y 200, size 1.6, rotation 0, golden_fried, accent dark_crust
-- peas: peas, x 200, y 205, size 1.9, rotation 0, pea_green, accent herb_dark_green
+- maggi: noodles, x 200, y 192, size 2.2, rotation 0, masala_orange, accent curry_orange
+- crisp-fish: pieces, x 200, y 200, size 1.7, rotation 0, golden_fried, accent dark_crust
+- peas: peas, x 200, y 205, size 2, rotation 0, pea_green, accent herb_dark_green
 The sauce spreads out from under the noodles, the fish sits on the noodles, the peas land around and between. The painting's lime, coriander and onion are not in either memory, so they are not drawn.
 
 Example 2. The left seat's grandmother made dal and rice; the right seat's brother fried an egg with green chilli. Components: rice (A), dal (A), egg (B), chilli (B). Elements, back to front:
-- rice: rice, x 195, y 195, size 2.1, rotation 0, rice_white, accent turmeric
-- dal: curry, x 235, y 225, size 1.35, rotation 0, turmeric, accent chili_red
-- egg: egg, x 180, y 180, size 1.25, rotation 15, egg_yolk, accent dark_crust
-- chilli: slivers, x 200, y 200, size 1.5, rotation 0, leaf_green, accent herb_dark_green
+- rice: rice, x 195, y 195, size 2.25, rotation 0, rice_white, accent turmeric
+- dal: curry, x 232, y 222, size 1.45, rotation 0, turmeric, accent chili_red
+- egg: egg, x 182, y 182, size 1.45, rotation 15, egg_yolk, accent dark_crust
+- chilli: slivers, x 200, y 200, size 1.7, rotation 0, leaf_green, accent herb_dark_green
 Here the dal is poured over one side of the rice rather than under it, and the egg sits on the rice.
 
 Collection search terms: 3 to 5, most promising first, mixing a food on the dish with details that could link to a MoMA artwork title: the dish's colours, or an object, place, plant, animal or act from the stories. For example 1: fish, noodles, coconut, sunday, red. Only things said in the stories or visible on the dish.
@@ -70,7 +70,7 @@ export async function composePlate(mealA: string, mealB: string): Promise<Compos
     route: "compose",
     system: COMPOSE_SYSTEM,
     user: composeUser(mealA, mealB),
-    // Her painted dish, as the style and layering to follow (about 1,200 input tokens).
+    // The table's painted dish, as the style and layering to follow (about 1,200 input tokens).
     images: [dishReference()].filter((image) => image !== null),
     schema: plateSchema,
     maxTokens: 4000,
