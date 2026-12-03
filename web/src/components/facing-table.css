@@ -70,12 +70,8 @@
 .post-it.is-dragging { cursor: grabbing; transition: none; }
 .post-it.is-gone { opacity: 0; pointer-events: none; }
 .post-it.is-next { opacity: 0.5; cursor: default; }
-.post-it:not(.is-dragging):not(.is-gone):not(.is-next):not([class*="nudge-"]):not([class*="hint-"]) { animation: note-in 420ms ease-out both; }
+.post-it:not(.is-dragging):not(.is-gone):not(.is-next):not([class*="nudge-"]) { animation: note-in 420ms ease-out both; }
 /* A tap on a note that can go: it moves a little the way it slides, then comes back. */
-.post-it.hint-0 { animation: note-hint 650ms cubic-bezier(.3, .7, .4, 1); }
-.post-it.hint-1 { animation: note-hint-again 650ms cubic-bezier(.3, .7, .4, 1); }
-@keyframes note-hint { 40% { translate: calc(46 * var(--u)) calc(-6 * var(--u)); rotate: 3deg; } }
-@keyframes note-hint-again { 40% { translate: calc(46 * var(--u)) calc(-6 * var(--u)); rotate: 3deg; } }
 .post-it.nudge-0, .post-it.nudge-1 { animation: note-nudge 420ms ease-in-out; }
 .post-it.nudge-1 { animation-name: note-nudge-again; }
 .post-it:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; }
@@ -233,6 +229,9 @@
   animation: belt-in 900ms ease-out backwards;
 }
 @keyframes belt-in { from { opacity: 0; } }
+/* The site's disabled-button style would leave hidden plates at 55 %: hidden means hidden. */
+.earlier-plate:disabled { opacity: calc(0.8 * var(--o, 1)); }
+.earlier-plate[aria-hidden="true"] { visibility: hidden; }
 /* A finished pair can drag the belt: plates follow the finger, then settle into their places. */
 .is-finished:not(.is-clearing) .earlier-plate { transition: translate 420ms cubic-bezier(.2, .8, .3, 1), rotate 420ms cubic-bezier(.2, .8, .3, 1), opacity 300ms ease-out, scale 300ms ease-out; }
 .is-finished .earlier-ring.is-belting .earlier-plate { transition: scale 300ms ease-out; }
@@ -395,3 +394,38 @@
   }
   .small-screen-actions a { background: #2c55b5; color: #fff; }
 }
+
+/* ---- Portrait: the screen stood vertical, each person at a short end (Alfonssette's 3:4 storyboard).
+   Each half is much taller than in landscape, so the unit grows to fill the width: the place settings,
+   plates and notes come out larger. The earlier plates run along the two outer edges, the symbols sit
+   between the settings, and the finish stacks the plate above the framed work. ---- */
+@media (orientation: portrait) {
+  .facing-table { --u: min(1.25px, calc(100vw / 980), calc(100vh / 1600)); }
+
+  .earlier-plate { width: calc(120 * var(--u)); translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (50vh - 80 * var(--u))); }
+  .earlier-name { font-size: calc(18 * var(--u)); }
+  .earlier-card { translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (50vh - 300 * var(--u))); }
+  .belt-lane.is-top, .belt-lane.is-bottom { left: 0; right: 0; width: auto; height: calc(170 * var(--u)); }
+  .belt-lane.is-top { top: 0; bottom: auto; }
+  .belt-lane.is-bottom { top: auto; bottom: 0; }
+  .facing-table.is-clearing.is-keeping .shared-plate { translate: calc(-50% + 220 * var(--u)) calc(-50% + 50vh - 92 * var(--u)); width: calc(120 * var(--u)); }
+
+  /* The notes waiting at each person's edge sit at its right end, clear of the earlier plates. */
+  .edge-note { right: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(150 * var(--u)); }
+  .edge-note .post-it p { font-size: calc(17 * var(--u)); }
+  .manners-edge { left: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(170 * var(--u)); }
+
+  .facing-table.is-finished .shared-plate { translate: -50% calc(-50% - 330 * var(--u)); width: calc(480 * var(--u)); }
+  .finished-words { left: 50%; top: calc(50% - 70 * var(--u)); }
+  .finished-moma { left: 50%; top: calc(50% + 300 * var(--u)); width: calc(360 * var(--u)); }
+  .finished-moma.is-portrait { width: calc(300 * var(--u)); }
+  .finished-credits.is-alone { left: 50%; top: calc(50% + 300 * var(--u)); }
+  .finished-keep { left: calc(50% + 330 * var(--u)); top: calc(50% + 330 * var(--u)); width: calc(150 * var(--u)); }
+  .finished-note { left: calc(50% + 330 * var(--u)); top: calc(50% + 300 * var(--u)); max-width: calc(220 * var(--u)); }
+  .mic-line { width: calc(900 * var(--u)); }
+}
+
+/* Taking turns: the glowing plate's person talks; the other listens. */
+.seat-waiting.seat-turn { color: #6d655a; }
+.half-a .seat-waiting.seat-turn.is-yours { color: var(--a-dark); }
+.half-b .seat-waiting.seat-turn.is-yours { color: var(--b-dark); }
