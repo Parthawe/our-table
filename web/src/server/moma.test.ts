@@ -41,6 +41,7 @@ test("search uses the title search type and normalizes MoMA objects", async () =
   assert.deepEqual(works[0], {
     objectNumber: "11.2026", title: "Fish Market", artist: "Test Artist", date: "1970", medium: "Lithograph", classification: "Print",
     creditLine: "Gift", onView: true, thumbnail: "https://api.moma.org/collection/thumbs/11.jpg", url: "https://www.moma.org/collection/works/11",
+    kind: "print", year: 1970, description: "",
   });
   assert.equal(works[1].date, "c. 1920");
 });
@@ -197,4 +198,86 @@ test("when MoMA can't be reached or has no token, a stored work still comes back
   assert.equal(noToken.fallback, "stored");
   assert.deepEqual(noToken.works.map((item) => item.title), ["Made With Love: Noodles"]);
   assert.equal(noToken.works[0].connection, "Set beside your two stories, a drawing called Made With Love: Noodles.");
+});
+
+// ---------- Several kinds of work, recent ones first, up to four ----------
+
+test("classifications, departments and media become the kind a visitor would name", async () => {
+  mockFetch(() => Response.json({ objects: [
+    raw(1, "A", { classification: "Film", medium: "35mm film, color, sound" }),
+    raw(2, "B", { classification: "Video", medium: "Video (color, sound)" }),
+    raw(3, "C", { classification: "Media", medium: "Two-channel video installation" }),
+    raw(4, "D", { classification: "Audio", medium: "Sound recording" }),
+    raw(5, "E", { classification: "Illustrated Book", medium: "Illustrated book with ten lithographs" }),
+    raw(6, "F", { classification: "Performance", medium: "Performance" }),
+    raw(7, "G", { classification: "Photograph", medium: "Gelatin silver print" }),
+    raw(8, "H", { classification: "", department: "Film", medium: "" }),
+    raw(9, "I", { classification: "Architecture", medium: "Ink drawing" }),
+    raw(10, "J", { classification: "Design", medium: "Plastic" }),
+  ] }));
+  const works = await searchCollection("anything");
+  assert.deepEqual(Object.fromEntries(works.map((item) => [item.title, item.kind])), {
+    A: "film", B: "video", C: "video", D: "sound work", E: "book", F: "performance", G: "photograph", H: "film", I: "drawing", J: "work",
+  });
+});
+
+test("the year comes from dateBegin, else the first year in the dated text; descriptions are plain and short", async () => {
+  mockFetch(() => Response.json({ objects: [
+    raw(1, "A", { dateBegin: 1998, dated: "1998–2003" }),
+    raw(2, "B", { dateBegin: 0, dated: "c. 1985" }),
+    raw(3, "C", { dateBegin: "", dated: "n.d." }),
+    raw(4, "D", { description: `<p>A   kitchen</p>\n<b>table</b>${"x".repeat(400)}` }),
+  ] }));
+  const works = await searchCollection("anything");
+  assert.deepEqual(works.map((item) => item.year), [1998, 1985, null, 1970]);
+  assert.match(works[3].description, /^A kitchen table x+$/);
+  assert.equal(works[3].description.length, 300);
+});
+
+test("among equally ranked results, a work of our time comes first", async () => {
+  mockFetch(() => Response.json({ objects: [raw(1, "Kitchen", { dateBegin: 1931 }), raw(2, "Kitchen", { dateBegin: 2004 })] }));
+  assert.deepEqual((await searchCollection("kitchen")).map((item) => item.year), [2004, 1931]);
+});
+
+test("up to four works reach the table, works of our time first, each with its kind and no description", async () => {
+  mockFetch(searchFor({ fish: [
+    raw(1, "Fish Market", { dateBegin: 1931, classification: "Photograph", thumbnail: "https://api.moma.org/1.jpg" }),
+    raw(2, "Fishing Village", { dateBegin: 1955 }),
+    raw(3, "Fish Song", { dateBegin: 1999, classification: "Audio", medium: "Sound recording", description: "Catalogue text" }),
+    raw(4, "Fish Story", { dateBegin: 2011, classification: "Video", thumbnail: "https://api.moma.org/4.jpg" }),
+    raw(5, "Fish Book", { dateBegin: 1972, classification: "Illustrated Book" }),
+  ] }));
+  const result = await findCollectionWorks({ ...plate, searches: [{ term: "fish", component_id: "dal" }] }, {
+    choose: async (_by, results) => results[0].works.map((work) => ({
+      objectNumber: work.objectNumber, title: work.title, artist: work.artist, date: work.date, medium: work.medium, classification: work.classification,
+      creditLine: work.creditLine, onView: work.onView, thumbnail: work.thumbnail, url: work.url, kind: work.kind, year: work.year,
+      term: "fish", match: "claude" as const, linked_component_id: "", connection: "For the left seat's father on the river.",
+    })).sort((a, b) => Number(a.objectNumber.split(".")[0]) - Number(b.objectNumber.split(".")[0])),
+  });
+  // Claude's order was 1, 2, 3, 4, 5. The two of our time lead, the one with an image first; the rest keep Claude's order.
+  assert.deepEqual(result.works.map((item) => [item.title, item.kind, item.year]), [
+    ["Fish Story", "video", 2011], ["Fish Song", "sound work", 1999], ["Fish Market", "photograph", 1931], ["Fishing Village", "print", 1955],
+  ]);
+  assert.ok(!JSON.stringify(result).includes("Catalogue text"));
+});
+
+test("Claude's chooser receives the stories, and the free title matches also stop at four", async () => {
+  mockFetch(searchFor({ fish: Array.from({ length: 9 }, (_, index) => raw(index + 1, `Fish ${index + 1}`, { classification: ["Print", "Film", "Photograph"][index % 3] })) }));
+  let seen: unknown = null;
+  await findCollectionWorks({ ...plate, searches: [{ term: "fish", component_id: "dal" }], origins: [{ slot: "A", summary: "Her father fried fish." }, { slot: "C" as "A", summary: "x" }] }, {
+    choose: async (_by, _results, input) => { seen = input.origins; return []; },
+  });
+  assert.deepEqual(seen, [{ slot: "A", summary: "Her father fried fish." }]);
+  const free = await findCollectionWorks({ ...plate, searches: [{ term: "fish", component_id: "dal" }] });
+  assert.equal(free.works.length, 4);
+  assert.deepEqual(free.works.map((item) => item.kind), ["print", "film", "photograph", "print"]);
+});
+
+test("every fallback still gives at least one work", async () => {
+  for (const respond of [() => Response.json({ objects: [] }), () => new Response("down", { status: 503 }), () => { throw new TypeError("fetch failed"); }]) {
+    mockFetch(respond);
+    const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: [] }, { choose: async () => [] });
+    assert.ok(result.works.length >= 1);
+    assert.equal(result.fallback, "stored");
+  }
 });
