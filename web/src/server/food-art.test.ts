@@ -50,6 +50,7 @@ test("a plate of elements from both seats passes the existing composition checks
       { component_id: "maggi", form: "noodles", x: 270, y: 200, size: 1.1, rotation: 0, main: "noodle_yellow", accent: "golden_fried" },
     ],
     collection_search_terms: ["fish", "noodles"],
+    mood: ["family"],
   };
   const plate = cleanPlate(raw, mealA, mealB);
   assert.equal(plate.status, "ok", plate.review_reason);

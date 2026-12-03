@@ -24,6 +24,7 @@ import {
 } from "../lib/table-manners";
 import type { Composition, LiveStatus, MomaSnapshot, MomaWork, SavedPlate, Slot } from "../lib/live-types";
 import momaSnapshot from "../fixtures/public/moma-snapshot.json";
+import { storedWork } from "../lib/moma-stored";
 
 // The face-to-face table (storyboard V2, December 1). Person A sits at the top, person B at the bottom;
 // A's half of the screen is turned to face A. Each has a place setting and a plate in their colour with a
@@ -612,25 +613,27 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dish, q4Settled, backend]);
 
-  // The matched MoMA work for the finished card: live search, or the dated snapshot offline.
+  // The MoMA work for the finished card: live search, or the dated snapshot offline. There is always one:
+  // if the search fails or finds nothing, a stored work chosen by the stories' mood stands in.
   useEffect(() => {
     if (!dish) return;
     const token = run.current;
     const terms = dish.collection_search_terms;
+    const moods = dish.mood ?? [];
+    // The replay's plate is the one the stored lines were written for, so only it keeps them.
+    const stored = () => storedWork((momaSnapshot as MomaSnapshot).works, terms, moods, { keepLines: replay });
     if (replay || !status?.moma) {
-      const works = (momaSnapshot as MomaSnapshot).works;
-      const work = terms.map((term) => works.find((item) => item.term === term)).find(Boolean) ?? null;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
-      setMoma(work);
+      setMoma(stored());
       return;
     }
     const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
     fetch("/api/live/moma", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ requestId: newId("moma"), searches, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation }),
+      body: JSON.stringify({ requestId: newId("moma"), searches, moods, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation }),
     }).then((response) => response.ok ? response.json() : null)
-      .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) setMoma(data?.works?.[0] ?? null); })
-      .catch(() => undefined);
+      .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) setMoma(data?.works?.[0] ?? stored()); })
+      .catch(() => { if (token === run.current) setMoma(stored()); });
   }, [dish, replay, status?.moma]);
 
   // ---- Keeping it --------------------------------------------------------------------------------
@@ -889,7 +892,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {!(moma.thumbnail && /^https:\/\//.test(moma.thumbnail)) && <span className="moma-untitled" style={{ left: `${frame.hole.left * 100}%`, top: `${frame.hole.top * 100}%`, width: `${(1 - frame.hole.left - frame.hole.right) * 100}%`, height: `${(1 - frame.hole.top - frame.hole.bottom) * 100}%` }}>{moma.title}</span>}
       {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn frame */}
       <img className="moma-frame" src={tableArt(frame.file)} alt="" draggable={false} />
-      <figcaption>{moma.match === "claude" && moma.connection && <span className="moma-connection">{moma.connection}</span>}
+      <figcaption>{(moma.match === "claude" || moma.match === "mood") && moma.connection && <span className="moma-connection">{moma.connection}</span>}
         {moma.title}, {moma.artist}, {moma.date} · MoMA collection<br />
         <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link></figcaption>
     </figure>}

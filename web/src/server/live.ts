@@ -1,11 +1,13 @@
 import { LiveError, claudeConfigured, structuredCall } from "./claude.ts";
-import { acceptPicks, cleanPlate, cleanSearches, cleanStoryLayer, pickPool, pickSchema, plateSchema, storySchema, titlePicks } from "./checks.ts";
+import { acceptPicks, cleanMood, cleanPlate, cleanSearches, cleanStoryLayer, pickPool, pickSchema, plateSchema, storySchema, titlePicks } from "./checks.ts";
 import { dishReference } from "./dish-reference.ts";
 import { foodForms } from "./food-art.ts";
 import type { SearchResult, StoryInput } from "./checks.ts";
 import { searchCollection } from "./moma.ts";
 import { motifKeys } from "../lib/live-types.ts";
-import type { CollectionResult, CollectionSearch, Composition, MomaWork, StoryLayer } from "../lib/live-types.ts";
+import type { CollectionResult, CollectionSearch, Composition, MomaSnapshot, MomaWork, StoryLayer } from "../lib/live-types.ts";
+import { storedWork } from "../lib/moma-stored.ts";
+import momaSnapshot from "../fixtures/public/moma-snapshot.json" with { type: "json" };
 import { FALLBACK_MESSAGE, cleanListening, cleanWords, listeningSchema, wordsSchema } from "./table-words.ts";
 import type { Listening, TableWords } from "../lib/table-words-types.ts";
 
@@ -60,6 +62,8 @@ Here the dal is poured over one side of the rice rather than under it, and the e
 
 Collection search terms: 3 to 5, most promising first, mixing a food on the dish with details that could link to a MoMA artwork title: the dish's colours, or an object, place, plant, animal or act from the stories. For example 1: fish, noodles, coconut, sunday, red. Only things said in the stories or visible on the dish.
 
+Mood: 2 or 3 short words for the feeling the two stories share, the way the people might name it: homecoming, warmth, the sea, family, celebration, comfort, longing, being cooked for. Take them from what was said. They find an artwork by feeling when no food on the plate matches one. For example 1: family, being cooked for.
+
 If either seat's memory has no food you can identify, set status to needs_review, explain why, and return no elements.`;
 
 export const composeUser = (mealA: string, mealB: string) =>
@@ -112,37 +116,90 @@ const PICK_SYSTEM = `You are choosing artworks from the Museum of Modern Art's c
 You only know each work's catalogue metadata. First look at the plate for details that could connect: each food, the dish's colours, and the objects, places, people and acts in the combination line (a garden, the sea, a father cooking, leaves picked by hand). Then choose at most three works whose title, medium, or classification clearly shares one of those details with the plate: the same food, vessel, animal, plant, place, colour or act. Put the closest link first.
 Explain each link in one short, warm sentence to the two people at the table (at most 16 words), naming the shared detail and what the work is, for example "Like your coconut fish, this photograph is of a coconut seller." or "Your dal and rice share this drawing's bowl." Say it the way a friend would point at a picture: never the words "title", "metadata", "ingredient" or "tying". Use only the metadata given. Never describe what the image looks like, the artist's intent, or the work's meaning beyond its title. If nothing clearly connects, return no picks.`;
 
-export async function findCollectionWorks(input: { searches: CollectionSearch[]; components: { id: string; label: string }[]; combination: string }): Promise<CollectionResult> {
-  const searches = cleanSearches(input.searches, input.components);
-  const results = await Promise.all(searches.map(async (search) => ({ search, works: await searchCollection(search.term) })));
-  const searched = searches.map((search) => search.term);
-  if (!results.some((result) => result.works.length)) return { works: [], searched, matcher: "title" };
+// Used when no work shares a food with the plate: link by the feeling the two stories share.
+const PICK_MOOD_SYSTEM = `You are choosing artworks from the Museum of Modern Art's collection to set beside a shared plate in Said Over Dinner. No work was found that shares a food with this plate, so link by the feeling the two meal stories share instead.
+You only know each work's catalogue metadata. The mood words name that feeling; the plate and its combination line say what the stories were about. Choose at most three works whose title, medium or classification clearly carries that feeling or a setting from the stories: a family, a home, a table, the sea, a celebration. Put the closest link first.
+Explain each link in one short, warm sentence to the two people at the table (at most 16 words), naming the feeling their stories share and what the work is. For example, for a photograph titled Family at the Table: "A photograph of a family at the table, for two stories about being cooked for." Say it the way a friend would point at a picture: never the words "title", "metadata", "mood", "ingredient" or "tying". Use only the metadata given. Never describe what the image looks like, the artist's intent, or the work's meaning beyond its title. If nothing clearly connects, return no picks.`;
 
-  if (claudeConfigured()) {
+// Broad title words searched only when neither the foods nor the mood words found a work. Each is a
+// common subject in MoMA's collection and fits a dinner table; none was checked against the API here.
+export const BROAD_TERMS = ["table", "still life", "family", "home", "garden"];
+
+type PickInput = { components: { id: string; label: string }[]; combination: string; moods: string[] };
+export type Chooser = (by: "food" | "mood", results: SearchResult[], input: PickInput) => Promise<MomaWork[]>;
+
+const searchAll = (searches: CollectionSearch[]): Promise<SearchResult[]> =>
+  Promise.all(searches.map(async (search) => ({ search, works: await searchCollection(search.term) })));
+const found = (results: SearchResult[]) => results.some((result) => result.works.length);
+// A mood or broad word must be a whole word of the title: "sea" is not in "Seasons".
+const wholeWord = (term: string) => new RegExp(`(^|[^a-z])${term.replace(/[^a-z' -]/gi, "")}($|[^a-z])`, "i");
+
+// Always returns at least one work. In order: works that share a food (Claude's picks, or title matches
+// without Claude); works found by the stories' mood words; works found by BROAD_TERMS; a stored work
+// from the snapshot chosen by mood (MoMA unreachable, no token, or every search empty).
+// `choose` replaces Claude in tests; otherwise Claude chooses when a key is configured.
+export async function findCollectionWorks(
+  input: { searches: CollectionSearch[]; components: { id: string; label: string }[]; combination: string; moods?: string[] },
+  options: { choose?: Chooser } = {},
+): Promise<CollectionResult> {
+  const searches = cleanSearches(input.searches, input.components);
+  const moods = cleanMood(input.moods);
+  const pickInput = { components: input.components, combination: input.combination, moods };
+  const choose = options.choose ?? (claudeConfigured() ? claudePicks : null);
+  const results = await searchAll(searches);
+  const searched = searches.map((search) => search.term);
+
+  if (found(results)) {
+    if (!choose) return { works: titlePicks(results, input.components), searched, matcher: "title" };
     try {
-      return { works: await claudePicks(results, input), searched, matcher: "claude" };
+      const works = await choose("food", results, pickInput);
+      if (works.length) return { works, searched, matcher: "claude" };
     } catch (error) {
       if (!(error instanceof LiveError)) throw error;
       return { works: titlePicks(results, input.components), searched, matcher: "title", note: `Claude's selection wasn't available (${error.message}) so these are plain title matches.` };
     }
   }
-  return { works: titlePicks(results, input.components), searched, matcher: "title" };
+
+  const stages = [["mood", moods], ["broad", BROAD_TERMS.filter((term) => !moods.includes(term))]] as const;
+  for (const [fallback, terms] of stages) {
+    if (!terms.length) continue;
+    searched.push(...terms);
+    const candidates = (await searchAll(terms.map((term) => ({ term, component_id: "" }))))
+      .map(({ search, works }) => ({ search, works: works.filter((work) => wholeWord(search.term).test(work.title)) }));
+    if (!found(candidates)) continue;
+    if (choose) {
+      try {
+        const works = await choose("mood", candidates, pickInput);
+        if (works.length) return { works, searched, matcher: "claude", fallback };
+      } catch (error) {
+        if (!(error instanceof LiveError)) throw error;
+      }
+    }
+    return { works: titlePicks(candidates, input.components, 3, fallback), searched, matcher: "title", fallback };
+  }
+
+  const stored = storedWork((momaSnapshot as MomaSnapshot).works, searches.map((search) => search.term), moods);
+  return {
+    works: stored ? [stored] : [], searched, matcher: "title", fallback: "stored",
+    note: `Nothing came back from MoMA's collection this time, so this work is from a search stored on ${(momaSnapshot as MomaSnapshot).captured_on}.`,
+  };
 }
 
-async function claudePicks(results: SearchResult[], input: { components: { id: string; label: string }[]; combination: string }): Promise<MomaWork[]> {
+async function claudePicks(by: "food" | "mood", results: SearchResult[], input: PickInput): Promise<MomaWork[]> {
   const pool = pickPool(results);
   const raw = await structuredCall({
     route: "moma",
-    system: PICK_SYSTEM,
+    system: by === "food" ? PICK_SYSTEM : PICK_MOOD_SYSTEM,
     user: [
       `<plate>\n${input.components.map((item) => `${item.id}: ${item.label}`).join("\n")}\n${input.combination}\n</plate>`,
+      by === "mood" && input.moods.length ? `<mood>${input.moods.join(", ")}</mood>` : "",
       `<collection_candidates>\n${[...pool.values()].map(({ work }) => [work.objectNumber, work.title, work.artist, work.date, work.medium, work.classification].filter(Boolean).join(" | ")).join("\n")}\n</collection_candidates>`,
-    ].join("\n"),
+    ].filter(Boolean).join("\n"),
     schema: pickSchema,
     maxTokens: 4000,
     effort: "low",
   });
-  return acceptPicks(raw, pool, input.components);
+  return acceptPicks(raw, pool, input.components, by === "food" ? "claude" : "mood");
 }
 
 // ---------- Storyboard v3: symbols and the cue line, then the plate messages and bubbles ----------

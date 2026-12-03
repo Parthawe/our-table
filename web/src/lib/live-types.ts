@@ -27,6 +27,8 @@ export type Composition = {
   combination_explanation: string;
   shapes: PlateShape[];
   collection_search_terms: string[];
+  // 2 or 3 words for the feeling the two stories share. Missing on plates composed before it existed.
+  mood?: string[];
 };
 
 export const motifKeys = ["pan", "spoon", "pot", "steam", "leaf", "cup", "flame", "fork"] as const;
@@ -65,11 +67,14 @@ export type MomaWork = {
   connection: string;
   linked_component_id: string;
   term: string;
-  match: "title" | "claude";
+  // title: its title contains a search term. claude: Claude linked it to a food on the plate.
+  // mood: linked by the feeling the two stories share, not by a shared food.
+  match: "title" | "claude" | "mood";
 };
 
 export type CollectionSearch = { term: string; component_id: string };
-export type CollectionResult = { works: MomaWork[]; searched: string[]; matcher: "title" | "claude"; note?: string };
+// fallback says how far the search had to go: the stories' mood words, broad terms, or a stored work.
+export type CollectionResult = { works: MomaWork[]; searched: string[]; matcher: "title" | "claude"; note?: string; fallback?: "mood" | "broad" | "stored" };
 // Dated title-match results for the static GitHub Pages copy, written by scripts/moma-snapshot.ts.
 export type MomaSnapshot = CollectionResult & { captured_on: string; source: string };
 

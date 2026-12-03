@@ -123,8 +123,78 @@ test("without a Claude key the collection shelf uses free title matches", async 
   assert.deepEqual(result.works.map((item) => [item.objectNumber, item.linked_component_id]), [["1.2026", "fish"], ["3.2026", "sauce"], ["2.2026", "fish"]]);
 });
 
-test("when every search comes back empty, nothing is picked", async () => {
+// ---------- Always a work: food, then mood, then broad words, then a stored work ----------
+
+const plate = { components: [{ id: "dal", label: "Dal" }, { id: "egg", label: "Fried egg" }], combination: "Dal and rice with an egg on top." };
+const searchFor = (terms: Record<string, unknown[]>) => (url: URL) => Response.json({ objects: terms[url.searchParams.get("search") ?? ""] ?? [] });
+const searchedTerms = () => requests.map((url) => url.searchParams.get("search"));
+
+test("a food match goes to the normal pick and never searches by mood", async () => {
+  mockFetch(searchFor({ dal: [raw(1, "Dal Bowl")] }));
+  const calls: string[] = [];
+  const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["comfort"] }, {
+    choose: async (by, results) => { calls.push(by); return results[0].works.map((work) => ({ ...work, term: "dal", match: "claude", linked_component_id: "dal", connection: "Your dal shares this print's bowl." })); },
+  });
+  assert.deepEqual(calls, ["food"]);
+  assert.deepEqual(searchedTerms(), ["dal"]);
+  assert.equal(result.matcher, "claude");
+  assert.equal(result.fallback, undefined);
+  assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match]), [["1.2026", "claude"]]);
+});
+
+test("with no food match, the stories' mood words are searched and the work is marked mood", async () => {
+  mockFetch(searchFor({ comfort: [raw(2, "Comforter"), raw(3, "Comfort"), raw(4, "Small Comforts")], homecoming: [raw(5, "Homecoming", { classification: "Photograph" })] }));
+  const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["Comfort", "homecoming", "!!"] });
+  assert.deepEqual(searchedTerms(), ["dal", "comfort", "homecoming"]);
+  assert.equal(result.fallback, "mood");
+  assert.equal(result.matcher, "title");
+  assert.deepEqual(result.searched, ["dal", "comfort", "homecoming"]);
+  // "Comforter" is not the word comfort; "Small Comforts" isn't either.
+  assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match, item.term]), [["3.2026", "mood", "comfort"], ["5.2026", "mood", "homecoming"]]);
+  assert.equal(result.works[1].connection, "For two stories of homecoming, a photograph called Homecoming.");
+});
+
+test("when Claude finds no food link, it is asked again by feeling", async () => {
+  mockFetch(searchFor({ dal: [raw(1, "Dal Bowl")], family: [raw(6, "Family")] }));
+  const calls: string[] = [];
+  const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["family"] }, {
+    choose: async (by, results) => {
+      calls.push(by);
+      return by === "food" ? [] : results[0].works.map((work) => ({ ...work, term: "family", match: "mood", linked_component_id: "", connection: "A print called Family, for two stories of being cooked for." }));
+    },
+  });
+  assert.deepEqual(calls, ["food", "mood"]);
+  assert.equal(result.matcher, "claude");
+  assert.equal(result.fallback, "mood");
+  assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match]), [["6.2026", "mood"]]);
+});
+
+test("when the mood words find nothing, broad table words are searched", async () => {
+  mockFetch(searchFor({ "still life": [raw(7, "Still Life with Lemons")] }));
+  const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["longing"] });
+  assert.deepEqual(searchedTerms(), ["dal", "longing", "table", "still life", "family", "home", "garden"]);
+  assert.equal(result.fallback, "broad");
+  assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match]), [["7.2026", "mood"]]);
+  assert.equal(result.works[0].connection, "Set beside your two stories, a print called Still Life with Lemons.");
+});
+
+test("when every search is empty, a stored work chosen by mood stands in", async () => {
   mockFetch(() => Response.json({ objects: [] }));
-  const result = await findCollectionWorks({ searches: [{ term: "fish", component_id: "fish" }], components: [{ id: "fish", label: "Fish" }], combination: "" });
-  assert.deepEqual(result, { works: [], searched: ["fish"], matcher: "title" });
+  const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["the sea"] });
+  assert.equal(result.fallback, "stored");
+  assert.deepEqual(result.works.map((item) => [item.title, item.match]), [["Mouth of a Fish", "mood"]]);
+  assert.equal(result.works[0].connection, "For two stories of the sea, a photograph called Mouth of a Fish.");
+  assert.match(result.note ?? "", /stored on 2026-11-30/);
+});
+
+test("when MoMA can't be reached or has no token, a stored work still comes back", async () => {
+  mockFetch(() => { throw new TypeError("fetch failed"); });
+  const down = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["warmth"] });
+  assert.deepEqual(down.works.map((item) => [item.title, item.match, item.connection]),
+    [["Made With Love: Noodles", "mood", "For two stories of warmth, a drawing called Made With Love: Noodles."]]);
+  delete process.env.MOMA_API_TOKEN;
+  const noToken = await findCollectionWorks({ ...plate, searches: [], moods: [] });
+  assert.equal(noToken.fallback, "stored");
+  assert.deepEqual(noToken.works.map((item) => item.title), ["Made With Love: Noodles"]);
+  assert.equal(noToken.works[0].connection, "Set beside your two stories, a drawing called Made With Love: Noodles.");
 });
