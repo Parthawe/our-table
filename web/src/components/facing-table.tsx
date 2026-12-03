@@ -7,6 +7,7 @@ import { SeatStage, SharedPlateArt, frames, tableArt } from "./facing-setting";
 import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
+import { CaptureNotice, CaptureStatus } from "./facing-capture-notice";
 import { FacingMicCheck } from "./facing-mic-check";
 import {
   NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
@@ -322,7 +323,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (mic === "on" && (key === "q2" || key === "q3" || key === "q4")) {
       settled = key === "q2" ? Promise.resolve() : capture.finishTurn();
       void settled.then(() => {
-        if (token !== run.current) return;
+        if (token !== run.current || micRef.current !== "on") return;
         energy.current = [0, 0]; // only sound from this question counts towards who said what
         void capture.startTurn(key === "q2" ? "meal_a" : key === "q3" ? "meal_b" : "listening_a", "A");
       });
@@ -793,6 +794,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           : flow.turn && !slidHere ? <p className={`seat-waiting seat-turn${flow.turn === seat ? " is-yours" : ""}`}>{flow.turn === seat ? "Your turn" : "Listening"}
             {pileNote.key === "q1" && <span className="turn-tip">{flow.turn === seat ? "Your plate glows. Talk now." : "Talk when your plate glows."}</span>}</p> : null)}
         {!mergedAt && mannersCard(seat)}
+        {!replay && mic === "on" && <CaptureStatus state={snapshot.state} failure={snapshot.failure?.message} recorded={!!note?.record} onStop={stopListening} />}
       </SeatStage>
       {/* Symbols from the other person's story, drawn on this side, facing this person. */}
       {symbols.filter((symbol) => symbol.seat !== seat).map((symbol) => {
@@ -901,6 +903,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     {finishRow}
   </div>;
 
+  const stopListening = () => {
+    micRef.current = "off";
+    setMic("off");
+    void capture.stopAll();
+  };
+
   return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
@@ -926,13 +934,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     {finished && finishedCard}
 
     {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
-      <p className="mic-line line-a">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <div className="mic-line line-a"><CaptureNotice hosted={hosted} /></div>
       {mic === "check" ? <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
         onStart={() => setMic("on")} onSkip={() => { void capture.stopAll(); setMic("off"); }} /> : <div className="mic-staff">
         <button type="button" className="mic-allow" disabled={mic === "opening"} onClick={() => void allowMic()}>{mic === "opening" ? "Opening…" : "Allow microphone"}</button>
         <button type="button" className="mic-skip" onClick={() => setMic("off")}>Continue without it</button>
       </div>}
-      <p className="mic-line line-b">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <div className="mic-line line-b"><CaptureNotice hosted={hosted} /></div>
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
     {/* For staff: why no symbols are coming. Transcription first, since symbols depend on it. */}

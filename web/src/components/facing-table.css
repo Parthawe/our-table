@@ -532,3 +532,17 @@
 }
 .finish-card p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .finish-plate { animation: none; } }
+
+/* Capture information faces the same way as that seat's questions. */
+.capture-notice { max-width: 650px; text-align: left; }
+.capture-notice p { margin: 0 0 10px; font: 400 clamp(14px, 1.1vw, 20px)/1.4 Arial, sans-serif; }
+.capture-notice p:first-child { font: 600 28px/1.15 var(--font-caveat), cursive; }
+.capture-state { position: absolute; left: 50%; top: calc(50% + 140 * var(--u)); transform: translateX(-50%); width: calc(330 * var(--u)); text-align: center; z-index: 20; }
+.capture-state p { font: 15px/1.3 Arial, sans-serif; margin: 0 0 6px; }
+.capture-state button { min-height: 40px; padding: 6px 14px; background: #fffdf5; border: 1px solid #315d83; color: #254d75; }
+.mic-overlay .mic-line { max-height: 39%; overflow: auto; }
+.mic-overlay .mic-line.line-a { top: 4%; }
+.mic-overlay .mic-line.line-b { bottom: 4%; }
+.is-side .mic-overlay .mic-line { top: 50%; bottom: auto; translate: -50% -50%; width: min(650px, 75vh); max-width: none; max-height: 39vw; }
+.is-side .mic-overlay .mic-line.line-a { left: 24%; rotate: 90deg; }
+.is-side .mic-overlay .mic-line.line-b { left: 76%; rotate: -90deg; }
