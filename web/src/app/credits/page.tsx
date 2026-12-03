@@ -26,7 +26,7 @@ export default function CreditsPage() {
     <h1>Credits</h1>
     <p>Our Table is by Parth and Alfonssette for the MoMA × Anthropic Creative Sprint.</p>
     <h2>The table</h2>
-    <p>The place settings, plates, notes, glow, name line, cups and picture frames are Alfonssette&apos;s coloured-pencil drawings for this project.</p>
+    <p>The place settings, plates, notes, glow, name line, cups and picture frames are Alfonssette&apos;s coloured-pencil drawings for this project. <Link href="/about">See them all</Link>.</p>
     <h2>What Claude does</h2>
     <p>Claude (Haiku 5.5) listens to what the two people tell each other and answers in drawings and a few lines:</p>
     <ul className="credits-list">
