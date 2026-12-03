@@ -956,9 +956,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       <div className="small-screen-actions">
         <Link href="/replay">Watch the sample</Link>
         <button type="button" onClick={() => setSmallOk(true)}>Open the table anyway</button>
+        <Link className="small-screen-about" href="/about">About the art</Link>
       </div>
     </div>}
-    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}</p>}
+    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}
+      {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
+      <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
   </main>;
 }
 

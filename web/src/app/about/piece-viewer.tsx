@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { art, pieceById, pieceIndex, PIECES, type Piece as PieceData } from "./pieces";
 
 // Tap any drawing on /about to see it larger. One native <dialog> for the whole page: Escape closes
-// it, focus stays inside it, and Back / Next step through every drawing in the page's order.
+// it, focus stays inside it, and Back / Next (or a sideways swipe) step through every drawing in the page's order.
 
 const OpenPiece = createContext<(id: string) => void>(() => {});
 
@@ -23,6 +23,9 @@ export function PieceViewer({ children }: { children: React.ReactNode }) {
     if (index === null && box.open) box.close();
   }, [index]);
 
+  // On a touch screen, a sideways swipe across the drawing steps to the next or previous one.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+
   const piece = index === null ? null : PIECES[index];
   return <OpenPiece.Provider value={open}>
     {children}
@@ -33,7 +36,16 @@ export function PieceViewer({ children }: { children: React.ReactNode }) {
         if (event.key === "ArrowRight") step(1);
         if (event.key === "ArrowLeft") step(-1);
       }}>
-      {piece && <figure className="about-viewer-figure">
+      {piece && <figure className="about-viewer-figure"
+        onPointerDown={(event) => { swipe.current = event.pointerType === "mouse" ? null : { x: event.clientX, y: event.clientY }; }}
+        onPointerCancel={() => { swipe.current = null; }}
+        onPointerUp={(event) => {
+          const start = swipe.current;
+          swipe.current = null;
+          if (!start) return;
+          const dx = event.clientX - start.x, dy = event.clientY - start.y;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+        }}>
         <div className={piece.note ? "about-viewer-art is-note" : "about-viewer-art"}
           style={{ aspectRatio: `${piece.w} / ${piece.h}`, "--wide": piece.w / piece.h } as React.CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawings, shown at their own size */}
