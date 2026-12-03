@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { cacheControlFor } from "./server/cache-policy";
 import { passcodeMatches } from "./server/passcode";
 import { hostedLive, openHosted, publicPageDestination } from "./server/public-mode";
 
@@ -26,6 +27,10 @@ export function proxy(request: NextRequest) {
   const destination = publicPageDestination(request.nextUrl.pathname);
   const response = destination ? NextResponse.redirect(new URL(destination, request.url)) : NextResponse.next();
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
-  response.headers.set("Cache-Control", "no-store");
+  // no-store for pages and API routes; the drawings, fonts and hashed build files are cached.
+  // A redirect is never cached. See server/cache-policy.ts.
+  response.headers.set("Cache-Control", destination ? "no-store" : cacheControlFor(request.nextUrl.pathname, {
+    gated: Boolean(passcode), dev: process.env.NODE_ENV === "development",
+  }));
   return response;
 }
