@@ -52,13 +52,21 @@ const SYMBOL_SPOTS: [number, number][] = [[-560, 100], [560, 100], [-660, 240], 
 // symbols sit between the two place settings, either side of where the shared plate will land.
 const SYMBOL_SPOTS_PORTRAIT: [number, number][] = [[-300, 60], [300, 60], [-420, 120], [420, 120], [-420, 30], [420, 30], [-220, 125], [220, 125], [-420, 205], [420, 205]];
 const CUE_FALLBACK = "You both shared a meal.";
+// Each earlier plate's rim in its own colours, the same every time for the same plate.
+// The ten sample plates each get their own; any other plate takes one from its id.
+const RIM_HUES = [0, 35, 70, 105, 150, 185, 215, 250, 285, 320];
+const SAMPLE_RIMS = new Map(replayEarlierPlates.map((plate, i) => [plate.id, RIM_HUES[i % RIM_HUES.length]]));
+const rimHue = (id: string) => SAMPLE_RIMS.get(id) ?? RIM_HUES[[...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7) % RIM_HUES.length];
 
-// Whether the screen is standing vertical. The server renders the landscape table; the browser
-// switches on its first paint and whenever the screen turns.
-const PORTRAIT = "(orientation: portrait)";
-const usePortrait = () => useSyncExternalStore(
-  (changed) => { const query = window.matchMedia(PORTRAIT); query.addEventListener("change", changed); return () => query.removeEventListener("change", changed); },
-  () => window.matchMedia(PORTRAIT).matches,
+// The table's arrangement follows the screen. The server renders the stacked table; the browser
+// switches on its first paint and whenever the screen turns or resizes.
+// - A screen standing vertical: the tall table, each person at a short end (top and bottom).
+// - A wide screen (a desktop, a laptop, the ViewSonic): the same tall table turned on its side, so
+//   the two people sit at the left and right ends and the plates come out larger. ?seats=stacked
+//   keeps the earlier arrangement, the seats along the top and bottom of a wide screen.
+const useMedia = (query: string) => useSyncExternalStore(
+  (changed) => { const list = window.matchMedia(query); list.addEventListener("change", changed); return () => list.removeEventListener("change", changed); },
+  () => window.matchMedia(query).matches,
   () => false,
 );
 type PlacedSymbol = TableSymbol & { key: string; note: "q2" | "q3"; spot: number; tilt: number; size: number };
@@ -66,7 +74,7 @@ const SYMBOLS_PER_ANSWER = 4; // ai.md: up to four per person per question
 const MAX_EARLIER = 40; // earlier plates on the belt; the oldest come round last
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-export default function FacingTable({ replay = false, idleSeconds = 180 }: { replay?: boolean; idleSeconds?: number }) {
+export default function FacingTable({ replay = false, idleSeconds = 180, stacked = false }: { replay?: boolean; idleSeconds?: number; stacked?: boolean }) {
   const [backend] = useState<TableBackend>(() => replay ? createReplayBackend() : liveBackend);
   const { capture, snapshot } = useSpeechCapture();
   const [status, setStatus] = useState<LiveStatus | null>(null);
@@ -87,7 +95,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const [words, setWords] = useState<TableWords | null>(null);
   const [scene, setScene] = useState<"plate" | "bubbles" | "naming">("plate");
   const [smallOk, setSmallOk] = useState(false); // someone on a phone chose to open the table anyway
-  const portrait = usePortrait();
+  const upright = useMedia("(orientation: portrait)");
+  const wide = useMedia("(orientation: landscape) and (min-width: 1000px)");
+  const side = wide && !stacked; // the tall table turned on its side: seats at left and right
+  const portrait = upright || side; // the tall table's layout, whichever way it's shown
+  // How far each half is turned on screen, so a drag on a note is read in its person's own frame.
+  const seatAngle = (seat: Slot) => (seat === "A" ? 180 : 0) + (side ? -90 : 0);
   const heardRef = useRef({ meals, news });
   useEffect(() => { heardRef.current = { meals, news }; });
   const cueRef = useRef<string | null>(null);
@@ -580,6 +593,15 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kept, dish, keep.state, backend, hosted]);
 
+  // The last movement (storyboard 10): once both keep the plate, it moves into its place among the
+  // earlier plates after a little while (time to read it, or scan the QR code), and the table is set
+  // for the next pair. The replay does this sooner on its own.
+  useEffect(() => {
+    if (replay || keep.state !== "saved" || !finished || clearing) return;
+    const timer = window.setTimeout(() => clearTable(), 20_000);
+    return () => window.clearTimeout(timer);
+  }, [replay, keep.state, finished, clearing, clearTable]);
+
   // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
   useEffect(() => {
     if (replay || (index === 0 && !flow.slid.A && !flow.slid.B)) return;
@@ -666,7 +688,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     const card = cardFor(seat);
     if (!card) return null;
     return <div className={`manners-card is-${card.kind}`} role="status">
-      <NotePile key={card.kind} slot={seat} note={{ key: "keep", text: card.text, spoken: false, record: null }} next={null} pile={false}
+      <NotePile key={card.kind} slot={seat} angle={seatAngle(seat)} note={{ key: "keep", text: card.text, spoken: false, record: null }} next={null} pile={false}
         slid={false} waiting={false} canSlide={card.kind !== "name"} onSlide={dismissCard} />
     </div>;
   };
@@ -680,7 +702,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       {/* The rims paint in once the pair has shared a meal memory (storyboard 06). */}
       {/* On a spoken question the glow shows whose turn it is: only the glowing plate talks. */}
       <SeatStage slot={seat} coloured={rims || index >= noteIndex("q4")} glowing={flow.turn && !naming ? flow.turn === seat && !flow.slid[seat] : glow[seat]}>
-        {pileNote && <NotePile slot={seat} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
+        {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
           slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && !manners[seat] && (waiting ? <p className="seat-waiting">Waiting for the other</p>
           : flow.turn && !slidHere ? <p className={`seat-waiting seat-turn${flow.turn === seat ? " is-yours" : ""}`}>{flow.turn === seat ? "Your turn" : "Listening"}</p> : null)}
@@ -723,7 +745,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
       {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
       {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
       {naming && note && !typing && (scene === "naming" || finished) && <div className="edge-note">
-        <NotePile slot={seat} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Slide this note to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
+        <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Swipe this note up to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
@@ -758,16 +780,20 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
   const moveBelt = (value: number) => { beltRef.current = value; setBelt(value); };
   const settle = () => { setBelting(false); moveBelt(Math.round(Math.min(furthest, Math.max(0, beltRef.current)))); };
   // The same unit as the CSS --u, landscape or portrait.
-  const unit = () => portrait ? Math.min(1.25, window.innerWidth / 980, window.innerHeight / 1600) : Math.min(1, window.innerWidth / 1920, window.innerHeight / 1080);
+  const unit = () => side ? Math.min(1.25, window.innerHeight / 920, window.innerWidth / 1600)
+    : portrait ? Math.min(1.25, window.innerWidth / 980, window.innerHeight / 1600) : Math.min(1, window.innerWidth / 1920, window.innerHeight / 1080);
   const startBelt = () => { setBelting(true); setOpened(null); activity.current = Date.now(); };
   const onBeltDown = (event: React.PointerEvent) => {
     if (!browsing || !furthest || event.button !== 0) return;
     // Landscape: up and down a side margin. Portrait: along the top or bottom edge.
+    // On its side the table is turned a quarter left: its top edge is the screen's left, and moving
+    // along an edge is moving up or down the screen.
     const from = { id: event.pointerId, x: event.clientX, y: event.clientY, at: beltRef.current, moved: false,
-      side: event.clientX < window.innerWidth / 2 ? "left" as const : "right" as const, edge: event.clientY < window.innerHeight / 2 ? "top" as const : "bottom" as const };
+      side: event.clientX < window.innerWidth / 2 ? "left" as const : "right" as const,
+      edge: (side ? event.clientX < window.innerWidth / 2 : event.clientY < window.innerHeight / 2) ? "top" as const : "bottom" as const };
     const move = (next: PointerEvent) => {
       if (next.pointerId !== from.id) return;
-      const along = portrait ? next.clientX - from.x : next.clientY - from.y;
+      const along = side ? -(next.clientY - from.y) : portrait ? next.clientX - from.x : next.clientY - from.y;
       if (!from.moved && Math.abs(along) < 8) return;
       if (!from.moved) { from.moved = true; startBelt(); }
       activity.current = Date.now();
@@ -817,7 +843,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
         style={{ "--x": at.x, "--y": at.y, "--row": at.row, "--r": at.angle, "--o": at.opacity, "--i": i % BELT_PLACES } as React.CSSProperties}
         aria-label={`${plate.name ?? "An earlier dish"}: ${plate.components.map((item) => item.label).join(", ")}`}
         onClick={() => setOpened((current) => current === plate.id ? null : plate.id)}>
-        <SharedPlateArt food={plate.shapes} />
+        <SharedPlateArt food={plate.shapes} rimHue={rimHue(plate.id)} />
         <span className="earlier-name">{plate.name ?? "An earlier dish"}</span>
         {plate.id === lastKept && !naming && <span className="earlier-before">the pair before you</span>}
       </button>;
@@ -865,7 +891,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
     {keep.state === "error" && <p className="finished-note is-retry">{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
   </div>;
 
-  return <main ref={mainRef} className={`facing-table${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
+  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
     {ring}
@@ -874,7 +900,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
 
     {naming && <div className="shared-centre">
       <div className={`shared-plate${dish ? " has-dish" : ""}`} ref={sharedSvg}>
-        <SharedPlateArt food={dish?.shapes} animate label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
+        <SharedPlateArt food={dish?.shapes} animate painted={replay && !!dish} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
         {composition.state === "pending" && <p className="shared-status">Painting your plate…</p>}
         {composition.state === "error" && <div className="shared-status is-error" role="alert">
           <p>{composition.error}</p>

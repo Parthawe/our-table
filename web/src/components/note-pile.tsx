@@ -10,8 +10,9 @@ import { arrowArt, noteArt } from "./facing-setting";
 // still to come lie under it, a little askew, so the pile thins as the meal goes on. After a slide, the
 // next note waits dimmed until the other person has slid theirs.
 //
-// Drags are measured in the seat's own frame: seat A's half of the table is turned 180°, so a
-// movement on the screen is reversed before it moves the note.
+// Drags are measured in the seat's own frame: each half of the table is turned to face its person
+// (180° for seat A when the seats are top and bottom, ±90° when they sit left and right), so a
+// movement on the screen is turned back by that angle before it moves the note.
 
 const THROW = 70; // px (scaled by --u) a note must travel, or a quick flick, to count as a slide
 const FLICK = 0.4; // px per ms
@@ -24,7 +25,7 @@ const paper = (slot: Slot, note: Note) => {
   return { style: { "--paper": `url("${art.src}")`, "--aspect": art.aspect } as React.CSSProperties, light: art.light };
 };
 
-export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlide, onSlide, flyTo }: {
+export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlide, onSlide, flyTo, angle }: {
   slot: Slot;
   note: Note | null;
   next: Note | null; // shown dimmed under a slid note
@@ -34,6 +35,7 @@ export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlid
   canSlide: boolean;
   onSlide: (slot: Slot) => void;
   flyTo?: [number, number]; // where a slid note goes, in the seat's frame (the replay picks a direction)
+  angle?: number; // how far this seat's half is turned on screen, in degrees (default: 180 for A, 0 for B)
 }) {
   // The notes under this one, up to the naming note, the deepest first. Two show; a thick pile hides the rest.
   const at = note ? noteIndex(note.key) : -1;
@@ -42,12 +44,12 @@ export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlid
     {under.map((item) => <div key={item.key} className="note-under" aria-hidden="true" style={{ ...paper(slot, item).style, rotate: `${tilt[item.key]}deg` }} />)}
     {next && slid && <div className={`post-it is-next${paper(slot, next).light ? " is-light" : ""}`} aria-hidden="true" style={{ ...paper(slot, next).style, rotate: `${tilt[next.key]}deg` }}><p>{next.text}</p></div>}
     {/* Keyed by note, so each new note starts in place. */}
-    {note && <TopNote key={note.key} slot={slot} note={note} slid={slid} canSlide={canSlide} onSlide={onSlide} flyTo={flyTo} />}
+    {note && <TopNote key={note.key} slot={slot} note={note} slid={slid} canSlide={canSlide} onSlide={onSlide} flyTo={flyTo} angle={angle ?? (slot === "A" ? 180 : 0)} />}
   </div>;
 }
 
-function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
-  slot: Slot; note: Note; slid: boolean; canSlide: boolean; onSlide: (slot: Slot) => void; flyTo?: [number, number];
+function TopNote({ slot, note, slid, canSlide, onSlide, flyTo, angle }: {
+  slot: Slot; note: Note; slid: boolean; canSlide: boolean; onSlide: (slot: Slot) => void; flyTo?: [number, number]; angle: number;
 }) {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [thrown, setThrown] = useState<[number, number] | null>(null);
@@ -57,18 +59,21 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
   // A passed note goes up, away from its person, towards the middle of the table.
   const away = slid ? thrown ?? flyTo ?? [0, -900] : null;
 
-  const flip = slot === "A" ? -1 : 1;
+  // A screen movement in this seat's frame: turned back by the half's angle, divided by its scale.
+  const turn = (angle * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+  const toFrame = (sx: number, sy: number, scale: number) => [(sx * cos + sy * sin) / scale, (-sx * sin + sy * cos) / scale];
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (slid) return;
     const box = event.currentTarget.getBoundingClientRect();
-    const scale = box.width / event.currentTarget.offsetWidth || 1;
+    // The on-screen size over the drawn size (the box of a turned note swaps width and height).
+    const scale = Math.sqrt((box.width * box.height) / Math.max(1, event.currentTarget.offsetWidth * event.currentTarget.offsetHeight)) || 1;
     pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, scale };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const p = pointer.current;
     if (!p || p.id !== event.pointerId) return;
-    const dx = (event.clientX - p.x) * flip / p.scale, dy = (event.clientY - p.y) * flip / p.scale;
+    const [dx, dy] = toFrame(event.clientX - p.x, event.clientY - p.y, p.scale);
     // A note that can't go yet only gives a little, then springs back.
     setDrag(canSlide ? { x: dx, y: dy } : { x: dx * 0.15, y: dy * 0.15 });
   };
@@ -76,7 +81,7 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
     const p = pointer.current;
     if (!p || p.id !== event.pointerId) return;
     pointer.current = null;
-    const dx = (event.clientX - p.x) * flip / p.scale, dy = (event.clientY - p.y) * flip / p.scale;
+    const [dx, dy] = toFrame(event.clientX - p.x, event.clientY - p.y, p.scale);
     const distance = Math.hypot(dx, dy), speed = distance / Math.max(1, event.timeStamp - p.t);
     setDrag(null);
     // A tap passes the note on too (people at a touchscreen often tap rather than drag): it goes up,
@@ -97,7 +102,7 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
 
   const { style: paperStyle, light } = paper(slot, note);
   return <div role="button" tabIndex={0}
-    aria-label={canSlide ? `${note.text} Slide or tap this note when you're ready.` : note.text}
+    aria-label={canSlide ? `${note.text} Swipe it up or tap it when you're ready.` : note.text}
     className={`post-it${note.key === "intro" ? " is-intro" : ""}${light ? " is-light" : ""}${drag ? " is-dragging" : ""}${away ? " is-gone" : ""}${nudge ? ` nudge-${nudge % 2}` : ""}`}
     style={{ ...paperStyle, ...(away ? { translate: `${away[0]}px ${away[1]}px`, rotate: `${away[0] > 0 ? 14 : -14}deg` } : drag ? { translate: `${drag.x}px ${drag.y}px`, rotate: `${drag.x / 30}deg` } : {}) }}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { pointer.current = null; setDrag(null); }}
@@ -105,6 +110,6 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
     <p>{note.text}</p>
     {/* Alfonssette's arrow, turned to point up: tap it (or the note) to pass the note on. */}
     {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn arrow */}
-    <img className={`note-arrow${canSlide ? "" : " is-waiting"}`} src={arrowArt(slot)} alt="" draggable={false} />
+    {canSlide && <img className="note-arrow" src={arrowArt(slot)} alt="" draggable={false} />}
   </div>;
 }

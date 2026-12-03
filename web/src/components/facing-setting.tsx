@@ -70,11 +70,19 @@ const useSvgId = () => useId().replace(/:/g, "");
 // The shared plate (storyboard 08–10): Alfonssette's rim with both seats' flowers, and Claude's dish
 // painted in its white centre. An SVG, so the phone keepsake carries the rim with the dish.
 // animate: the dish paints in, one food after another (the table's own plate; not the ring or home).
-export function SharedPlateArt({ food, label, animate = false }: { food?: PlateShape[]; label?: string; animate?: boolean }) {
+// rimHue: turns the rim's colours (degrees), so the earlier plates in the ring are told apart at a
+// glance. painted: Alfonssette's own painted dish (storyboard frame 10) in place of the food library,
+// for the sample.
+export function SharedPlateArt({ food, label, animate = false, rimHue = 0, painted = false }: {
+  food?: PlateShape[]; label?: string; animate?: boolean; rimHue?: number; painted?: boolean;
+}) {
   const id = useSvgId();
+  if (painted) return <svg className="piece piece-shared" viewBox="0 0 400 400" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <image href={tableArt("ot_shared_dish-on-plate")} x="0" y="0" width="400" height="400" />
+  </svg>;
   return <svg className="piece piece-shared" viewBox="0 0 400 400" {...(food && label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
     <PaintFilters id={`${id}-food`} />
-    <image href={tableArt("ot_shared_plate")} x="0" y="0" width="400" height="400" />
+    <image href={tableArt("ot_shared_plate")} x="0" y="0" width="400" height="400" style={rimHue ? { filter: `hue-rotate(${rimHue}deg)` } : undefined} />
     {/* The food library draws inside a 150-unit circle; the drawn rim starts at 133. */}
     {food && <g className="shared-food" transform="translate(200 200) scale(0.84) translate(-200 -200)"><PaintedFood shapes={food} id={`${id}-food`} animate={animate} /></g>}
   </svg>;
