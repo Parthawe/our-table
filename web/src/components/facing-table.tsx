@@ -7,6 +7,8 @@ import { SeatStage, SharedPlateArt, frames, tableArt } from "./facing-setting";
 import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
+import type { Snapshot } from "../lib/speech/capture";
+import { settleSpeaker } from "../lib/speech/settle-speaker";
 import { FacingMicCheck } from "./facing-mic-check";
 import {
   NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
@@ -138,6 +140,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // One id per encounter, so a save retried after a lost answer can't leave a second plate.
   const contribution = useRef(newId("contribution"));
   const flowRef = useRef(flow);
+  const handoff = useRef(false);
+  const processed = useRef<{ turn: string | null; count: number }>({ turn: null, count: 0 });
+  const consumeFinals = useRef<(value: Snapshot, seat: Slot | null) => void>(() => {});
   const dishRef = useRef(false);
   const micRef = useRef(mic);
   const activity = useRef(0); // the last touch or voice, for the idle reset (set when the timer starts)
@@ -347,19 +352,40 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
 
   // One seat slides. When both have, the pair moves on once the second note has flown off.
   const commitSlide = useCallback((seat: Slot) => {
-    if (mannersRef.current[seat]) return; // a hidden card is on top of this seat's pile
+    if (mannersRef.current[seat] || handoff.current) return;
     const current = flowRef.current;
     const next = slide(current, seat, contextRef.current);
     if (next === current) return;
-    if (next.index === current.index) { setFlow(next); return; }
     const token = run.current;
-    setFlow({ ...current, slid: { A: true, B: true } });
-    // If the hidden key moved the pair on during the 320 ms, it has already done this.
-    window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; setFlow(next); enter(next.index, token); }, 320);
-  }, [enter]);
+    const apply = () => {
+      if (token !== run.current || flowRef.current.index !== current.index || flowRef.current.turn !== current.turn) return;
+      if (next.index === current.index) {
+        setFlow(next);
+        // The old recognizer is fully closed; new results can only belong to this seat.
+        if (micRef.current === "on" && NOTES[current.index]?.record) {
+          const key = NOTES[current.index].record;
+          void capture.startTurn(key === "meal" ? "meal_a" : key === "news" ? "meal_b" : "listening_a", next.turn!);
+        }
+        return;
+      }
+      setFlow({ ...current, slid: { A: true, B: true } });
+      window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; setFlow(next); enter(next.index, token); }, 320);
+    };
+    if (micRef.current === "on" && NOTES[current.index]?.record) {
+      handoff.current = true;
+      void settleSpeaker({
+        finish: () => capture.finishTurn(),
+        isCurrent: () => token === run.current && flowRef.current.index === current.index && flowRef.current.turn === current.turn,
+        consume: () => consumeFinals.current(capture.getSnapshot(), seat),
+        advance: apply,
+      }).catch(() => setMicError("Your last words could not finish. Try sliding the note again."))
+        .finally(() => { if (token === run.current) handoff.current = false; });
+    } else apply();
+  }, [enter, capture]);
 
   const reset = useCallback(() => {
-    run.current += 1;
+    run.current += 1; handoff.current = false;
+    processed.current = { turn: null, count: 0 };
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
@@ -388,13 +414,25 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (micRef.current === "ask" || micRef.current === "opening" || micRef.current === "check") return;
     // A hidden card up: the first press clears it, so staff can step in without skipping a question.
     if (mannersRef.current.A || mannersRef.current.B) { setManners({ A: null, B: null }); return; }
+    if (handoff.current) return;
     const current = flowRef.current;
     if (current.index >= NOTES.length - 1) { clearTable(); return; }
     // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
     if (current.index === noteIndex("q5") && !dishRef.current) { if (failedRef.current) reset(); return; }
     const next = advance(current);
-    setFlow(next); enter(next.index, run.current);
-  }, [enter, reset, clearTable]);
+    const token = run.current;
+    const apply = () => { setFlow(next); enter(next.index, token); };
+    if (micRef.current === "on" && NOTES[current.index]?.record) {
+      handoff.current = true;
+      void settleSpeaker({
+        finish: () => capture.finishTurn(),
+        isCurrent: () => token === run.current && flowRef.current.index === current.index,
+        consume: () => consumeFinals.current(capture.getSnapshot(), current.turn),
+        advance: apply,
+      }).catch(() => setMicError("Your last words could not finish. Try moving on again."))
+        .finally(() => { if (token === run.current) handoff.current = false; });
+    } else apply();
+  }, [enter, reset, clearTable, capture]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "PageDown" || event.key === "ArrowRight") { event.preventDefault(); hiddenKey(); } };
     window.addEventListener("keydown", onKey);
@@ -478,9 +516,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const recovering = useRef(0);
   const recordingNote = note?.record && !(flow.slid.A && flow.slid.B) ? note.key : null;
   useEffect(() => {
+    if (handoff.current) return;
     if (mic !== "on" || !recordingNote) { recovering.current = 0; return; }
     const turn = recordingNote === "q2" ? "meal_a" : recordingNote === "q3" ? "meal_b" : "listening_a";
-    if (snapshot.state === "off" && snapshot.turn === turn) { void capture.startTurn(turn, "A"); return; }
+    if (snapshot.state === "off" && snapshot.turn === turn) { void capture.startTurn(turn, flowRef.current.turn ?? "A"); return; }
     if (snapshot.failure && recovering.current < 3) {
       recovering.current += 1;
       // The words heard before the failure were already given to their seats.
@@ -505,26 +544,24 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   }, [mic, recordingNote]);
 
   // Each finished phrase goes to the seat whose channel carried more sound while it was spoken.
-  const processed = useRef<{ turn: string | null; count: number }>({ turn: null, count: 0 });
-  useEffect(() => {
-    if (processed.current.turn !== snapshot.turn) processed.current = { turn: snapshot.turn, count: 0 };
-    const fresh = snapshot.segments.slice(processed.current.count);
-    if (!fresh.length || !snapshot.turn) return;
-    processed.current.count = snapshot.segments.length;
+  const consumeSpeech = useCallback((value: Snapshot, turnSeat: Slot | null) => {
+    if (processed.current.turn !== value.turn) processed.current = { turn: value.turn, count: 0 };
+    const fresh = value.segments.slice(processed.current.count);
+    if (!fresh.length || !value.turn) return;
+    processed.current.count = value.segments.length;
     wordsAt.current = Date.now();
     const spent = energy.current;
     energy.current = [0, 0];
     // Taking turns, everything said belongs to the person whose turn it is; otherwise the louder
     // channel decides (attribute()).
-    const turnSeat = flowRef.current.turn;
     const assign = (heard: Heard, text: string): Heard => {
       if (!turnSeat) return attribute(heard, text, spent, Date.now());
       const words = text.trim();
       return words ? { ...heard, [turnSeat]: [...heard[turnSeat], words], lastAt: Date.now() } : heard;
     };
-    if (snapshot.turn === "meal_a" || snapshot.turn === "meal_b") {
+    if (value.turn === "meal_a" || value.turn === "meal_b") {
       // The meal and good-news answers: attribute each phrase here, so its seat is known for the symbols.
-      const key = snapshot.turn === "meal_a" ? "meals" : "news";
+      const key = value.turn === "meal_a" ? "meals" : "news";
       let heard = heardRef.current[key];
       const said: Record<Slot, string[]> = { A: [], B: [] };
       for (const segment of fresh) {
@@ -535,11 +572,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       }
       heardRef.current = { ...heardRef.current, [key]: heard };
       (key === "meals" ? setMeals : setNews)(heard);
-      liveSymbolsRef.current(snapshot.turn === "meal_a" ? "q2" : "q3", said);
+      liveSymbolsRef.current(value.turn === "meal_a" ? "q2" : "q3", said);
     } else setListens((current) => fresh.reduce((heard, segment) => assign(heard, segment.text), current));
     // Words aimed at the other person bring the kindness card to both plates. Nothing is kept.
     if (fresh.some((segment) => unkind(segment.text))) raiseRef.current("unkind", ["A", "B"]);
-  }, [snapshot.segments, snapshot.turn]);
+  }, []);
+
+  useEffect(() => { consumeFinals.current = consumeSpeech; }, [consumeSpeech]);
+  useEffect(() => { consumeSpeech(snapshot, flowRef.current.turn); }, [snapshot, consumeSpeech]);
 
   // ---- The dish --------------------------------------------------------------------------------
   useEffect(() => {
