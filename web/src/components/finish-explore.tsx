@@ -5,6 +5,7 @@ import type { MomaWork, PlateShape, SavedPlate, Slot } from "../lib/live-types";
 import { momaImage, workKind } from "../lib/moma-media";
 import { SharedPlateArt, tableArt } from "./facing-setting";
 import { SymbolDoodle } from "./symbol-doodle";
+import "./finish-explore.css";
 
 // The end of the encounter, from the team's build board (scenes 11 and 12), laid out on the board's own
 // 1440 × 900 stage and scaled as one piece to fit the screen, so nothing changes size against anything
@@ -98,9 +99,8 @@ export function FinishExplore(props: {
   rimHue: (id: string) => number;
   storedWorkFor: (plate: SavedPlate) => MomaWork | null;
   countdown?: React.ReactNode;
-  keepLine?: string;
 }) {
-  const { phase, layout, dish, painted, name, ingredients, symbols, texts, works, plates, lastKept, rimHue, storedWorkFor, countdown, keepLine } = props;
+  const { phase, layout, dish, painted, name, ingredients, symbols, texts, works, plates, lastKept, rimHue, storedWorkFor, countdown } = props;
   const [cards, setCards] = useState<Record<Slot, Card | null>>({ A: null, B: null });
   const [focus, setFocus] = useState<{ plate: SavedPlate; seat: Slot } | null>(null);
   const [viewport, setViewport] = useState({ w: 1440, h: 900 });
@@ -184,7 +184,8 @@ export function FinishExplore(props: {
       <button type="button" className="fx-rim" aria-label="What each of you kept" onClick={open({ kind: "rim" })} />
       <button type="button" className="fx-centre" aria-label="What's on the plate" onClick={open({ kind: "dish" })} />
     </div>}
-    {SEATS.map((seat) => <Faced key={seat} seat={seat} cx={seat === "A" ? 215 : 1225} cy={CY} w={760} h={330} className="fx-column">
+    {/* Each column sits toward one end of its edge; the keep note waits at the other end. */}
+    {SEATS.map((seat) => <Faced key={seat} seat={seat} cx={seat === "A" ? 215 : 1225} cy={seat === "A" ? 390 : 510} w={640} h={330} className="fx-column">
       {cards[seat]?.kind === "work" ? null : <>
         <div className="fx-name"><span>{name || "Your dish"}</span><small>{ingredients}</small></div>
         <div className="fx-works">
@@ -200,14 +201,11 @@ export function FinishExplore(props: {
       const card = cards[seat];
       if (!card) return null;
       const wide = card.kind === "work";
-      return <Faced key={`card-${seat}`} seat={seat} cx={wide ? (seat === "A" ? 215 : 1225) : seat === "A" ? 340 : 1100} cy={CY} w={wide ? 760 : 420} h={wide ? 330 : 200}
+      return <Faced key={`card-${seat}`} seat={seat} cx={wide ? (seat === "A" ? 215 : 1225) : seat === "A" ? 340 : 1100} cy={wide ? (seat === "A" ? 390 : 510) : CY} w={wide ? 640 : 420} h={wide ? 330 : 200}
         className={`fx-card${wide ? " is-work" : ""}`}>
         <div role="dialog" aria-label="More about this" onClick={(event) => event.stopPropagation()}>{cardBody(seat, card)}</div>
       </Faced>;
     })}
-    {keepLine && SEATS.map((seat) => <Faced key={`keep-${seat}`} seat={seat} cx={seat === "A" ? 60 : 1380} cy={CY} w={600} h={44} className="fx-edge">
-      <span style={{ color: seatColour(seat) }}>{keepLine}</span>
-    </Faced>)}
   </>;
 
   // ---- Scene 12 -------------------------------------------------------------------------------
@@ -220,13 +218,13 @@ export function FinishExplore(props: {
       const lane = fill(lanes[laneIndex]);
       if (!lane.length) return null;
       const x = seat === "A" ? 250 : 1190;
-      return <div key={seat} className={`fx-lane fx-lane-${laneIndex ? "up" : "down"}${focus ? " is-paused" : ""}`} style={{ left: x - 105, width: 210, "--n": lane.length } as CSSProperties}>
+      return <div key={seat} className={`fx-lane fx-lane-${laneIndex ? "up" : "down"}${focus ? " is-paused" : ""}`} style={{ left: x - 130, width: 260, "--n": lane.length } as CSSProperties}>
         <div className="fx-lane-track">
           {[...lane, ...lane].map((plate, i) => <button key={`${plate.id}-${i}`} type="button" className={`fx-lane-plate${plate.id === lastKept ? " is-new" : ""}`}
             aria-label={`${plate.name ?? "An earlier dish"}: open it`} aria-hidden={i >= lane.length ? true : undefined} tabIndex={i >= lane.length ? -1 : undefined}
-            onClick={(event) => { event.stopPropagation(); setFocus({ plate, seat: tapper(event) }); }}>
+            style={{ rotate: `${face(seat)}deg` }} onClick={(event) => { event.stopPropagation(); setFocus({ plate, seat: tapper(event) }); }}>
             <PlateImage plate={plate} size={170} rimHue={rimHue(plate.id)} />
-            <span style={{ rotate: `${face(seat)}deg` }}>{plate.name ?? "An earlier dish"}</span>
+            <span>{plate.name ?? "An earlier dish"}</span>
           </button>)}
         </div>
       </div>;
@@ -238,7 +236,8 @@ export function FinishExplore(props: {
       <div className="fx-dish" style={{ left: CX - 170, top: CY - 210, width: 340, height: 340 }}>
         <SharedPlateArt food={dish.shapes} painted={painted} label={name || "Your dish"} />
       </div>
-      <Faced seat={null} cx={CX} cy={CY + 175} w={520} h={110} className="fx-ours-words">
+      {/* Upright for whoever looks at the screen: when the stage stands tall, this turns back. */}
+      <Faced seat={null} cx={tall ? CX + 230 : CX} cy={tall ? CY : CY + 175} w={520} h={110} className="fx-ours-words" style={{ rotate: tall ? "-90deg" : "0deg" }}>
         <p className="fx-ours-name">{name || "Your dish"}</p>
         {countdown}
       </Faced>

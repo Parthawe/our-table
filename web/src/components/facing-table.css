@@ -240,7 +240,14 @@
 /* At the finish the keyboards have gone, so the keep note moves to the middle of each person's near
    edge, clear of the corners (where it was cut off) and of the finish in the centre. Standing
    vertical, the framed work's caption reaches the bottom edge, so there it stays to the right. */
-.facing-table.is-finished .edge-note { right: auto; left: 50%; translate: -50% 0; }
+/* At the finish each person's column runs along their edge (finish-explore), so the keep note waits at
+   the far end of that edge: the bottom of the screen for A, the top for B, facing them. */
+.facing-table.is-finished .edge-note { right: calc(30 * var(--u)); left: auto; translate: none; }
+/* Once both keep, each edge says "Plates from the other pairs who sat here" (finish-explore) and the
+   centre says what happens next, so the kept line steps aside. */
+.facing-table.is-finished .seat-finished-note:not(.is-retry) { display: none; }
+/* The finish draws its own dish on the final mat. */
+.facing-table.is-finished .shared-centre { opacity: 0; pointer-events: none; transition: opacity 600ms ease-out; }
 .is-tall:not(.is-side).is-finished .edge-note { left: auto; right: calc(64 * var(--u)); translate: none; }
 .is-tall:not(.is-side) .seat-finished-note { left: auto; right: calc(40 * var(--u)); translate: none; max-width: calc(250 * var(--u)); }
 

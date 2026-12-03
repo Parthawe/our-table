@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import "./facing-table.css";
-import { SeatStage, SharedPlateArt, frames, tableArt } from "./facing-setting";
+import { SeatStage, SharedPlateArt, tableArt } from "./facing-setting";
 import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
 import { FacingMicCheck } from "./facing-mic-check";
-import { MomaMore } from "./moma-more";
 import {
   NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, startPhrases, typeLetter, type FlowState, type Heard, type Phrases, type SharedName, type SlideContext,
@@ -16,6 +15,7 @@ import {
 import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } from "../lib/table-backend";
 import { sameWord } from "../lib/symbol-words";
 import { SymbolDoodle, SymbolPencil } from "./symbol-doodle";
+import { FinishExplore, type ExploreSymbol } from "./finish-explore";
 import { createReplayBackend, replayEarlierPlates, replayNews, replayTexts } from "../lib/replay";
 import type { Listening, TableSymbol, TableWords } from "../lib/table-words-types";
 import { dishPng } from "../lib/dish-png";
@@ -115,7 +115,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [moma, setMoma] = useState<MomaWork | null>(null);
   // The works after the first, swiped through beside the main frame (moma-more.tsx).
   const [momaMore, setMomaMore] = useState<MomaWork[]>([]);
-  const [momaShape, setMomaShape] = useState<"landscape" | "portrait">("landscape");
   const [keep, setKeep] = useState<KeepState>({ state: "none" });
   const [replayDone, setReplayDone] = useState(false);
   const [mergedAt, setMergedAt] = useState(false);
@@ -132,7 +131,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   useEffect(() => { askRef.current = ask; }, [ask]);
   const [earlier, setEarlier] = useState<SavedPlate[]>([]);
   const [clearing, setClearing] = useState(false);
-  const [opened, setOpened] = useState<string | null>(null);
   // Hidden cards (lib/table-manners.ts): one per seat at most, on top of that seat's pile.
   const [manners, setManners] = useState<Record<Slot, MannersCard | null>>({ A: null, B: null });
   const mannersRef = useRef(manners);
@@ -369,8 +367,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     run.current += 1;
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
-    composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaMore([]); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
-    setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false);
+    composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaMore([]); setKeep({ state: "none" }); setMergedAt(false);
+    setAsk(null); setClearing(false); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); cueRef.current = null;
     spoken.current = { note: "", phrases: startPhrases() };
@@ -384,7 +382,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (clearingRef.current) return;
     clearingRef.current = true;
     const token = run.current;
-    setClearing(true); setOpened(null);
+    setClearing(true);
     const left = keepRef.current;
     window.setTimeout(() => { clearingRef.current = false; if (token !== run.current) return; reset(); setLastKept(left); then?.(); }, CLEAR_MS);
   }, [reset]);
@@ -767,15 +765,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       await speak("B", 3000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
       await until(() => act().scene === "naming"); await wait(1600);
       await typeWord("A", "Dish "); await typeWord("B", "C"); await wait(900); await bothSlide(); // Q5: the sample dish is Dish C
-      await wait(3000); await bothSlide(); // keep
-      await wait(6000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
+      await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
+      await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
     return () => { cancelled = true; };
   }, [replay, replayDone]);
 
   // ---- The table -----------------------------------------------------------------------------
   const typing = !!ask && ask.seats.some((seat) => !ask.done[seat]);
-  const foodsOf = (seat: Slot) => dish?.components.filter((item) => item.source_slot === seat).map((item) => item.label).join(" · ") ?? "";
   // A hidden card lies on top of the pile (or by the edge once the plates have merged) until this
   // person slides it away. It uses the keep note's paper; the dashed tape marks it as not a question.
   const cardFor = (seat: Slot): MannersCard | null => manners[seat] ?? (nameBad && naming && !finished ? { kind: "name", text: MANNERS_TEXT.name, seats: SEATS } : null);
@@ -850,73 +847,38 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
 
   // ---- Earlier pairs' plates ---------------------------------------------------------------------
   const keptId = keep.state === "saved" ? keep.plateId : undefined;
-  // While this pair's plate is on the centre it isn't in the ring yet; it joins as the table clears.
+  // While this pair's plate is on the centre it isn't among the others yet; it joins as the table clears.
   const ringPlates = earlier.filter((plate) => clearing || !finished || plate.id !== keptId).slice(0, MAX_EARLIER);
-  const openedAt = ringPlates.findIndex((plate) => plate.id === opened);
-  useEffect(() => {
-    if (!opened) return;
-    const timer = window.setTimeout(() => setOpened(null), 12000);
-    return () => window.clearTimeout(timer);
-  }, [opened]);
-  const foodsIn = (plate: SavedPlate, seat: Slot) => plate.components.filter((item) => item.source_slot === seat).map((item) => item.label).join(" · ");
 
-  // The earlier pairs' plates come out only at the end (Parth, December 2): until then the table holds
-  // just the two seat plates. At the finish they appear as a centred row under the plate, the newest
-  // in the middle, and stay until the table is cleared. Tapping one shows what that pair made.
-  const FINISH_ROW = 7, ROW_STEP = 128;
-  const rowPlates = ringPlates.slice(0, FINISH_ROW);
-  const rowX = (i: number) => (i === 0 ? 0 : i % 2 ? Math.ceil(i / 2) : -i / 2) * ROW_STEP; // 0, +1, -1, +2, -2…
-  const openedPlate = openedAt >= 0 && openedAt < rowPlates.length ? rowPlates[openedAt] : null;
-  // The earlier plates come out only once this pair has kept their own plate.
-  const showRow = keep.state === "saved" && rowPlates.length > 0;
-  const finishRow = showRow && <div className="finish-row" role="group" aria-label="Earlier pairs' plates">
-    {rowPlates.map((plate, i) => <button key={plate.id} type="button"
-      className={`finish-plate${opened === plate.id ? " is-open" : ""}${plate.id === lastKept ? " is-new" : ""}`}
-      style={{ "--x": rowX(i), "--i": i } as React.CSSProperties}
-      aria-label={`${plate.name ?? "An earlier dish"}: ${plate.components.map((item) => item.label).join(", ")}`}
-      onClick={() => setOpened((current) => current === plate.id ? null : plate.id)}>
-      <SharedPlateArt food={plate.shapes} rimHue={rimHue(plate.id)} />
-      <span className="earlier-name">{plate.name ?? "An earlier dish"}</span>
-      {plate.id === lastKept && <span className="earlier-before">the pair before you</span>}
-    </button>)}
-    {openedPlate && <div className="finish-card" role="status" style={{ "--x": Math.max(-300, Math.min(300, rowX(openedAt))) } as React.CSSProperties}>
-      <p className="earlier-card-name">{openedPlate.name ?? "An earlier dish"}</p>
-      <p className="earlier-card-foods"><span className="by-a">{foodsIn(openedPlate, "A")}</span> + <span className="by-b">{foodsIn(openedPlate, "B")}</span></p>
-      <p className="earlier-card-how">{openedPlate.combination_explanation}</p>
-    </div>}
-  </div>;
-
-  // The matched work sits in Alfonssette's painted frame, landscape or portrait by its own shape.
-  const frame = frames[momaShape];
+  // ---- The finish (build board scenes 11 and 12) ------------------------------------------------
+  // Explore while the keep note waits; once both keep, the plates from the other pairs. In the replay
+  // the conversation's symbols are the table's painted ones; at a live table, what Claude drew.
+  const REPLAY_SYMBOLS: ExploreSymbol[] = [
+    ...["chef-hat", "domino", "key", "microphone", "cocoa-pod"].map((art) => ({ seat: "A" as const, word: art.replace("-", " "), art: `ot_symbol_fonsi_${art}` })),
+    ...["school-bag", "lunchbox", "envelope", "train-ticket", "sketchbook"].map((art) => ({ seat: "B" as const, word: art.replace("-", " "), art: `ot_symbol_parth_${art}` })),
+  ];
+  const typedMealOf = (seat: Slot) => ask?.done[seat] ? nameText(ask.text[seat]) : "";
+  const exploreTexts = {
+    meal: { A: typedMealOf("A") || heardText(meals, "A"), B: typedMealOf("B") || heardText(meals, "B") },
+    news: { A: heardText(news, "A"), B: heardText(news, "B") },
+    kept: { A: heardText(listens, "A"), B: heardText(listens, "B") },
+  };
+  const storedWorkFor = (plate: SavedPlate) => storedWork((momaSnapshot as MomaSnapshot).works,
+    plate.components.flatMap((item) => item.label.toLowerCase().split(/[^a-z]+/)).filter((word) => word.length > 2), []);
   const finishedCard = <div className="finished-card">
-    <div className="finished-words">
-      <p className="finished-name">{nameText(name) || "Our dish"}</p>
-      {words ? <p className="finished-foods">{words.ingredients}</p> : <p className="finished-foods"><span className="by-a">{foodsOf("A")}</span> + <span className="by-b">{foodsOf("B")}</span></p>}
-      {showRow && <p className="finished-invite">Tap an earlier plate below to see what that pair made.</p>}
-    </div>
-    {moma && <figure className={`finished-moma is-${momaShape}`} style={{ aspectRatio: frame.aspect } as React.CSSProperties}>
-      {moma.thumbnail && /^https:\/\//.test(moma.thumbnail) && (
-        // eslint-disable-next-line @next/next/no-img-element -- MoMA's own image host
-        <img className="moma-work" src={moma.thumbnail} alt={`${moma.title} by ${moma.artist}`}
-          style={{ left: `${(frame.hole.left - 0.02) * 100}%`, top: `${(frame.hole.top - 0.02) * 100}%`, width: `${(1.04 - frame.hole.left - frame.hole.right) * 100}%`, height: `${(1.04 - frame.hole.top - frame.hole.bottom) * 100}%` }}
-          onLoad={(event) => { const { naturalWidth: w, naturalHeight: h } = event.currentTarget; if (w && h) setMomaShape(w >= h ? "landscape" : "portrait"); }} />)}
-      {!(moma.thumbnail && /^https:\/\//.test(moma.thumbnail)) && <span className="moma-untitled" style={{ left: `${frame.hole.left * 100}%`, top: `${frame.hole.top * 100}%`, width: `${(1 - frame.hole.left - frame.hole.right) * 100}%`, height: `${(1 - frame.hole.top - frame.hole.bottom) * 100}%` }}>{moma.title}</span>}
-      {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn frame */}
-      <img className="moma-frame" src={tableArt(frame.file)} alt="" draggable={false} />
-      <figcaption>{(moma.match === "claude" || moma.match === "mood") && moma.connection && <span className="moma-connection">{moma.connection}</span>}
-        {moma.title}, {moma.artist}, {moma.date} · MoMA collection<br />
-        <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link></figcaption>
-    </figure>}
-    {moma && momaMore.length > 0 && <MomaMore works={momaMore} />}
-    {!moma && <Link className="finished-credits is-alone" href="/credits">All credits &amp; public-domain references ›</Link>}
-    {keep.state === "saved" && keep.keepsake && <figure className="finished-keep">
-      <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
-      <figcaption>Scan to keep the dish</figcaption>
-    </figure>}
-    {/* What happens next, so the end isn't a mystery: the plate joins the table and it is set again. */}
-    {keep.state === "saved" && !clearing && <ClearCountdown key={keep.plateId} seconds={replay ? 5 : 20} />}
-    {/* "Kept" and a failed keep are said at each person's edge (seatHalf), not here. */}
-    {finishRow}
+    <FinishExplore phase={keep.state === "saved" ? "plates" : "explore"} layout={side ? "side" : portrait ? "tall" : "stacked"}
+      dish={dish ?? null} painted={replay} name={nameText(name)} ingredients={words?.ingredients ?? dish?.components.map((item) => item.label).join(" · ") ?? ""}
+      symbols={replay ? REPLAY_SYMBOLS : symbols.map(({ seat, word, d }) => ({ seat, word, d }))} texts={exploreTexts}
+      works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor}
+      countdown={keep.state === "saved" && !clearing ? <>
+        {keep.keepsake && <figure className="finished-keep">
+          <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
+          <figcaption>Scan to keep the dish</figcaption>
+        </figure>}
+        {/* What happens next, so the end isn't a mystery: the plate joins the table and it is set again. */}
+        <ClearCountdown key={keep.plateId} seconds={replay ? 10 : 20} />
+      </> : null} />
+    <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
   </div>;
 
   return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
