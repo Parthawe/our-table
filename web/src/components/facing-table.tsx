@@ -347,7 +347,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
 
   // One seat slides. When both have, the pair moves on once the second note has flown off.
   const commitSlide = useCallback((seat: Slot) => {
-    if (mannersRef.current[seat]) return; // a hidden card is on top of this seat's pile
+    if (mannersRef.current[seat] || clearingRef.current) return; // a hidden card is on top of this seat's pile
     const current = flowRef.current;
     const next = slide(current, seat, contextRef.current);
     if (next === current) return;
@@ -632,6 +632,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
 
   // ---- Keeping it --------------------------------------------------------------------------------
   const kept = index >= NOTES.length;
+  const finishPrivate = () => {
+    // Do not imply that already-saved records were removed.
+    if (kept || keep.state !== "none" || clearingRef.current) return;
+    run.current += 1; // Cancel a queued second Keep tap before it can save.
+    clearTable();
+  };
   useEffect(() => {
     if (!kept || !dish || keep.state !== "none") return;
     const token = run.current;
@@ -827,6 +833,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           {note.key === "keep" ? "Keep it" : "Done"}
         </button>}
       </div>}
+      {naming && note?.key === "keep" && !kept && keep.state === "none" && <button type="button" className="finish-private" onClick={finishPrivate}>Finish without saving</button>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
