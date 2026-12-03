@@ -132,3 +132,7 @@ body:has(.quiet-page) .site-header { display: none; }
 .credits-page .credits-list { list-style: disc; padding-left: 22px; gap: 8px; }
 .credits-page .credits-list li { display: list-item; line-height: 1.5; }
 .credits-page li span, .credits-note { font-size: 19px; color: #5b5348; }
+
+/* Home and credits: one quiet link to /about, the art of the table. */
+.home-about { margin-top: 24px; font-family: var(--font-caveat), cursive; font-size: 24px; color: #1f3d86; text-decoration: none; }
+.home-about:hover { text-decoration: underline; }

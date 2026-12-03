@@ -1,0 +1,200 @@
+/* /about: the art of Our Table. Everything sits on the table's paper (curation.css sets the page
+   background) and every visible word is in Caveat, the table's hand. Seat A is coral, seat B cobalt. */
+.about-page, .about-viewer {
+  --about-ink: #33281f;
+  --about-muted: #5b5348;
+  --about-coral: #a8402f;
+  --about-cobalt: #1f3d86;
+  --about-blue: #2c55b5;
+  font-family: var(--font-caveat), cursive;
+  color: var(--about-ink);
+}
+.about-page { padding-block: 40px 56px; overflow-x: clip; }
+.about-page button { font: inherit; color: inherit; }
+.about-page p { margin: 0; font-size: 24px; line-height: 1.3; }
+.about-page h1, .about-page h2, .about-page h3 { font-family: var(--font-caveat), cursive; font-weight: 600; letter-spacing: 0; line-height: 1; color: var(--about-cobalt); }
+.about-coral { color: var(--about-coral); }
+.about-cobalt { color: var(--about-cobalt); }
+
+.about-head { text-align: center; }
+.about-head h1 { margin: 0; font-size: clamp(56px, 7vw, 88px); }
+.about-page .about-byline { margin-top: 10px; font-size: 30px; }
+.about-page .about-hint { margin: 10px auto 0; max-width: 34ch; color: var(--about-muted); }
+
+.about-section { margin-top: 72px; }
+.about-section > h2 { margin: 0 0 20px; font-size: clamp(38px, 4.4vw, 52px); text-align: center; }
+.about-page .about-aside { max-width: 52ch; margin: 16px auto 0; text-align: center; color: var(--about-muted); }
+
+/* ---- A drawing as a button ---- */
+.about-piece {
+  display: block; padding: 0; border: 0; background: none; cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms ease-out;
+}
+.about-piece img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+.about-piece:hover:not(.ap-placemat, .ap-glow) { transform: translateY(-4px) rotate(-1.5deg); }
+.about-piece:focus-visible { outline: 3px dashed var(--about-blue); outline-offset: 4px; border-radius: 6px; }
+
+/* ---- One place setting: the table's own layout (facing-table.css), every piece centred on its
+   spot in a 3:2 stage. The napkin, glow and cup reach past the stage, as on the table. ---- */
+.about-seats { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.about-seat { margin: 0; }
+.about-stage { position: relative; width: 84%; aspect-ratio: 3 / 2; margin: 9% auto 7%; }
+.about-stage .about-piece { position: absolute; translate: -50% -50%; }
+.ap-placemat { left: 50%; top: 50%; width: 82%; }
+.ap-glow { left: 50%; top: 51.5%; width: 90%; }
+.ap-plate { left: 50%; top: 51.5%; width: 51.6%; }
+.ap-napkin { left: 3.3%; top: 51.5%; height: 77%; }
+.ap-fork { left: 19.1%; top: 49%; height: 66%; }
+.ap-knife { left: 79.6%; top: 49%; height: 66%; }
+.ap-cup { left: 91%; top: 10%; width: 18%; }
+.about-seat figcaption { text-align: center; font-size: 30px; font-weight: 600; }
+.about-seat-a figcaption { color: var(--about-coral); }
+.about-seat-b figcaption { color: var(--about-cobalt); }
+
+/* The setting is laid one piece at a time when it comes into view (LaidStage): placemat, glow, plate,
+   napkin, fork, knife, cup. Backwards fill only, so the hover lift still works once a piece has landed. */
+.about-stage.is-waiting .about-piece { opacity: 0; }
+.about-stage.is-laid .about-piece { animation: about-lay 650ms cubic-bezier(.3, 1.3, .5, 1) backwards; animation-delay: calc(150ms + var(--i) * 170ms); }
+@keyframes about-lay { from { opacity: 0; transform: translateY(-18px) rotate(-4deg) scale(1.05); } }
+/* The glow breathes, as it does while someone talks. */
+.ap-glow img { animation: about-breathe 3.2s ease-in-out infinite; }
+@keyframes about-breathe { 50% { opacity: 0.7; } }
+
+/* ---- What it is: three short paragraphs beside the painted dish ---- */
+.about-what { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 340px); gap: 40px; align-items: center; }
+.about-what-text h2 { margin: 0 0 16px; font-size: clamp(38px, 4.4vw, 52px); }
+.about-what-text p + p { margin-top: 14px; }
+.about-what-dish { width: 100%; rotate: 4deg; }
+
+/* ---- The notes, fanned: each seat's six post-its, a little turned, overlapping ---- */
+.about-fan + .about-fan { margin-top: 28px; }
+.about-page .about-fan-name { text-align: center; font-size: 30px; font-weight: 600; }
+.about-fan-a .about-fan-name { color: var(--about-coral); }
+.about-fan-b .about-fan-name { color: var(--about-cobalt); }
+.about-fan ul { list-style: none; margin: 8px 0 0; padding: 18px 0 28px; display: flex; justify-content: center; }
+/* Six notes overlapping by 16px fill the row exactly at most, so the fan never runs off the page. */
+.about-fan li { position: relative; width: min(168px, calc((100% + 96px) / 6 - 2px)); flex: none; margin-inline: -8px; }
+.about-fan li:nth-child(1) { rotate: -9deg; translate: 0 18px; }
+.about-fan li:nth-child(2) { rotate: -5deg; translate: 0 6px; }
+.about-fan li:nth-child(3) { rotate: -1.5deg; }
+.about-fan li:nth-child(4) { rotate: 2deg; }
+.about-fan li:nth-child(5) { rotate: 5.5deg; translate: 0 6px; }
+.about-fan li:nth-child(6) { rotate: 9deg; translate: 0 18px; }
+.about-fan li:hover, .about-fan li:focus-within { z-index: 2; }
+.about-fan .about-piece.is-note { width: 100%; }
+.about-fan-arrow { position: absolute; left: 30%; bottom: -26px; width: 56%; z-index: 1; }
+
+/* A post-it's question, written on its paper. Sized by the note's own width, so it scales with it. */
+.about-piece.is-note, .about-viewer-art.is-note { position: relative; container-type: inline-size; }
+.about-note-text {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 13% 14% 16%; text-align: center; font-family: var(--font-caveat), cursive;
+  font-size: 9.6cqi; font-weight: 500; line-height: 1.04; color: #33281f; pointer-events: none;
+}
+.about-note-text.is-light { color: #fffaf0; }
+
+/* ---- The plates: each seat's plate white, then in colour; the shared plate empty, then painted ---- */
+.about-plates { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 28px; align-items: center; }
+.about-plate-pair { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.about-plate-pair .about-piece { width: 112%; }
+.about-plate-pair .about-piece:first-child { rotate: -5deg; }
+.about-plate-pair .about-piece:nth-child(2) { rotate: 4deg; translate: -12% 0; }
+.about-page .about-plate-pair p, .about-page .about-plate-shared > p { grid-column: 1 / -1; margin-top: 12px; text-align: center; font-size: 22px; color: var(--about-muted); }
+.about-plate-pair-a p { color: var(--about-coral); }
+.about-plate-pair-b p { color: var(--about-cobalt); }
+.about-name-line { width: 90%; margin: 14px auto 0; cursor: zoom-in; }
+
+/* ---- The frames, hung in a row ---- */
+.about-frames { display: flex; justify-content: center; align-items: flex-end; gap: 22px; }
+.about-frames .about-piece { width: 22%; max-width: 210px; }
+.about-frames .about-piece:nth-child(1) { rotate: -3deg; }
+.about-frames .about-piece:nth-child(2) { rotate: 2deg; }
+.about-frames .about-piece:nth-child(3) { rotate: 3deg; }
+.about-frames .about-piece:nth-child(4) { rotate: -2deg; }
+
+/* ---- The film: a <video> once ABOUT_VIDEO_SRC is set, a drawn card until then ---- */
+.about-video { display: block; width: min(100%, 880px); aspect-ratio: 16 / 9; margin: 0 auto; border-radius: 6px; background: #efe0c9; }
+.about-film-card { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.about-film-frame { position: relative; width: min(100%, 460px); aspect-ratio: 652 / 603; rotate: -1.5deg; }
+.about-film-frame img { position: absolute; display: block; -webkit-user-drag: none; user-select: none; }
+.about-film-border { inset: 0; width: 100%; height: 100%; }
+/* The dish sits in the frame's opening (measured from the drawing, as in facing-setting.tsx). */
+.about-film-dish { left: 18.3%; top: 21.9%; width: calc(100% - 18.3% - 19.9%); height: calc(100% - 21.9% - 24.5%); object-fit: contain; background: #f3e6d3; }
+.about-page .about-film-card p { font-size: 30px; color: var(--about-cobalt); }
+
+/* ---- Who made it ---- */
+.about-people { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 760px; margin: 0 auto; text-align: center; }
+.about-person h3 { margin: 0 0 6px; font-size: 48px; }
+.about-person-a h3 { color: var(--about-coral); }
+.about-person-b h3 { color: var(--about-cobalt); }
+.about-person p + p { margin-top: 8px; }
+.about-page .about-placeholder { padding: 8px 12px; border: 2px dashed #c2793a; border-radius: 6px; font-size: 20px; color: #8a4b1c; }
+
+/* ---- The way on: three post-its ---- */
+.about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 28px; margin-top: 72px; }
+.about-links a {
+  display: grid; place-items: center; width: 168px; aspect-ratio: 266 / 216; padding: 14px 18px 22px;
+  background: center / 100% 100% no-repeat; text-align: center; text-decoration: none;
+  font-size: 28px; font-weight: 600; line-height: 1.05; color: #33281f; transition: transform 200ms ease-out;
+}
+.about-links a:nth-child(1) { background-image: url("../../../public/table/ot_note_seatA_2-q2.webp"); rotate: -4deg; }
+.about-links a:nth-child(2) { background-image: url("../../../public/table/ot_note_seatB_2-q2.webp"); aspect-ratio: 224 / 223; rotate: 3deg; }
+.about-links a:nth-child(3) { background-image: url("../../../public/table/ot_note_seatA_4-q4.webp"); aspect-ratio: 284 / 257; rotate: -2deg; }
+.about-links a:hover { transform: translateY(-4px); }
+.about-links a:focus-visible { outline: 3px dashed var(--about-blue); outline-offset: 4px; }
+
+/* ---- The viewer: one drawing, large, on the table's paper ---- */
+.about-viewer {
+  width: min(100% - 32px, 760px); max-width: none; max-height: calc(100svh - 32px); padding: 20px 20px 16px;
+  border: 0; border-radius: 10px; background: #efe0c9 url("../../../public/table/ot_background.webp") center / 640px repeat;
+  overflow: auto;
+}
+.about-viewer::backdrop { background: rgb(38 30 22 / 0.6); }
+.about-viewer[open] { animation: about-open 220ms ease-out; }
+@keyframes about-open { from { opacity: 0; transform: scale(0.97); } }
+.about-viewer-figure { margin: 0; display: grid; gap: 12px; justify-items: center; text-align: center; }
+.about-viewer-art { position: relative; width: min(100%, calc(60svh * var(--wide))); max-width: 100%; }
+.about-viewer-art img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.about-viewer figcaption { display: grid; gap: 2px; max-width: 46ch; }
+.about-viewer-title { font-size: 34px; font-weight: 600; line-height: 1.05; color: var(--about-cobalt); }
+.about-viewer-line { font-size: 22px; line-height: 1.25; color: var(--about-ink); }
+.about-viewer-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-top: 14px; }
+.about-viewer-controls button {
+  min-height: 44px; padding: 4px 18px; border: 2px solid var(--about-cobalt); border-radius: 99px; background: #fffaf0;
+  font: inherit; font-size: 24px; font-weight: 600; line-height: 1; color: var(--about-cobalt); cursor: pointer;
+}
+.about-viewer-controls button:hover { background: #dfe6f6; }
+.about-viewer-controls .about-viewer-close { background: var(--about-blue); border-color: var(--about-blue); color: #fff; }
+.about-viewer-controls .about-viewer-close:hover { background: var(--about-cobalt); }
+.about-viewer-controls button:focus-visible { outline: 3px dashed var(--about-coral); outline-offset: 3px; }
+.about-viewer-count { min-width: 5.5em; font-size: 22px; color: var(--about-muted); }
+
+/* ---- Phone ---- */
+@media (max-width: 760px) {
+  .about-page { padding-block: 24px 40px; }
+  .about-page p { font-size: 22px; }
+  .about-section { margin-top: 56px; }
+  .about-seats { grid-template-columns: 1fr; gap: 8px; }
+  .about-what { grid-template-columns: 1fr; gap: 24px; }
+  .about-what-text h2 { text-align: center; }
+  .about-what-dish { width: min(72%, 300px); margin: 0 auto; }
+  .about-fan ul { flex-wrap: wrap; row-gap: 10px; padding-bottom: 32px; }
+  .about-fan li { width: 47%; margin-inline: -1%; translate: none !important; }
+  .about-plates { grid-template-columns: 1fr; gap: 36px; }
+  .about-plate-shared { order: -1; }
+  .about-plate-pair { width: min(100%, 420px); margin: 0 auto; }
+  .about-frames { flex-wrap: wrap; gap: 18px 8%; }
+  .about-frames .about-piece { width: 42%; }
+  .about-people { grid-template-columns: 1fr; }
+  .about-links a { width: 140px; font-size: 25px; }
+  .about-viewer { padding: 16px 14px 12px; }
+  .about-viewer-title { font-size: 30px; }
+  .about-viewer-line { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-stage.is-laid .about-piece, .ap-glow img, .about-viewer[open] { animation: none; }
+  .about-piece, .about-links a { transition: none; }
+  .about-piece:hover:not(.ap-placemat, .ap-glow), .about-links a:hover { transform: none; }
+}
