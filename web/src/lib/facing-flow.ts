@@ -19,13 +19,13 @@ export type Note = {
 };
 
 export const NOTES: readonly Note[] = [
-  { key: "intro", text: "When you're ready, swipe this note up. The next one comes when you've both done yours. Try it", spoken: false, record: null },
+  { key: "intro", text: "When you're ready, swipe this note to the right. The next one comes when you've both done yours. Try it", spoken: false, record: null },
   { key: "q1", text: "What did you eat today, and where were you?", spoken: true, record: null },
   { key: "q2", text: "A meal that reminds you of someone? The person, the kitchen, the table.", spoken: true, record: "meal" },
   { key: "q3", text: "Something good that happened to you recently, big or small?", spoken: true, record: "news" },
   { key: "q4", text: "One detail from their story that stayed with you, and why?", spoken: true, record: "listening" },
   { key: "q5", text: "What would you name this dish? Name it together, then press Done.", spoken: false, record: null },
-  { key: "keep", text: "Keep this plate? Swipe this note up to leave it on the table and take it on your phone.", spoken: false, record: null },
+  { key: "keep", text: "Keep this plate? Swipe this note to the right to leave it on the table and take it on your phone.", spoken: false, record: null },
 ];
 export const noteIndex = (key: NoteKey) => NOTES.findIndex((note) => note.key === key);
 

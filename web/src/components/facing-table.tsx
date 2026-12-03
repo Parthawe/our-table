@@ -410,13 +410,21 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         if (Number.isFinite(db) && db > -70) energy.current[i] += Math.pow(10, db / 10);
         if (db > GLOW_DB) { loud[seat] = now; activity.current = Date.now(); }
         const on = now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0;
+        // Someone already talking when a new note arrives counts as heard for it too.
+        const flowNow = flowRef.current;
+        if (on && NOTES[flowNow.index]?.spoken && !flowNow.heard[seat]) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
+      });
+      // Only one plate glows: the person speaking. When both channels are loud (one microphone hears
+      // everyone), the plate already glowing keeps it; otherwise the louder channel wins.
+      const want = SEATS.map((seat) => now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0);
+      let pick: Slot | null = want[0] && !want[1] ? "A" : want[1] && !want[0] ? "B" : null;
+      if (want[0] && want[1]) pick = shown.A && !shown.B ? "A" : shown.B && !shown.A ? "B" : (Number.isFinite(levels[0]) ? levels[0] : -Infinity) >= (Number.isFinite(levels[1]) ? levels[1] : -Infinity) ? "A" : "B";
+      SEATS.forEach((seat) => {
+        const on = pick === seat;
         if (on !== shown[seat]) {
           shown[seat] = on;
           setGlow((current) => ({ ...current, [seat]: on }));
         }
-        // Someone already talking when a new note arrives counts as heard for it too.
-        const flowNow = flowRef.current;
-        if (on && NOTES[flowNow.index]?.spoken && !flowNow.heard[seat]) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
       });
       frame = requestAnimationFrame(tick);
     };
@@ -663,7 +671,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       await speak("A", 3000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
       await speak("B", 3000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
       await until(() => act().scene === "naming"); await wait(1600);
-      await typeWord("A", "Sunday "); await typeWord("B", "Fish Maggi"); await wait(900); await bothSlide(); // Q5
+      await typeWord("A", "Dish "); await typeWord("B", "C"); await wait(900); await bothSlide(); // Q5: the sample dish is Dish C
       await wait(3000); await bothSlide(); // keep
       await wait(6000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
@@ -727,7 +735,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
       {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
       {naming && note && !typing && (scene === "naming" || finished) && <div className="edge-note">
-        <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Swipe this note up to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
+        <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Swipe this note to the right to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
@@ -759,7 +767,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const rowPlates = ringPlates.slice(0, FINISH_ROW);
   const rowX = (i: number) => (i === 0 ? 0 : i % 2 ? Math.ceil(i / 2) : -i / 2) * ROW_STEP; // 0, +1, -1, +2, -2…
   const openedPlate = openedAt >= 0 && openedAt < rowPlates.length ? rowPlates[openedAt] : null;
-  const finishRow = rowPlates.length > 0 && <div className="finish-row" role="group" aria-label="Earlier pairs' plates">
+  // The earlier plates come out only once this pair has kept their own plate.
+  const showRow = keep.state === "saved" && rowPlates.length > 0;
+  const finishRow = showRow && <div className="finish-row" role="group" aria-label="Earlier pairs' plates">
     {rowPlates.map((plate, i) => <button key={plate.id} type="button"
       className={`finish-plate${opened === plate.id ? " is-open" : ""}${plate.id === lastKept ? " is-new" : ""}`}
       style={{ "--x": rowX(i), "--i": i } as React.CSSProperties}
@@ -782,7 +792,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     <div className="finished-words">
       <p className="finished-name">{nameText(name) || "Our dish"}</p>
       {words ? <p className="finished-foods">{words.ingredients}</p> : <p className="finished-foods"><span className="by-a">{foodsOf("A")}</span> + <span className="by-b">{foodsOf("B")}</span></p>}
-      {rowPlates.length > 0 && <p className="finished-invite">Tap an earlier plate below to see what that pair made.</p>}
+      {showRow && <p className="finished-invite">Tap an earlier plate below to see what that pair made.</p>}
     </div>
     {moma && <figure className={`finished-moma is-${momaShape}`} style={{ aspectRatio: frame.aspect } as React.CSSProperties}>
       {moma.thumbnail && /^https:\/\//.test(moma.thumbnail) && (
