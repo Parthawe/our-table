@@ -815,7 +815,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         </div>
       </div>}
       {asked && <NameKeyboard slot={seat} name={ask.text[seat]} onKey={onMemoryKey} sentence />}
-      {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
+      {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && composition.state !== "error" && <p className="memory-waiting">Waiting for the other</p>}
       {/* The keep note waits at each person's edge once the dish and its name are out (storyboard 08). */}
       {finished && note && !typing && <div className="edge-note">
         <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Swipe this note to the right to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
