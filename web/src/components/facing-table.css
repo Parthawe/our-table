@@ -129,12 +129,12 @@
 @keyframes waiting-in { from { opacity: 0; } }
 @keyframes waiting-breathe { 50% { opacity: 0.6; } }
 
-/* ---- The plate (storyboard v3, 08–10). The seat plates stay, their notes gone, and carry a line each
-   (08); then the cutlery, napkins and cups slide off and a bubble opens towards each person (08b); the
-   naming happens in the bubbles (09). At the end only the shared plate stays (10). ---- */
+/* ---- The plate (storyboard v3, 08–10). The seat plates stay, their notes gone; once the dish is out
+   the cutlery, napkins and cups slide off and the dish's name is written under it. At the end only the
+   shared plate stays (10). ---- */
 .facing-table.is-merged .art-glow { opacity: 0; }
-.facing-table.is-scene-bubbles .setting-left, .facing-table.is-scene-naming .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
-.facing-table.is-scene-bubbles .setting-right, .facing-table.is-scene-naming .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
+.facing-table.is-dish .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
+.facing-table.is-dish .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
 .facing-table.is-finished .art-placemat, .facing-table.is-finished .seat-plate, .facing-table.is-finished .art-glow,
 .facing-table.is-finished .setting-left, .facing-table.is-finished .setting-right { opacity: 0; transition: opacity 800ms ease-out; }
 
@@ -160,8 +160,21 @@
 .shared-retry button:first-child { background: #2c55b5; color: #fff; }
 @keyframes plate-in { from { opacity: 0; scale: 0.9; } to { opacity: 1; scale: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* The dish's name (Claude's, from what the pair said) is written under the plate once the food has
+   painted in, on the drawn line, as on the finish card; it gives way to that card at the finish. */
+.dish-name {
+  position: absolute; left: 50%; top: calc(50% + 186 * var(--u)); translate: -50% 0; margin: 0; max-width: calc(620 * var(--u));
+  padding: 0 calc(24 * var(--u)) calc(10 * var(--u)); text-align: center; white-space: nowrap;
+  background: var(--name-line) left bottom / 100% auto no-repeat;
+  animation: fade-in 700ms ease-out 1700ms both, line-draw 1100ms cubic-bezier(.5, 0, .2, 1) 1700ms both;
+  font-family: var(--font-caveat), cursive; font-size: calc(54 * var(--u)); line-height: 1.1; color: #2b241d; z-index: 3;
+}
+/* Standing vertical, the gap between the plate and the bottom mat is narrower. */
+.is-tall:not(.is-side) .dish-name { top: calc(50% + 170 * var(--u)); font-size: calc(46 * var(--u)); }
+.facing-table.is-finished .dish-name { animation: fade-out 400ms ease-out both; }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 
-/* ---- Naming (storyboard 09): in the bubbles, a keyboard at each edge. ---- */
+/* ---- Typing a meal the microphone missed: a line to write on, and a keyboard at the person's edge. ---- */
 .name-line {
   min-height: calc(64 * var(--u)); padding-bottom: calc(10 * var(--u)); text-align: center; white-space: pre-wrap;
   background: var(--name-line) left bottom / 100% auto no-repeat; animation: line-draw 900ms cubic-bezier(.5, 0, .2, 1) both;
@@ -209,7 +222,7 @@
   padding: calc(12 * var(--u)) calc(22 * var(--u)) calc(14 * var(--u)); border: calc(2 * var(--u)) solid #2b241d; border-radius: calc(16 * var(--u)); background: #fffdf7;
   animation: fade-in 600ms ease-out 500ms both;
 }
-/* While someone types their meal, the setting slides off as it does for the bubbles. */
+/* While someone types their meal, the setting slides off as it does when the dish is out. */
 .facing-table.is-asking .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; }
 .facing-table.is-asking .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; }
 .memory-prompt { margin: 0 0 calc(4 * var(--u)); text-align: center; font-family: var(--font-caveat), cursive; font-size: calc(25 * var(--u)); line-height: 1.15; color: #3b3128; }
@@ -282,10 +295,10 @@
 .belt-lane.is-right { left: calc(50% + 680 * var(--u)); }
 .is-belting .belt-lane { cursor: grabbing; }
 /* Between pairs the ring breathes, one plate at a time. */
-.facing-table:not(.is-naming) .earlier-plate .piece-shared { animation: ring-breathe 18s ease-in-out infinite; animation-delay: calc(var(--i) * 2.25s); }
+.facing-table:not(.is-merged) .earlier-plate .piece-shared { animation: ring-breathe 18s ease-in-out infinite; animation-delay: calc(var(--i) * 2.25s); }
 @keyframes ring-breathe { 0%, 82%, 100% { scale: 1; } 88% { scale: 1.06; } }
 /* The plate the pair before left settles into its place, then breathes with the others. */
-.facing-table:not(.is-naming) .earlier-plate.is-new .piece-shared { animation: ring-settle 900ms cubic-bezier(.3, 1.4, .5, 1) both, ring-breathe 18s ease-in-out 2s infinite; }
+.facing-table:not(.is-merged) .earlier-plate.is-new .piece-shared { animation: ring-settle 900ms cubic-bezier(.3, 1.4, .5, 1) both, ring-breathe 18s ease-in-out 2s infinite; }
 @keyframes ring-settle { 0% { scale: 1.12; } 100% { scale: 1; } }
 .earlier-before { display: block; font-size: calc(16 * var(--u)); font-weight: 600; letter-spacing: 0.02em; color: #a8402f; }
 .moma-untitled { position: absolute; display: grid; place-items: center; padding: 6%; text-align: center; background: #fffaf1; font-family: var(--font-caveat), cursive; font-size: calc(24 * var(--u)); line-height: 1.1; color: #4b4036; }
@@ -414,24 +427,7 @@
 .half-a .seat-message-line { color: var(--a-dark); }
 .half-b .seat-message-line { color: var(--b-dark); }
 
-/* 08b–09: the bubble opens from the shared plate towards its person, its tail pointing back at it. */
-.seat-bubble {
-  position: absolute; left: 50%; top: calc(186 * var(--u)); width: calc(520 * var(--u)); translate: -50% 0; z-index: 3;
-  padding: calc(14 * var(--u)) calc(24 * var(--u)); border: calc(2 * var(--u)) solid #2b241d; border-radius: calc(16 * var(--u)); background: #fffdf7;
-  text-align: center; transform-origin: 50% 0; animation: bubble-in 350ms cubic-bezier(.2, .8, .3, 1.3) both;
-}
-.bubble-a { animation-delay: 150ms; }
-.seat-bubble::before {
-  content: ""; position: absolute; left: 50%; top: calc(-15 * var(--u)); width: calc(26 * var(--u)); height: calc(26 * var(--u));
-  translate: -50% 0; rotate: 45deg; background: #fffdf7; border-left: calc(2 * var(--u)) solid #2b241d; border-top: calc(2 * var(--u)) solid #2b241d;
-}
-@keyframes bubble-in { 0% { scale: 0.6; opacity: 0; } 70% { scale: 1.05; opacity: 1; } 100% { scale: 1; } }
-.bubble-text { position: relative; animation: fade-in 300ms ease-out 150ms both; }
-.bubble-text p { margin: 0; }
-.bubble-link { font-family: var(--font-caveat), cursive; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.1; }
-.bubble-line { margin-top: calc(4 * var(--u)) !important; font-size: calc(20 * var(--u)); line-height: 1.35; color: #3b3128; }
-.seat-bubble .name-line { min-height: calc(52 * var(--u)); font-size: calc(40 * var(--u)); }
-@media (prefers-reduced-motion: reduce) { .symbol-art path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .symbol-art path { animation: none; stroke-dashoffset: 0; } .cue-line p, .dish-name { animation: none; } }
 
 /* On a phone the table is too small to use: say so, and offer the sample or the table anyway. */
 .small-screen { display: none; }
@@ -502,7 +498,7 @@
 .half-a .seat-waiting.seat-turn.is-yours { color: var(--a-dark); }
 .half-b .seat-waiting.seat-turn.is-yours { color: var(--b-dark); }
 
-/* Done / Keep it: the same as sliding the waiting note, for people who look for a button. */
+/* Keep it: the same as sliding the waiting note, for people who look for a button. */
 .edge-button {
   position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u));
   border-radius: 99px; border: 0; font: 700 calc(23 * var(--u)) / 1 var(--font-caveat), cursive; color: #fff; pointer-events: auto; white-space: nowrap;
@@ -510,10 +506,6 @@
 .half-a .edge-button { background: var(--a-dark); }
 .half-b .edge-button { background: var(--b-dark); }
 .edge-button:disabled { background: #b9b2a5; }
-.key-done { color: #fff !important; font-size: calc(22 * var(--u)) !important; }
-.keyboard-a .key-done { background: var(--a-dark); border-color: var(--a-dark); }
-.keyboard-b .key-done { background: var(--b-dark); border-color: var(--b-dark); }
-.key-done:disabled { background: #b9b2a5 !important; border-color: #b9b2a5 !important; }
 
 /* ---- The earlier plates at the finish: a centred row under the plate, newest in the middle. ---- */
 .finish-row { position: absolute; left: 50%; top: calc(50% + 330 * var(--u)); width: 0; height: 0; }

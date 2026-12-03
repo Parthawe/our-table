@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptPicks, cleanComposition, cleanSearches, cleanStoryLayer, pickPool, quotedIn, titlePicks } from "./checks.ts";
+import { acceptPicks, cleanComposition, cleanSearches, cleanStoryLayer, pickPool, plainDishName, quotedIn, titlePicks } from "./checks.ts";
 import type { RawComposition, RawStory, SearchResult } from "./checks.ts";
 import type { MomaCandidate } from "./moma.ts";
 
@@ -151,6 +151,40 @@ test("capping at five foods never pushes out the only food from one seat", () =>
   assert.deepEqual(plate.components.map((item) => item.id), ["a-0", "a-1", "a-2", "a-3", "maggi"]);
   assert.equal(plate.status, "ok");
   assert.equal(plate.shapes.length, 9);
+});
+
+// ---------- The dish's name ----------
+
+const named = (name: string) => cleanComposition({ ...composition(), name }, mealA, mealB).name;
+
+test("Claude's dish name is kept when every word was said, in title case without quotes", () => {
+  assert.equal(named("Sunday Fish Maggi"), "Sunday Fish Maggi");
+  assert.equal(named("“sunday fish maggi”"), "Sunday Fish Maggi");
+  assert.equal(named("Steel Pot Maggi."), "Steel Pot Maggi");
+  assert.equal(named("Grandmother's Fish"), "Grandmother's Fish");
+  // A joining word stays small; a food's own label counts as said.
+  assert.equal(named("fish and maggi noodles"), "Fish and Maggi Noodles");
+  assert.equal(named("Fried Fish with Maggi"), "Fried Fish with Maggi");
+});
+
+test("a dish name with an invented word, the wrong length, or an unkind word falls back to the two foods", () => {
+  const plain = "Fried Fish and Maggi Noodles";
+  assert.equal(named("Beach Day Maggi"), plain, "nobody mentioned a beach");
+  assert.equal(named("Maggi"), plain, "one word");
+  assert.equal(named("Sunday Mustard Oil Fish Maggi"), plain, "five words");
+  assert.equal(named(""), plain);
+  assert.equal(named("and the"), plain, "only joining words");
+  assert.equal(named("<b>Maggi</b> Fish"), plain, "markup");
+  const unkindMeal = "We called it idiot fish, and fried small fish every Sunday.";
+  assert.equal(cleanComposition({ ...composition(), name: "Idiot Fish" }, unkindMeal, mealB).name, plain);
+  // A test composition without a name gets the plain one too.
+  assert.equal(cleanComposition(composition(), mealA, mealB).name, plain);
+});
+
+test("the plain name shortens long foods and is empty when a seat brought none", () => {
+  assert.equal(plainDishName([{ label: "Fried fish", source_slot: "A" }, { label: "Coconut–tomato sauce", source_slot: "B" }]), "Fried Fish and Coconut-tomato Sauce");
+  assert.equal(plainDishName([{ label: "Slow cooked mutton curry", source_slot: "A" }, { label: "Steamed jasmine rice bowl", source_slot: "B" }]), "Curry and Bowl");
+  assert.equal(plainDishName([{ label: "Fried fish", source_slot: "A" }]), "");
 });
 
 // ---------- Story layer ----------

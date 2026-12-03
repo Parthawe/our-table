@@ -55,6 +55,8 @@ const element = (component_id: string, form: FoodElement["form"], x: number, y: 
 export const replayComposition: Composition = {
   status: "ok",
   review_reason: "",
+  // The sample dish has always been called Dish C; in the replay it arrives with that name.
+  name: "Dish C",
   components: [
     { id: "crisp-fish", label: "Crisp fish", source_slot: "A", evidence_quote: "fried the fish whole" },
     { id: "sauce", label: "Coconut–tomato sauce", source_slot: "A", evidence_quote: "Coconut, tomato" },

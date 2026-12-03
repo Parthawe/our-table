@@ -60,6 +60,8 @@ Here the dal is poured over one side of the rice rather than under it, and the e
 
 Collection search terms: 3 to 5, most promising first, mixing a food on the dish with details that could link to a MoMA artwork title: the dish's colours, or an object, place, plant, animal or act from the stories. For example 1: fish, noodles, coconut, sunday, red. Only things said in the stories or visible on the dish.
 
+The name: call the dish something the two of them would recognise, 2 to 4 words in title case, from what they said: a place, a person or a moment from their stories, plus a food on the dish. For example Sunday Fish Maggi or Beach Day Patra. Use only words they said, joined if needed by and, with or of; never invent a place, person or event. No quotation marks.
+
 If either seat's memory has no food you can identify, set status to needs_review, explain why, and return no elements.`;
 
 export const composeUser = (mealA: string, mealB: string) =>

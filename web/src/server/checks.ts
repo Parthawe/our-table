@@ -3,6 +3,8 @@ import { motifKeys } from "../lib/live-types.ts";
 import type { CollectionSearch, Composition, MomaWork, PlateShape, Slot, StoryLayer } from "../lib/live-types.ts";
 import type { MomaCandidate } from "./moma.ts";
 import { drawElements, foodColourKeys, foodFormKeys } from "./food-art.ts";
+import { said } from "../lib/symbol-words.ts";
+import { unkindName } from "../lib/table-manners.ts";
 
 // Pure checks applied to Claude's structured output. No network, no ledger:
 // everything here can be tested offline.
@@ -69,6 +71,7 @@ export const plateSchema = compositionSchema.omit({ shapes: true }).extend({
     main: z.enum(foodColourKeys as [string, ...string[]]).describe("The food's own colour"),
     accent: z.enum(foodColourKeys as [string, ...string[]]).describe("The detail colour: darker strands, crisp skin, rind, char spots, specks"),
   })).describe("3 to 5 elements drawn back to front: the base first, then the main on it, then garnish. Every component needs at least one element."),
+  name: z.string().describe("The dish's name: 2 to 4 words in title case, from what the two people said (a place, a person or a moment from their stories, plus a food), e.g. Sunday Fish Maggi. No quotation marks."),
 });
 export type RawPlate = z.infer<typeof plateSchema>;
 
@@ -94,7 +97,8 @@ export function capPerSeat<T extends { source_slot: Slot }>(items: T[], limit: n
   return items.filter((item) => keep.has(item));
 }
 
-export function cleanComposition(raw: RawComposition, mealA: string, mealB: string): Composition {
+// A composition without a name (an older shape, or a test) gets the plain one from its foods.
+export function cleanComposition(raw: RawComposition & { name?: string }, mealA: string, mealB: string): Composition {
   const sources: Record<Slot, string> = { A: mealA, B: mealB };
   const grounded = raw.components
     .filter((item, index, all) => /^[a-z0-9-]{1,40}$/.test(item.id) && all.findIndex((other) => other.id === item.id) === index &&
@@ -121,12 +125,44 @@ export function cleanComposition(raw: RawComposition, mealA: string, mealB: stri
   return {
     status,
     review_reason: status === "ok" ? "" : review || "The composition needs review.",
+    name: cleanDishName(raw.name ?? "", components, mealA, mealB),
     components,
     origins: (["A", "B"] as const).map((seat) => ({ slot: seat, summary: raw.origins.find((item) => item.slot === seat)?.summary.trim() ?? "" })),
     combination_explanation: raw.combination_explanation.trim(),
     shapes,
     collection_search_terms: raw.collection_search_terms.map((term) => term.trim().toLowerCase()).filter((term) => /^[a-z][a-z' -]{1,24}$/.test(term)).slice(0, 5),
   };
+}
+
+// ---------- The dish's name ----------
+// Claude names the dish from the conversation; the pair no longer type one (Parth, December 3). A name
+// is 2 to 4 words, every one of them said by the pair or part of a food on the plate (a joining word
+// aside), and kind enough to leave on the table. Anything else gets a plain name from the two foods.
+
+const NAME_JOINS = new Set(["a", "and", "at", "by", "for", "in", "of", "on", "the", "with"]);
+const DISH_NAME_MAX = 40; // what a saved plate's name may hold
+const isJoin = (word: string) => NAME_JOINS.has(word.toLowerCase());
+const titleCase = (words: string[]) =>
+  words.map((word, i) => i > 0 && isJoin(word) ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1)).join(" ");
+const nameWords = (text: string) => text.replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\p{L}\p{N}' -]/gu, " ").split(/\s+/)
+  .map((word) => word.replace(/^['-]+|['-]+$/g, "")).filter(Boolean);
+
+// The first food each person brought, joined: "Crisp Fish and Vegetable Maggi".
+export function plainDishName(components: { label: string; source_slot: Slot }[]) {
+  const [a, b] = (["A", "B"] as const).map((seat) => nameWords(components.find((item) => item.source_slot === seat)?.label ?? ""));
+  if (!a.length || !b.length) return "";
+  const full = titleCase([...a, "and", ...b]);
+  const name = full.length <= DISH_NAME_MAX ? full : titleCase([a[a.length - 1], "and", b[b.length - 1]]);
+  return name.length <= DISH_NAME_MAX && !unkindName(name) ? name : "";
+}
+
+export function cleanDishName(raw: string, components: { label: string; source_slot: Slot }[], mealA: string, mealB: string) {
+  const words = nameWords(raw);
+  const heard = [mealA, mealB, ...components.map((item) => item.label)].join("\n");
+  const grounded = words.length >= 2 && words.length <= 4 && words.some((word) => !isJoin(word)) &&
+    words.every((word) => isJoin(word) || said(word, heard));
+  const name = grounded ? titleCase(words) : "";
+  return name && name.length <= DISH_NAME_MAX && !unkindName(name) ? name : plainDishName(components);
 }
 
 // ---------- Story layer ----------

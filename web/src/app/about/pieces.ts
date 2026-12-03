@@ -54,22 +54,22 @@ const napkins: Piece[] = [
   { id: "napkin-yellow", file: "ot_napkin_seatA_yellow", w: 562, h: 1105, title: "The yellow napkin", line: "It lies on Seat B's cool mat. The napkins are swapped on purpose." },
 ];
 
-const noteFile: Record<Exclude<NoteKey, "keep">, string> = { intro: "0-instruction", q1: "1-q1", q2: "2-q2", q3: "3-q3", q4: "4-q4", q5: "5-q5" };
-const noteSize: Record<Slot, Record<Exclude<NoteKey, "keep">, [number, number]>> = {
-  A: { intro: [277, 247], q1: [267, 223], q2: [266, 216], q3: [294, 255], q4: [284, 257], q5: [269, 280] },
-  B: { intro: [229, 221], q1: [257, 247], q2: [224, 223], q3: [252, 247], q4: [241, 225], q5: [228, 223] },
+const noteFile: Record<NoteKey, string> = { intro: "0-instruction", q1: "1-q1", q2: "2-q2", q3: "3-q3", q4: "4-q4", keep: "5-q5" };
+const noteSize: Record<Slot, Record<NoteKey, [number, number]>> = {
+  A: { intro: [277, 247], q1: [267, 223], q2: [266, 216], q3: [294, 255], q4: [284, 257], keep: [269, 280] },
+  B: { intro: [229, 221], q1: [257, 247], q2: [224, 223], q3: [252, 247], q4: [241, 225], keep: [228, 223] },
 };
 // The darkest papers take light writing, as on the table.
 const lightInk = new Set(["B:q1", "B:q3"]);
-const noteKeys = ["intro", "q1", "q2", "q3", "q4", "q5"] as const;
-const noteTitle = (key: Exclude<NoteKey, "keep">) => (key === "intro" ? "first note" : `note ${key.slice(1)}`);
+const noteKeys = ["intro", "q1", "q2", "q3", "q4", "keep"] as const;
+const noteTitle = (key: NoteKey) => (key === "intro" ? "first note" : key === "keep" ? "keep note" : `note ${key.slice(1)}`);
 
 const notePieces = (slot: Slot): Piece[] => noteKeys.map((key) => {
   const [w, h] = noteSize[slot][key];
   const text = NOTES.find((note) => note.key === key)?.text ?? "";
   return {
     id: `note-${slot.toLowerCase()}-${key}`, file: `ot_note_seat${slot}_${noteFile[key]}`, w, h,
-    title: `${seatName(slot)}'s ${noteTitle(key)}`, line: "Each question is its own post-it, in its own shape.",
+    title: `${seatName(slot)}'s ${noteTitle(key)}`, line: key === "keep" ? "The last note: both slide it away to keep the plate." : "Each question is its own post-it, in its own shape.",
     note: { text, light: lightInk.has(`${slot}:${key}`) },
   };
 });
@@ -84,7 +84,7 @@ const shared: Piece[] = [
     line: "The rim carries both seats' flowers. Claude paints the pair's dish in its white centre." },
   { id: "shared-dish", file: "ot_shared_dish-on-plate", w: 953, h: 946, title: "The painted dish",
     line: "Alfonssette's own painted dish on the shared plate, from the storyboard. The sample replay shows it." },
-  { id: "name-line", file: "ot_shared_name-line", w: 1538, h: 39, title: "The name line", line: "The line the dish's name sits on, once the pair has named it together." },
+  { id: "name-line", file: "ot_shared_name-line", w: 1538, h: 39, title: "The name line", line: "The line the dish's name sits on, under the shared plate." },
 ];
 
 const frameLine = "A frame for the MoMA work matched to the plate. The table uses the brown frames; the bronze ones are spares.";

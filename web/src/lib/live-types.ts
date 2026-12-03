@@ -22,6 +22,8 @@ export type Component = {
 export type Composition = {
   status: "ok" | "needs_review";
   review_reason: string;
+  // Claude's name for the dish, from what the pair said: shown under the shared plate and kept with it.
+  name: string;
   components: Component[];
   origins: { slot: Slot; summary: string }[];
   combination_explanation: string;

@@ -37,9 +37,9 @@ export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlid
   flyTo?: [number, number]; // where a slid note goes, in the seat's frame (the replay picks a direction)
   angle?: number; // how far this seat's half is turned on screen, in degrees (default: 180 for A, 0 for B)
 }) {
-  // The notes under this one, up to the naming note, the deepest first. Two show; a thick pile hides the rest.
+  // The notes under this one, up to the last question, the deepest first. Two show; a thick pile hides the rest.
   const at = note ? noteIndex(note.key) : -1;
-  const under = pile && at >= 0 ? NOTES.slice(at + 1, noteIndex("q5") + 1).slice(slid ? 1 : 0, (slid ? 1 : 0) + 2).reverse() : [];
+  const under = pile && at >= 0 ? NOTES.slice(at + 1, noteIndex("q4") + 1).slice(slid ? 1 : 0, (slid ? 1 : 0) + 2).reverse() : [];
   return <div className={`note-pile${waiting ? " is-waiting" : ""}`}>
     {under.map((item) => <div key={item.key} className="note-under" aria-hidden="true" style={{ ...paper(slot, item).style, rotate: `${tilt[item.key]}deg` }} />)}
     {next && slid && <div className={`post-it is-next${paper(slot, next).light ? " is-light" : ""}`} aria-hidden="true" style={{ ...paper(slot, next).style, rotate: `${tilt[next.key]}deg` }}><p>{next.text}</p></div>}

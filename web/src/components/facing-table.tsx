@@ -19,7 +19,7 @@ import { createReplayBackend, replayEarlierPlates, replayNews, replayTexts } fro
 import type { Listening, TableSymbol, TableWords } from "../lib/table-words-types";
 import { dishPng } from "../lib/dish-png";
 import {
-  MANNERS_KEY, MANNERS_TEXT, mayShow, noteShown, overlapStep, startManners, startOverlap, unkind, unkindName,
+  MANNERS_KEY, MANNERS_TEXT, mayShow, noteShown, overlapStep, startManners, startOverlap, unkind,
   type MannersCard, type MannersEntry, type MannersKind,
 } from "../lib/table-manners";
 import type { Composition, LiveStatus, MomaSnapshot, MomaWork, SavedPlate, Slot } from "../lib/live-types";
@@ -27,11 +27,12 @@ import momaSnapshot from "../fixtures/public/moma-snapshot.json";
 
 // The face-to-face table (storyboard V2, December 1). Person A sits at the top, person B at the bottom;
 // A's half of the screen is turned to face A. Each has a place setting and a plate in their colour with a
-// pile of post-it notes on it. Sliding a note away is the only control until the naming: the next note
-// comes when both have slid theirs. A plate glows while its person speaks. Q2 (a meal memory) and Q4
-// (what stayed with you) are transcribed. Claude starts the one dish from both meals as soon as Q2
-// ends, so it is ready when, after Q4, the two plates slide together and the pair name it on two keyboards. Nothing is kept unless both slide
-// their last note.
+// pile of post-it notes on it. Sliding a note away is the only control: the next note comes when both
+// have slid theirs. A plate glows while its person speaks. Q2 (a meal memory) and Q4 (what stayed with
+// you) are transcribed. Claude starts the one dish from both meals as soon as Q2 ends, so it is ready
+// when, after Q4, the two plates slide together. The dish arrives with the name Claude gave it from
+// what the pair said (they no longer type one), and after a moment to read it the keep note comes.
+// Nothing is kept unless both slide their last note.
 
 const SEATS: Slot[] = ["A", "B"];
 const GLOW_DB = -42; // a seat glows while its channel is louder than this
@@ -45,10 +46,13 @@ type Ask = { seats: Slot[]; text: Record<Slot, SharedName>; done: Record<Slot, b
 const MEMORY_MAX = 160;
 
 const CLEAR_MS = 1600;
+// From the dish appearing on the merged plate to the keep note: about 2 s for the food to paint in and
+// the name to be written under it, then about 3 s to read the name.
+const REVEAL_MS = 5000;
 const NO_WORDS_MS = 20_000; // voices with no words for this long on a recorded question: tell staff
 // Storyboard v3: where a symbol can be drawn in a half of the table, in --u from the centre of its top
 // edge: beside the place setting, clear of the mat, the napkin, the cup and the earlier plates.
-// The naming note waits at the right edge (x 420–620, y 294–494), so the right side's lower spots sit outside it.
+// The keep note waits at the right edge (x 420–620, y 294–494), so the right side's lower spots sit outside it.
 const SYMBOL_SPOTS: [number, number][] = [[-560, 100], [560, 100], [-660, 240], [660, 200], [-560, 330], [560, 240], [-660, 440], [675, 330], [-540, 470], [675, 450]];
 // Portrait (the screen stood vertical, each person at a short end): the side margins are gone, so
 // symbols sit between the two place settings, either side of where the shared plate will land.
@@ -90,14 +94,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [listens, setListens] = useState<Heard>(startHeard);
   const [news, setNews] = useState<Heard>(startHeard); // Q3, the good news
   // Storyboard v3: the cue line before the rims paint in, the symbols drawn from what each person
-  // said, the table's lines once the dish is out, and the steps of the naming (plate, bubbles, name).
+  // said, and the table's lines once the dish is out.
   const [cue, setCue] = useState<string | null>(null);
   const [rims, setRims] = useState(false);
   const [symbols, setSymbols] = useState<PlacedSymbol[]>([]);
   const [words, setWords] = useState<TableWords | null>(null);
-  // Naming follows the dish straight away (Parth and Alfonssette, December 2: the plate-message and
-  // story-bubble steps came out). The bubbles hold only the naming.
-  const scene = "naming" as const;
+  // The dish has been on the merged table long enough to read its name: the keep note and the finish follow.
+  const [revealed, setRevealed] = useState(false);
   const [smallOk, setSmallOk] = useState(false); // someone on a phone chose to open the table anyway
   const upright = useMedia("(orientation: portrait)");
   const wide = useMedia("(orientation: landscape) and (min-width: 1000px)");
@@ -109,7 +112,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   useEffect(() => { heardRef.current = { meals, news }; });
   const cueRef = useRef<string | null>(null);
   const [composition, setComposition] = useState<Job<Composition>>({ state: "idle" });
-  const [name, setName] = useState<SharedName>(emptyName);
   const [moma, setMoma] = useState<MomaWork | null>(null);
   const [momaShape, setMomaShape] = useState<"landscape" | "portrait">("landscape");
   const [keep, setKeep] = useState<KeepState>({ state: "none" });
@@ -117,10 +119,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [mergedAt, setMergedAt] = useState(false);
   const [composeRequested, setComposeRequested] = useState(0);
   // The dish is started as soon as the meal question is answered (early), so it is ready when the
-  // plates come together; at the naming it is only requested again if that early try didn't happen.
+  // plates come together; after Q4 it is only requested again if that early try didn't happen.
   const composeEarly = useRef(false);
   const composeStarted = useRef(-1); // the run token of the last dish request, so the early try never doubles it
-  // Q4's last words are in once its recording has drained at the naming; the table's lines wait for that.
+  // Q4's last words are in once its recording has drained after the merge; the table's lines wait for that.
   const [q4Settled, setQ4Settled] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   // The latest answers, so two Done presses in the same moment both count.
@@ -139,6 +141,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const contribution = useRef(newId("contribution"));
   const flowRef = useRef(flow);
   const dishRef = useRef(false);
+  const revealedRef = useRef(false);
   const micRef = useRef(mic);
   const activity = useRef(0); // the last touch or voice, for the idle reset (set when the timer starts)
   const clearingRef = useRef(false);
@@ -154,12 +157,22 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const hosted = !!status?.hosted;
   const index = flow.index;
   const note = NOTES[index] ?? null;
-  const naming = index >= noteIndex("q5");
-  const finished = index >= noteIndex("keep");
+  // After Q4 the two plates have come together; the finish (and the keep note) waits until the dish
+  // has been shown with its name for a moment.
+  const merged = index >= noteIndex("keep");
+  const finished = merged && revealed;
   const dish = composition.data;
 
   useEffect(() => { flowRef.current = flow; }, [flow]);
   useEffect(() => { dishRef.current = !!dish; failedRef.current = composition.state === "error"; }, [dish, composition.state]);
+  useEffect(() => { revealedRef.current = revealed; }, [revealed]);
+  // The dish arrives on the merged plate, paints in, and its name is written under it; the keep note
+  // comes once there has been time to read the name.
+  useEffect(() => {
+    if (!merged || !dish || revealed) return;
+    const timer = window.setTimeout(() => setRevealed(true), REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [merged, dish, revealed]);
   useEffect(() => { keepRef.current = keep.state === "saved" ? keep.plateId ?? null : null; }, [keep]);
   useEffect(() => { micRef.current = mic; }, [mic]);
   // The online copy keeps nothing, so its ring starts with the example plates (labelled as examples)
@@ -189,9 +202,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // all, notes slide freely rather than lock the pair in.
     micOn: (mic === "on" && !snapshot.failure && !deaf) || replay,
     patient: patientFor === turnKey,
-    nameReady: nameText(name).length > 0 && !unkindName(nameText(name)),
-    // The naming note waits for the dish; the keep note only exists where plates can be kept.
-    gate: (current) => current.key === "q5" ? !!dish : true,
+    // The keep note waits for the dish and its name.
+    gate: (current) => current.key === "keep" ? !!dish && revealed : true,
   };
   const contextRef = useRef(context);
   useEffect(() => { contextRef.current = context; });
@@ -221,12 +233,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (process.env.NODE_ENV !== "production") (window as unknown as { ourTableRaise?: typeof raise }).ourTableRaise = raise;
   });
   const dismissCard = (seat: Slot) => { activity.current = Date.now(); setManners((current) => ({ ...current, [seat]: null })); };
-
-  // A name that would be unkind to leave on the table can't be kept; the card asks for another.
-  const nameNow = nameText(name);
-  const nameBad = nameNow.length > 0 && unkindName(nameNow);
-  // It stays up until the name changes; there is nothing to slide away.
-  useEffect(() => { if (nameBad) record("name"); }, [nameBad, record]);
 
   // ---- Storyboard v3: symbols and the cue line ------------------------------------------------------
   // Symbols from one person's story are drawn on the other person's side, facing them, one by one.
@@ -332,13 +338,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (key === "q3") {
       listenTo("q2", token, settled); showCue(token);
       void settled.then(() => {
-        // Skipped if the pair (or staff's key) already reached the naming, which asks for the dish itself.
-        if (token !== run.current || composeStarted.current === token || flowRef.current.index >= noteIndex("q5")) return;
+        // Skipped if the pair (or staff's key) already brought the plates together, which asks for the dish itself.
+        if (token !== run.current || composeStarted.current === token || flowRef.current.index >= noteIndex("keep")) return;
         composeEarly.current = true; setComposeRequested((n) => n + 1);
       });
     }
     if (key === "q4") listenTo("q3", token, settled);
-    if (key === "q5") {
+    // After Q4 the plates come together and the dish is asked for, unless the early try already has it.
+    if (key === "keep") {
       setMergedAt(true);
       const finishing = mic === "on" ? capture.finishTurn() : Promise.resolve("");
       void finishing.then(() => { if (token === run.current) { composeEarly.current = false; setQ4Settled(true); setComposeRequested((n) => n + 1); } });
@@ -365,7 +372,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     run.current += 1;
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
-    composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
+    composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setRevealed(false); revealedRef.current = false; setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); cueRef.current = null;
@@ -392,9 +399,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // A hidden card up: the first press clears it, so staff can step in without skipping a question.
     if (mannersRef.current.A || mannersRef.current.B) { setManners({ A: null, B: null }); return; }
     const current = flowRef.current;
+    // On the merged table before the keep note: with no dish yet, a failed dish clears the table,
+    // otherwise wait; with the dish out, skip the pause for reading its name.
+    if (current.index === noteIndex("keep") && !revealedRef.current) {
+      if (dishRef.current) setRevealed(true); else if (failedRef.current) reset();
+      return;
+    }
     if (current.index >= NOTES.length - 1) { clearTable(); return; }
-    // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
-    if (current.index === noteIndex("q5") && !dishRef.current) { if (failedRef.current) reset(); return; }
     const next = advance(current);
     flowRef.current = next; setFlow(next); enter(next.index, run.current);
   }, [enter, reset, clearTable]);
@@ -503,7 +514,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       const now = Date.now();
       setNoWords(now - since > NO_WORDS_MS && wordsAt.current < since && voiceAt.current > since + 3000);
     }, 2000);
-    // The line goes when the question does, so it never stays up through the naming.
+    // The line goes when the question does, so it never stays up over the dish.
     return () => { window.clearInterval(timer); setNoWords(false); };
   }, [mic, recordingNote]);
 
@@ -554,14 +565,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // Already made (or on its way) from the early try: nothing more to ask for.
     if (!early && (composition.state === "pending" || composition.state === "ready")) return;
     // What stayed with each listener travels with the memory it came from (storyboard frame 07). Only a
-    // dish made at the naming (the early try failed or was skipped) has it; the early dish has the meals.
+    // dish made after Q4 (the early try failed or was skipped) has it; the early dish has the meals.
     const told = (seat: Slot) => ask?.done[seat] ? nameText(ask.text[seat]) : heardText(meals, seat);
     const memory = (seat: Slot, listener: Slot) => {
       const stayed = heardText(listens, listener);
       return stayed ? `${told(seat)}\nWhat stayed with the other person: ${stayed}` : told(seat);
     };
     const missing = SEATS.filter((seat) => told(seat).length < 3);
-    // The early try never interrupts the questions: a meal the microphone missed is asked for at the naming.
+    // The early try never interrupts the questions: a meal the microphone missed is asked for after Q4.
     if (early && missing.length) return;
     if (missing.length) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- asking for what the microphone missed
@@ -576,10 +587,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       .then((data) => { if (token === run.current) setComposition({ state: "ready", data }); })
       .catch((error: Error) => {
         if (token !== run.current) return;
-        // An early try that fails stays quiet: the naming asks again (at once, if it is already there).
+        // An early try that fails stays quiet: the merge after Q4 asks again (at once, if it has happened).
         if (early) {
           setComposition({ state: "idle" });
-          if (flowRef.current.index >= noteIndex("q5")) setComposeRequested((n) => n + 1);
+          if (flowRef.current.index >= noteIndex("keep")) setComposeRequested((n) => n + 1);
           return;
         }
         setComposition({ state: "error", error: error.message });
@@ -641,7 +652,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (hosted) {
       const local: SavedPlate = {
         id: newId("on-screen"), saved_at: new Date().toISOString(), consent: "both_seats_agreed_on_screen",
-        ...(nameText(name) ? { name: nameText(name) } : {}),
+        ...(dish.name ? { name: dish.name } : {}),
         components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
         shapes: dish.shapes, origins: dish.origins, combination_explanation: dish.combination_explanation, traces: [], motifs: [],
       };
@@ -654,7 +665,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     backend.savePlate({
       contributionId: contribution.current, agreement: "both_seats",
       plate: {
-        ...(nameText(name) ? { name: nameText(name) } : {}),
+        ...(dish.name ? { name: dish.name } : {}),
         components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
         shapes: dish.shapes, origins: dish.origins, combination_explanation: dish.combination_explanation, traces: [], motifs: [],
       },
@@ -669,8 +680,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         .then((keepsake) => { if (token === run.current && keepsake) setKeep((current) => current.plateId === plate.id ? { ...current, keepsake } : current); })
         .catch(() => undefined);
     }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
-    // The name is read once, as both keep the plate.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kept, dish, keep.state, backend, hosted]);
 
   // The last movement (storyboard 10): once both keep the plate, it moves into its place among the
@@ -693,13 +702,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     return () => { window.clearInterval(timer); window.removeEventListener("pointerdown", touch); };
   }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset, clearTable]);
 
-  // ---- Naming ---------------------------------------------------------------------------------
-  const onKey = useCallback((seat: Slot, action: KeyAction) => {
-    setName((current) => action.type === "letter" ? typeLetter(current, seat, action.ch)
-      : action.type === "space" ? (current.letters[current.cursor[seat] - 1]?.ch === " " || current.cursor[seat] === 0 ? current : typeLetter(current, seat, " "))
-        : action.type === "delete" ? deleteLetter(current, seat) : moveCursor(current, seat, action.delta));
-  }, []);
-
+  // ---- A meal the microphone missed, typed ------------------------------------------------------
   const onMemoryKey = useCallback((seat: Slot, action: KeyAction) => {
     setAsk((current) => {
       if (!current) return current;
@@ -727,8 +730,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   };
 
   // ---- The replay ------------------------------------------------------------------------------
-  const replayActions = useRef({ commitSlide, onKey, clearTable, dish: !!dish, scene });
-  useEffect(() => { replayActions.current = { commitSlide, onKey, clearTable, dish: !!dish, scene }; });
+  const replayActions = useRef({ commitSlide, clearTable, finished });
+  useEffect(() => { replayActions.current = { commitSlide, clearTable, finished }; });
   useEffect(() => {
     if (!replay || replayDone) return;
     let cancelled = false;
@@ -745,7 +748,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     };
     const bothSlide = async () => { act().commitSlide("A"); await wait(800); act().commitSlide("B"); await wait(900); };
     const pass = async (seat: Slot) => { act().commitSlide(seat); await wait(900); }; // a turn handed on
-    const typeWord = async (seat: Slot, text: string) => { for (const ch of text) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await wait(130); } };
     (async () => {
       await wait(4800); await bothSlide(); // the instruction note: one turn of the drawn finger first
       await speak("A", 2000); await pass("A"); await speak("B", 1800); await pass("B"); // Q1, not recorded
@@ -756,9 +758,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       await speak("B", 2600, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
       await speak("A", 3000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
       await speak("B", 3000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
-      await until(() => act().scene === "naming"); await wait(1600);
-      await typeWord("A", "Dish "); await typeWord("B", "C"); await wait(900); await bothSlide(); // Q5: the sample dish is Dish C
-      await wait(3000); await bothSlide(); // keep
+      // The plates come together and the sample dish arrives as Dish C; once its name has been read, keep.
+      await until(() => act().finished); await wait(3000); await bothSlide(); // keep
       await wait(6000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
     return () => { cancelled = true; };
@@ -769,26 +770,25 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const foodsOf = (seat: Slot) => dish?.components.filter((item) => item.source_slot === seat).map((item) => item.label).join(" · ") ?? "";
   // A hidden card lies on top of the pile (or by the edge once the plates have merged) until this
   // person slides it away. It uses the keep note's paper; the dashed tape marks it as not a question.
-  const cardFor = (seat: Slot): MannersCard | null => manners[seat] ?? (nameBad && naming && !finished ? { kind: "name", text: MANNERS_TEXT.name, seats: SEATS } : null);
   const mannersCard = (seat: Slot) => {
-    const card = cardFor(seat);
+    const card: MannersCard | null = manners[seat];
     if (!card) return null;
     return <div className={`manners-card is-${card.kind}`} role="status">
       <NotePile key={card.kind} slot={seat} angle={seatAngle(seat)} note={{ key: "keep", text: card.text, spoken: false, record: null }} next={null} pile={false}
-        slid={false} waiting={false} canSlide={card.kind !== "name"} onSlide={dismissCard} />
+        slid={false} waiting={false} canSlide onSlide={dismissCard} />
     </div>;
   };
   const seatHalf = (seat: Slot) => {
     const slidHere = flow.slid[seat];
     const other: Slot = seat === "A" ? "B" : "A";
     const waiting = slidHere && !flow.slid[other];
-    const pileNote = naming ? null : note;
+    const pileNote = merged ? null : note;
     const asked = !!ask && ask.seats.includes(seat) && !ask.done[seat];
     return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (warm)" : "Bottom seat (cool)"}>
       {/* The rims paint in once the pair has shared a meal memory (storyboard 06). */}
       {/* On a spoken question the glow shows whose turn it is: only the glowing plate talks. */}
-      <SeatStage slot={seat} coloured={rims || index >= noteIndex("q4")} glowing={flow.turn && !naming ? flow.turn === seat && !flow.slid[seat] : glow[seat]}>
-        {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
+      <SeatStage slot={seat} coloured={rims || index >= noteIndex("q4")} glowing={flow.turn && !merged ? flow.turn === seat && !flow.slid[seat] : glow[seat]}>
+        {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !merged ? NOTES[index + 1] : null}
           slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && !manners[seat] && (waiting ? <p className="seat-waiting">Waiting for the other</p>
           // Before the first question: a glowing plate means it is your turn to talk.
@@ -803,14 +803,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         return <SymbolDoodle key={symbol.key} className="table-symbol" d={symbol.d} seat={symbol.seat} label={symbol.word}
           style={{ "--x": x, "--y": y, "--tilt": `${symbol.tilt}deg`, "--size": symbol.size } as React.CSSProperties} />;
       })}
-      {/* Storyboard 09: a bubble from the shared plate to this person, with the name both are typing. */}
-      {naming && !finished && dish && <div className={`seat-bubble bubble-${seat.toLowerCase()}`} role="status">
-        <div className="bubble-text">
-          <p className="bubble-link">Now name what you made.</p>
-          <NameLine name={name} placeholder="" />
-        </div>
-      </div>}
-      {mergedAt && cardFor(seat) && <div className="manners-edge">{mannersCard(seat)}</div>}
+      {mergedAt && manners[seat] && <div className="manners-edge">{mannersCard(seat)}</div>}
       {asked && <div className="memory-ask">
         <p className="memory-prompt">We didn&apos;t catch your meal. Type it in a few words.</p>
         <div className="memory-row">
@@ -820,17 +813,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       </div>}
       {asked && <NameKeyboard slot={seat} name={ask.text[seat]} onKey={onMemoryKey} sentence />}
       {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
-      {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
-      {naming && note && !typing && (scene === "naming" || finished) && <div className="edge-note">
+      {/* The keep note waits at each person's edge once the dish and its name are out (storyboard 08). */}
+      {finished && note && !typing && <div className="edge-note">
         <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Swipe this note to the right to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
-        {/* The naming has its own Done key on the keyboard, so only the keep note gets a button. */}
         {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={!canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
       </div>}
-      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey}
-        onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
   };
 
@@ -876,7 +866,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const frame = frames[momaShape];
   const finishedCard = <div className="finished-card">
     <div className="finished-words">
-      <p className="finished-name">{nameText(name) || "Our dish"}</p>
+      <p className="finished-name">{dish?.name || "Our dish"}</p>
       {words ? <p className="finished-foods">{words.ingredients}</p> : <p className="finished-foods"><span className="by-a">{foodsOf("A")}</span> + <span className="by-b">{foodsOf("B")}</span></p>}
       {showRow && <p className="finished-invite">Tap an earlier plate below to see what that pair made.</p>}
     </div>
@@ -905,7 +895,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     {finishRow}
   </div>;
 
-  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
+  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${merged && dish && !finished ? " is-dish" : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
     {/* Storyboard 06: the cue line, once for each person. */}
@@ -913,9 +903,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     <SymbolPencil />
     {cue && <div className="cue-line" role="status"><p className="cue-a">{cue}</p><p className="cue-b">{cue}</p></div>}
 
-    {naming && <div className="shared-centre">
+    {merged && <div className="shared-centre">
+      {/* The dish's name, which Claude gave it from what the pair said, written under the plate. */}
+      {dish && <p className="dish-name" role="status">{dish.name || "Our dish"}</p>}
       <div className={`shared-plate${dish ? " has-dish" : ""}`} ref={sharedSvg}>
-        <SharedPlateArt food={dish?.shapes} animate painted={replay && !!dish} label={dish ? `One dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
+        <SharedPlateArt food={dish?.shapes} animate painted={replay && !!dish} label={dish ? `${dish.name ? `${dish.name}: one` : "One"} dish from both memories: ${dish.components.map((item) => item.label).join(", ")}` : undefined} />
         {composition.state === "pending" && <p className="shared-status">Painting your plate…</p>}
         {composition.state === "error" && <div className="shared-status is-error" role="alert">
           <p>{composition.error}</p>

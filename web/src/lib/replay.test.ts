@@ -65,3 +65,8 @@ test("the replay plate and the earlier plates are drawn with the table's food fo
     assert.ok(plate.motifs.length >= 2, plate.id);
   }
 });
+
+test("the replay's sample dish arrives already named Dish C, and the replay types no name", () => {
+  assert.equal(replayComposition.name, "Dish C");
+  assert.doesNotMatch(source("../components/facing-table.tsx"), /typeWord\(/);
+});

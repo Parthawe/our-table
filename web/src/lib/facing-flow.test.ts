@@ -5,11 +5,12 @@ import {
   startHeard, typeLetter, type SlideContext,
 } from "./facing-flow.ts";
 
-const free: SlideContext = { micOn: false, nameReady: false };
-const listening: SlideContext = { micOn: true, nameReady: false };
+const free: SlideContext = { micOn: false };
+const listening: SlideContext = { micOn: true };
 
-test("the notes are the storyboard's: an instruction, five questions, then the keep choice; only Q2 and Q4 are recorded", () => {
-  assert.deepEqual(NOTES.map((note) => note.key), ["intro", "q1", "q2", "q3", "q4", "q5", "keep"]);
+test("the notes are the storyboard's: an instruction, four questions, then the keep choice; Q2 to Q4 are recorded", () => {
+  // No naming note: Claude names the dish from the conversation (Parth, December 3).
+  assert.deepEqual(NOTES.map((note) => note.key), ["intro", "q1", "q2", "q3", "q4", "keep"]);
   assert.deepEqual(NOTES.filter((note) => note.record).map((note) => [note.key, note.record]), [["q2", "meal"], ["q3", "news"], ["q4", "listening"]]);
   assert.ok(NOTES.every((note) => !/\d\./.test(note.text)), "no numbers on the notes");
   // The table's tutorial (a drawn finger on this note) teaches the same gesture the note names.
@@ -40,7 +41,7 @@ test("a spoken question is taken in turns: A talks and passes, then B", () => {
   assert.equal(state.index, noteIndex("q2"));
   assert.equal(state.turn, "A", "each question starts with A");
   assert.equal(startFlow(noteIndex("intro")).turn, null, "the instruction note isn't taken in turns");
-  assert.equal(startFlow(noteIndex("q5")).turn, null, "the name is typed together");
+  assert.equal(startFlow(noteIndex("keep")).turn, null, "the keep note is slid together");
 });
 
 test("safety net: with the microphone on, a turn passes only once that person has been heard, or after a wait", () => {
@@ -55,10 +56,10 @@ test("safety net: with the microphone on, a turn passes only once that person ha
   assert.equal(canSlide(startFlow(noteIndex("q1")), "A", free), true, "without a microphone the notes slide freely");
 });
 
-test("the naming note slides once the name has letters, and an extra gate can hold any note", () => {
-  const q5 = startFlow(noteIndex("q5"));
-  assert.equal(canSlide(q5, "A", free), false);
-  assert.equal(canSlide(q5, "A", { ...free, nameReady: true }), true);
+test("an extra gate can hold any note (the keep note waits for the dish)", () => {
+  const keep = startFlow(noteIndex("keep"));
+  assert.equal(canSlide(keep, "A", free), true);
+  assert.equal(canSlide(keep, "A", { ...free, gate: (note) => note.key !== "keep" }), false);
   assert.equal(canSlide(startFlow(), "A", { ...free, gate: () => false }), false);
 });
 

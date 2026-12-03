@@ -7,7 +7,9 @@ import type { Slot } from "./live-types.ts";
 // turn; then the other plate glows. Only the glowing plate talks. This file holds the rules, so they
 // can be tested alone.
 
-export type NoteKey = "intro" | "q1" | "q2" | "q3" | "q4" | "q5" | "keep";
+// After Q4 the plates come together and the dish arrives with the name Claude gave it from the
+// conversation; the pair no longer name it themselves (Parth, December 3), so the keep note comes next.
+export type NoteKey = "intro" | "q1" | "q2" | "q3" | "q4" | "keep";
 export type Note = {
   key: NoteKey;
   text: string;
@@ -24,7 +26,6 @@ export const NOTES: readonly Note[] = [
   { key: "q2", text: "A meal that reminds you of someone? The person, the kitchen, the table.", spoken: true, record: "meal" },
   { key: "q3", text: "Something good that happened to you recently, big or small?", spoken: true, record: "news" },
   { key: "q4", text: "One detail from their story that stayed with you, and why?", spoken: true, record: "listening" },
-  { key: "q5", text: "What would you name this dish? Name it together, then press Done.", spoken: false, record: null },
   { key: "keep", text: "Keep this plate? Swipe this note to the right to leave it on the table and take it on your phone.", spoken: false, record: null },
 ];
 export const noteIndex = (key: NoteKey) => NOTES.findIndex((note) => note.key === key);
@@ -40,7 +41,6 @@ export const startFlow = (index = 0): FlowState => ({ index, slid: { A: false, B
 export type SlideContext = {
   micOn: boolean; // the safety net only applies while the microphone can hear
   patient?: boolean; // the turn has gone on long enough that the net lets go (the microphone may not hear them)
-  nameReady: boolean; // the naming note slides once the shared name has letters
   gate?: (note: Note) => boolean; // anything else that must be true (the dish being ready, say)
 };
 
@@ -52,7 +52,6 @@ export function canSlide(state: FlowState, seat: Slot, context: SlideContext) {
   // it has heard them, unless they've waited long enough for that.
   if (note.spoken && state.turn !== seat) return false;
   if (note.spoken && context.micOn && !context.patient && !state.heard[seat]) return false;
-  if (note.key === "q5" && !context.nameReady) return false;
   return context.gate ? context.gate(note) : true;
 }
 
@@ -104,9 +103,10 @@ export function attribute(heard: Heard, text: string, energy: [number, number], 
 }
 export const heardText = (heard: Heard, seat: Slot) => heard[seat].join(" ").trim();
 
-// ---- The shared name -----------------------------------------------------------------------------
-// Both people type into one name at once, like a shared document: each has a cursor, each letter keeps
-// the colour of whoever typed it, and either can delete or rewrite any of it.
+// ---- Shared typing -------------------------------------------------------------------------------
+// When the microphone missed a meal, that person types it on their own keyboard. The text works like a
+// shared document: each seat has a cursor, each letter keeps the colour of whoever typed it, and either
+// can delete or rewrite any of it.
 
 export type Letter = { ch: string; by: Slot };
 export type SharedName = { letters: Letter[]; cursor: Record<Slot, number> };
