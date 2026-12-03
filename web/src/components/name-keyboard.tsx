@@ -14,7 +14,10 @@ export type KeyAction = { type: "letter"; ch: string } | { type: "space" } | { t
 
 // sentence: for typing a meal in a few words. Only sentences start with a capital, and a few
 // punctuation keys are added.
-export function NameKeyboard({ slot, name, onKey, sentence = false }: { slot: Slot; name: SharedName; onKey: (slot: Slot, action: KeyAction) => void; sentence?: boolean }) {
+// onDone: a Done key that does what sliding the person's naming note does (people look for a button).
+export function NameKeyboard({ slot, name, onKey, sentence = false, onDone, canDone = false }: {
+  slot: Slot; name: SharedName; onKey: (slot: Slot, action: KeyAction) => void; sentence?: boolean; onDone?: () => void; canDone?: boolean;
+}) {
   // A name's words start with a capital; a sentence starts with one. Judged at this person's cursor.
   const typed = name.letters.slice(0, name.cursor[slot]).map((letter) => letter.ch).join("");
   // Shift flips the next letter's case, for names inside a sentence ("Maggi") or a small word in a name.
@@ -45,6 +48,7 @@ export function NameKeyboard({ slot, name, onKey, sentence = false }: { slot: Sl
       <button type="button" className="key key-space" aria-label="Space" {...press({ type: "space" })}>space</button>
       <button type="button" className="key key-wide" aria-label="Move right" {...press({ type: "move", delta: 1 })}>→</button>
       <button type="button" className="key key-wide" aria-label="Delete" {...press({ type: "delete" })}>⌫</button>
+      {onDone && <button type="button" className="key key-wide key-done" disabled={!canDone} onClick={onDone}>Done</button>}
     </div>
   </div>;
 }

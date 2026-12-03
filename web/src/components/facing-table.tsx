@@ -726,8 +726,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180 }: { rep
         <NotePile slot={seat} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate? Slide this note to leave it on the table for the next pair." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
+        {/* The same as sliding the note, for people who look for a button. */}
+        {!slidHere && <button type="button" className="edge-button" disabled={!canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>
+          {note.key === "keep" ? "Keep it" : "Done"}
+        </button>}
       </div>}
-      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey} />}
+      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey}
+        onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
   };
 

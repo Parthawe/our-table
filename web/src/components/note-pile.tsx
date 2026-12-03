@@ -54,7 +54,8 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
   const [nudge, setNudge] = useState(0);
   const pointer = useRef<{ id: number; x: number; y: number; t: number; scale: number } | null>(null);
   // A slide that came from elsewhere (the replay, or the hidden key) still throws the note.
-  const away = slid ? thrown ?? flyTo ?? [760, -120] : null;
+  // A passed note goes up, away from its person, towards the middle of the table.
+  const away = slid ? thrown ?? flyTo ?? [0, -900] : null;
 
   const flip = slot === "A" ? -1 : 1;
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -78,11 +79,11 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
     const dx = (event.clientX - p.x) * flip / p.scale, dy = (event.clientY - p.y) * flip / p.scale;
     const distance = Math.hypot(dx, dy), speed = distance / Math.max(1, event.timeStamp - p.t);
     setDrag(null);
-    // A tap passes the note on too (people at a touchscreen often tap rather than drag): it leaves
-    // towards the person's own edge. A note that can't go yet gives a wiggle.
+    // A tap passes the note on too (people at a touchscreen often tap rather than drag): it goes up,
+    // the way its arrow points. A note that can't go yet gives a wiggle.
     if (distance <= 12) {
       if (!canSlide) { setNudge((n) => n + 1); return; }
-      setThrown([0, 900]);
+      setThrown([0, -900]);
       onSlide(slot);
       return;
     }
@@ -102,7 +103,8 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo }: {
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { pointer.current = null; setDrag(null); }}
     onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && canSlide && !slid) { event.preventDefault(); onSlide(slot); } }}>
     <p>{note.text}</p>
+    {/* Alfonssette's arrow, turned to point up: tap it (or the note) to pass the note on. */}
     {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn arrow */}
-    {note.key === "intro" && <img className="note-arrow" src={arrowArt(slot)} alt="" draggable={false} />}
+    <img className={`note-arrow${canSlide ? "" : " is-waiting"}`} src={arrowArt(slot)} alt="" draggable={false} />
   </div>;
 }

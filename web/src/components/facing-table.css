@@ -76,9 +76,15 @@
 .post-it.nudge-1 { animation-name: note-nudge-again; }
 .post-it:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; }
 /* The drawn arrow sits off the note's lower right corner and nudges towards the slide. */
-.note-arrow { position: absolute; left: 92%; bottom: -14%; width: 52%; pointer-events: none; animation: note-arrow 1.3s ease-in-out infinite; }
+/* Every note carries Alfonssette's arrow turned to point up, at its top edge: tap it, tap the note or
+   slide it up to pass it on. It rests while the note can't go yet. */
+.note-arrow {
+  position: absolute; left: 50%; top: -10%; width: 42%; translate: -50% -50%; rotate: -90deg; pointer-events: none;
+  animation: note-arrow 1.3s ease-in-out infinite;
+}
+.note-arrow.is-waiting { opacity: 0.35; animation: none; }
 @keyframes note-in { from { opacity: 0; scale: 1.05; } to { opacity: 1; scale: 1; } }
-@keyframes note-arrow { 0%, 100% { translate: 0 0; } 50% { translate: calc(14 * var(--u)) 0; } }
+@keyframes note-arrow { 0%, 100% { translate: -50% -50%; } 50% { translate: -50% calc(-50% - 12 * var(--u)); } }
 @keyframes note-nudge { 20% { rotate: 2.5deg; } 50% { rotate: -2deg; } 80% { rotate: 1deg; } }
 @keyframes note-nudge-again { 20% { rotate: -2.5deg; } 50% { rotate: 2deg; } 80% { rotate: -1deg; } }
 .seat-waiting {
@@ -429,3 +435,16 @@
 .seat-waiting.seat-turn { color: #6d655a; }
 .half-a .seat-waiting.seat-turn.is-yours { color: var(--a-dark); }
 .half-b .seat-waiting.seat-turn.is-yours { color: var(--b-dark); }
+
+/* Done / Keep it: the same as sliding the waiting note, for people who look for a button. */
+.edge-button {
+  position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u));
+  border-radius: 99px; border: 0; font: 600 calc(18 * var(--u)) / 1 system-ui, sans-serif; color: #fff; pointer-events: auto; white-space: nowrap;
+}
+.half-a .edge-button { background: var(--a-dark); }
+.half-b .edge-button { background: var(--b-dark); }
+.edge-button:disabled { background: #b9b2a5; }
+.key-done { color: #fff !important; font-size: calc(18 * var(--u)) !important; }
+.keyboard-a .key-done { background: var(--a-dark); border-color: var(--a-dark); }
+.keyboard-b .key-done { background: var(--b-dark); border-color: var(--b-dark); }
+.key-done:disabled { background: #b9b2a5 !important; border-color: #b9b2a5 !important; }
