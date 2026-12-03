@@ -67,7 +67,7 @@
 /* Seat A's first note is a long strip of paper: it sits wider so the instruction fits. */
 .half-a .post-it.is-intro { --w: 1.45; }
 .post-it.is-intro { padding: 7% 9% 9%; }
-.post-it.is-intro p { font-size: calc(20 * var(--u)); }
+.post-it.is-intro p { font-size: calc(25 * var(--u)); }
 .post-it.is-dragging { cursor: grabbing; transition: none; }
 .post-it.is-gone { opacity: 0; pointer-events: none; }
 .post-it.is-next { opacity: 0.5; cursor: default; }
@@ -87,10 +87,43 @@
 @keyframes note-arrow { 0%, 100% { translate: -40% -50%; } 50% { translate: calc(-40% + 12 * var(--u)) -50%; } }
 @keyframes note-nudge { 20% { rotate: 2.5deg; } 50% { rotate: -2deg; } 80% { rotate: 1deg; } }
 @keyframes note-nudge-again { 20% { rotate: -2.5deg; } 50% { rotate: 2deg; } 80% { rotate: -1deg; } }
+/* The first note teaches the gesture (3.6 s loop): a drawn finger comes down on the note, holds, and
+   slides to the right along the arrow, then lifts. The note itself stays still, so a person who presses
+   it mid-loop isn't fighting the demo; the finger hides while they hold it. */
+.swipe-hint {
+  position: absolute; left: 30%; top: 86%; width: calc(64 * var(--u)); translate: -34% -8%; pointer-events: none; z-index: 1;
+  opacity: 0; animation: swipe-finger 3.6s ease-in-out 600ms infinite;
+}
+.swipe-hint svg { display: block; width: 100%; height: auto; overflow: visible; }
+.swipe-press { opacity: 0; transform-origin: 22px 7px; animation: swipe-press 3.6s ease-out 600ms infinite; }
+@keyframes swipe-finger {
+  0% { opacity: 0; transform: translateY(calc(18 * var(--u))) scale(1.12); }
+  10% { opacity: 1; transform: translateY(calc(6 * var(--u))) scale(1.12); }
+  20%, 36% { opacity: 1; transform: none; }
+  64%, 68% { opacity: 1; transform: translateX(calc(64 * var(--u))); }
+  78% { opacity: 0; transform: translateX(calc(64 * var(--u))) translateY(calc(10 * var(--u))) scale(1.1); }
+  100% { opacity: 0; }
+}
+@keyframes swipe-press { 0%, 19% { opacity: 0; scale: 0.4; } 24% { opacity: 0.8; scale: 1; } 36% { opacity: 0.5; scale: 1.25; } 46%, 100% { opacity: 0; scale: 1.4; } }
+/* Under the first note: the glowing plate means it is your turn to talk. */
+.seat-tip { display: flex; align-items: center; gap: calc(8 * var(--u)); color: #3b3027; font-size: calc(24 * var(--u)); animation: waiting-in 400ms ease-out both !important; opacity: 1; }
+.glow-mark { width: calc(22 * var(--u)); height: calc(22 * var(--u)); flex: none; overflow: visible; }
+.half-a .glow-mark { color: var(--a); }
+.half-b .glow-mark { color: var(--b); }
+.glow-mark .glow-mark-ring { animation: glow-breathe 2s ease-in-out infinite; }
+/* On the first question, the turn label says it once more in a smaller line. */
+.seat-waiting:has(.turn-tip) { border-radius: calc(16 * var(--u)); text-align: center; line-height: 1.2; padding-block: calc(5 * var(--u)); }
+.turn-tip { display: block; font-size: calc(14 * var(--u)); font-weight: 500; color: #5d554a; }
+@media (prefers-reduced-motion: reduce) {
+  /* A still hint: the finger rests on the note, pressing, and nothing moves. */
+  .swipe-hint { opacity: 1; animation: none; }
+  .swipe-press { opacity: 0.6; animation: none; }
+  .note-arrow, .glow-mark .glow-mark-ring, .seat-waiting { animation: none; }
+}
 .seat-waiting {
   position: absolute; left: 50%; top: calc(100% + 8 * var(--u)); translate: -50% 0; margin: 0; white-space: nowrap; z-index: 3;
   padding: calc(3 * var(--u)) calc(12 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.88);
-  font-size: calc(17 * var(--u)); font-weight: 600; color: #5d554a;
+  font-size: calc(21 * var(--u)); font-weight: 600; color: #5d554a;
   animation: waiting-in 400ms ease-out both, waiting-breathe 2.4s ease-in-out 400ms infinite;
 }
 @keyframes waiting-in { from { opacity: 0; } }
@@ -120,10 +153,10 @@
   position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; width: 56%; text-align: center;
   font-family: var(--font-caveat), cursive; font-size: calc(28 * var(--u)); color: #4b4036;
 }
-.shared-status.is-error { width: 70%; font-family: inherit; font-size: calc(17 * var(--u)); color: #8a2f1d; background: rgba(255, 253, 248, 0.95); padding: calc(12 * var(--u)); border-radius: calc(12 * var(--u)); pointer-events: auto; }
+.shared-status.is-error { width: 70%; font-family: inherit; font-size: calc(21 * var(--u)); color: #8a2f1d; background: rgba(255, 253, 248, 0.95); padding: calc(12 * var(--u)); border-radius: calc(12 * var(--u)); pointer-events: auto; }
 .shared-status.is-error p { margin: 0 0 calc(10 * var(--u)); }
 .shared-retry { display: flex; gap: calc(10 * var(--u)); justify-content: center; }
-.shared-retry button { min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: 99px; border: 1.5px solid #2c55b5; background: #fff; color: #1f3d86; font-size: calc(18 * var(--u)); font-weight: 600; }
+.shared-retry button { min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: 99px; border: 1.5px solid #2c55b5; background: #fff; color: #1f3d86; font-size: calc(22 * var(--u)); font-weight: 600; }
 .shared-retry button:first-child { background: #2c55b5; color: #fff; }
 @keyframes plate-in { from { opacity: 0; scale: 0.9; } to { opacity: 1; scale: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -155,7 +188,7 @@
 .key-row { display: flex; justify-content: center; gap: calc(6 * var(--u)); }
 .key {
   min-width: calc(54 * var(--u)); height: calc(54 * var(--u)); padding: 0 calc(8 * var(--u));
-  border-radius: calc(10 * var(--u)); background: #fffdf8; font: 600 calc(22 * var(--u)) / 1 system-ui, sans-serif;
+  border-radius: calc(10 * var(--u)); background: #fffdf8; font: 600 calc(27 * var(--u)) / 1 var(--font-caveat), cursive;
   touch-action: manipulation; transition: scale 120ms ease, background-color 120ms ease;
 }
 .keyboard-a .key { border: 1.5px solid var(--a); color: var(--a-dark); }
@@ -166,7 +199,7 @@
 .key-wide { min-width: calc(80 * var(--u)); }
 .keyboard-a .key-shift.is-on { background: var(--a-note); }
 .keyboard-b .key-shift.is-on { background: var(--b-note); }
-.key-space { min-width: calc(260 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 500; }
+.key-space { min-width: calc(260 * var(--u)); font-size: calc(21 * var(--u)); font-weight: 500; }
 @keyframes keyboard-in { from { translate: -50% 130%; } to { translate: -50% 0; } }
 
 .facing-table.is-asking .shared-plate { width: calc(310 * var(--u)); }
@@ -183,9 +216,9 @@
 .memory-row { display: flex; align-items: flex-end; gap: calc(14 * var(--u)); }
 .memory-row .name-line { flex: 1; min-height: calc(46 * var(--u)); font-size: calc(30 * var(--u)); }
 .memory-row .name-placeholder { font-size: calc(24 * var(--u)); }
-.memory-done { flex: none; min-height: calc(48 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-size: calc(18 * var(--u)); font-weight: 600; pointer-events: auto; }
+.memory-done { flex: none; min-height: calc(48 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-size: calc(22 * var(--u)); font-weight: 600; pointer-events: auto; }
 .memory-done:disabled { background: #b9b2a5; }
-.memory-waiting { position: absolute; left: 50%; bottom: calc(120 * var(--u)); translate: -50% 0; margin: 0; padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.9); font-size: calc(18 * var(--u)); font-weight: 600; color: #5d554a; }
+.memory-waiting { position: absolute; left: 50%; bottom: calc(120 * var(--u)); translate: -50% 0; margin: 0; padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.9); font-size: calc(22 * var(--u)); font-weight: 600; color: #5d554a; }
 
 /* The last notes wait at each person's edge, to their right, once the shared plate is out. */
 .edge-note { position: absolute; right: calc(340 * var(--u)); bottom: calc(46 * var(--u)); width: calc(200 * var(--u)); aspect-ratio: 1; animation: fade-in 700ms ease-out 600ms both; }
@@ -202,7 +235,7 @@
   animation: line-draw 1100ms cubic-bezier(.5, 0, .2, 1) 1300ms both;
   font-family: var(--font-caveat), cursive; font-size: calc(54 * var(--u)); line-height: 1.1;
 }
-.finished-foods { margin: calc(10 * var(--u)) 0 0; font-size: calc(17 * var(--u)); font-style: italic; color: #5d554a; }
+.finished-foods { margin: calc(10 * var(--u)) 0 0; font-size: calc(21 * var(--u)); font-style: italic; color: #5d554a; }
 .finished-foods .by-a { color: var(--a-dark); }
 .finished-foods .by-b { color: var(--b-dark); }
 .finished-moma { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% - 170 * var(--u)); width: calc(390 * var(--u)); translate: -50% -50%; margin: 0;
@@ -212,13 +245,14 @@
 .finished-moma.is-portrait { width: calc(330 * var(--u)); }
 .moma-work { position: absolute; object-fit: cover; }
 .moma-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
-.finished-moma figcaption { position: absolute; left: -10%; right: -10%; top: calc(100% + 12 * var(--u)); text-align: center; font-size: calc(15 * var(--u)); line-height: 1.4; color: #4b4036; }
-.finished-credits { pointer-events: auto; font-size: calc(14 * var(--u)); font-weight: 600; color: var(--b-dark); }
+.moma-connection { display: block; margin-bottom: calc(4 * var(--u)); font-family: var(--font-caveat), cursive; font-size: calc(22 * var(--u)); line-height: 1.15; color: #3b3128; }
+.finished-moma figcaption { position: absolute; left: -10%; right: -10%; top: calc(100% + 12 * var(--u)); text-align: center; font-size: calc(19 * var(--u)); line-height: 1.4; color: #4b4036; }
+.finished-credits { pointer-events: auto; font-size: calc(18 * var(--u)); font-weight: 600; color: var(--b-dark); }
 .finished-credits.is-alone { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; }
 .finished-keep { position: absolute; left: calc(50% + 560 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; width: calc(170 * var(--u)); text-align: center; animation: qr-in 520ms cubic-bezier(.2, .8, .3, 1.25) both; }
 @keyframes qr-in { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
 .finished-keep svg { width: 100%; height: auto; }
-.finished-keep figcaption, .finished-note { font-size: calc(15 * var(--u)); font-weight: 600; color: #4b4036; }
+.finished-keep figcaption, .finished-note { font-size: calc(19 * var(--u)); font-weight: 600; color: #4b4036; }
 .finished-note { position: absolute; left: calc(50% + 560 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; max-width: calc(260 * var(--u)); text-align: center; }
 .finished-note.is-retry { pointer-events: auto; }
 .finished-note button { margin-top: calc(6 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 600; }
@@ -252,7 +286,7 @@
 /* The plate the pair before left settles into its place, then breathes with the others. */
 .facing-table:not(.is-naming) .earlier-plate.is-new .piece-shared { animation: ring-settle 900ms cubic-bezier(.3, 1.4, .5, 1) both, ring-breathe 18s ease-in-out 2s infinite; }
 @keyframes ring-settle { 0% { scale: 1.12; } 100% { scale: 1; } }
-.earlier-before { display: block; font-size: calc(13 * var(--u)); font-weight: 600; letter-spacing: 0.02em; color: #a8402f; }
+.earlier-before { display: block; font-size: calc(16 * var(--u)); font-weight: 600; letter-spacing: 0.02em; color: #a8402f; }
 .moma-untitled { position: absolute; display: grid; place-items: center; padding: 6%; text-align: center; background: #fffaf1; font-family: var(--font-caveat), cursive; font-size: calc(24 * var(--u)); line-height: 1.1; color: #4b4036; }
 .earlier-plate .piece-shared { display: block; width: 100%; height: auto; }
 .earlier-name { display: block; margin-top: calc(2 * var(--u)); font-family: var(--font-caveat), cursive; font-size: calc(21 * var(--u)); line-height: 1.1; white-space: nowrap; color: #4b4036; }
@@ -269,10 +303,10 @@
 .earlier-card.faces-a { rotate: 180deg; }
 .earlier-card p { margin: 0; }
 .earlier-card-name { font-family: var(--font-caveat), cursive; font-size: calc(32 * var(--u)); line-height: 1.1; }
-.earlier-card-foods { margin-top: calc(6 * var(--u)) !important; font-size: calc(15 * var(--u)); font-weight: 600; }
+.earlier-card-foods { margin-top: calc(6 * var(--u)) !important; font-size: calc(19 * var(--u)); font-weight: 600; }
 .earlier-card-foods .by-a { color: var(--a-dark); }
 .earlier-card-foods .by-b { color: var(--b-dark); }
-.earlier-card-how { margin-top: calc(8 * var(--u)) !important; font-size: calc(14 * var(--u)); line-height: 1.4; color: #5d554a; }
+.earlier-card-how { margin-top: calc(8 * var(--u)) !important; font-size: calc(18 * var(--u)); line-height: 1.4; color: #5d554a; }
 
 /* Clearing: the finished card and notes go, a kept plate shrinks into the first place in the ring
    (bottom right) while the others move along; a plate nobody kept is simply cleared away. */
@@ -294,9 +328,9 @@
 .mic-line.line-a { top: 24%; rotate: 180deg; }
 .mic-line.line-b { bottom: 24%; }
 .mic-staff { display: flex; gap: calc(14 * var(--u)); align-items: center; }
-.mic-allow { padding: calc(14 * var(--u)) calc(30 * var(--u)); border-radius: 99px; background: #2c55b5; color: #fff; font-size: calc(20 * var(--u)); font-weight: 600; border: 0; }
-.mic-skip { background: none; border: 0; color: #5b5348; font-size: calc(16 * var(--u)); text-decoration: underline; }
-.mic-error { position: absolute; left: 50%; bottom: calc(10 * var(--u)); translate: -50% 0; margin: 0; font-size: calc(15 * var(--u)); color: #8a2f1d; }
+.mic-allow { padding: calc(14 * var(--u)) calc(30 * var(--u)); border-radius: 99px; background: #2c55b5; color: #fff; font-size: calc(25 * var(--u)); font-weight: 600; border: 0; }
+.mic-skip { background: none; border: 0; color: #5b5348; font-size: calc(20 * var(--u)); text-decoration: underline; }
+.mic-error { position: absolute; left: 50%; bottom: calc(10 * var(--u)); translate: -50% 0; margin: 0; font-size: calc(19 * var(--u)); color: #8a2f1d; }
 
 .facing-replay-label { position: absolute; right: calc(16 * var(--u)); bottom: calc(10 * var(--u)); margin: 0; font-size: 13px; color: #6d655a; }
 .facing-replay-label button { background: none; border: 0; padding: 0; color: #1f3d86; font: inherit; font-weight: 600; text-decoration: underline; }
@@ -306,7 +340,7 @@
 }
 
 /* Staff's microphone check, between Allow and the first note. */
-.mic-check { display: grid; gap: calc(12 * var(--u)); width: calc(560 * var(--u)); padding: calc(20 * var(--u)) calc(24 * var(--u)); border-radius: calc(14 * var(--u)); background: #fffdf8; box-shadow: 0 calc(6 * var(--u)) calc(24 * var(--u)) rgba(60, 45, 30, 0.14); font-size: calc(15 * var(--u)); color: #3b342c; }
+.mic-check { display: grid; gap: calc(12 * var(--u)); width: calc(560 * var(--u)); padding: calc(20 * var(--u)) calc(24 * var(--u)); border-radius: calc(14 * var(--u)); background: #fffdf8; box-shadow: 0 calc(6 * var(--u)) calc(24 * var(--u)) rgba(60, 45, 30, 0.14); font-size: calc(19 * var(--u)); color: #3b342c; }
 .mic-check-input { display: grid; gap: calc(4 * var(--u)); }
 .mic-check-input select { min-height: calc(40 * var(--u)); font: inherit; }
 .mic-check-meters { display: grid; grid-template-columns: max-content 1fr; gap: calc(10 * var(--u)) calc(14 * var(--u)); align-items: center; }
@@ -316,7 +350,11 @@
 .mic-check .speech-meter::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: var(--glow-at); width: 2px; background: #3b342c; }
 .mic-check-seat.seat-a + .speech-meter span { background: #d9803f; }
 .mic-check-seat.seat-b + .speech-meter span { background: #4c74ad; }
-.mic-check-hint, .mic-check-warn { margin: 0; line-height: 1.35; }
+.mic-check-hint, .mic-check-warn, .mic-check-words { margin: 0; line-height: 1.35; }
+.mic-check-words { color: #5b5348; }
+.mic-check-words q { color: #2b241d; }
+/* For staff, when no words are being transcribed or the symbols didn't arrive. */
+.speech-trouble { max-width: min(calc(900 * var(--u)), calc(100% - 260 * var(--u))); text-align: center; z-index: 6; }
 .mic-check-warn { color: #8a2f1d; }
 .mic-check-actions { display: flex; gap: calc(14 * var(--u)); align-items: center; flex-wrap: wrap; }
 
@@ -333,7 +371,7 @@
 .manners-edge { position: absolute; left: calc(340 * var(--u)); bottom: calc(46 * var(--u)); width: calc(220 * var(--u)); aspect-ratio: 1; z-index: 4; }
 .manners-edge .manners-card { position: relative; width: 100%; height: 100%; }
 .manners-edge .note-pile { width: 100%; }
-.manners-edge .post-it p { font-size: calc(19 * var(--u)); }
+.manners-edge .post-it p { font-size: calc(24 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .manners-card { animation: none; } }
 
 /* ---- Storyboard v3 ---- */
@@ -349,12 +387,19 @@
 
 /* 04–05: symbols, one pen stroke each, drawn on beside the place setting of the person they face. */
 .table-symbol {
-  position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--size) * var(--u)); aspect-ratio: 1;
+  position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--size) * 1.4 * var(--u)); aspect-ratio: 1;
   translate: -50% -50%; rotate: var(--tilt); overflow: visible; pointer-events: none; transition: opacity 800ms ease-out;
 }
-.table-symbol path { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: symbol-draw 400ms ease-out both; }
-.table-symbol.from-a path { stroke: var(--a); }
-.table-symbol.from-b path { stroke: var(--b); }
+/* Coloured pencil (symbol-doodle.tsx): a wide grainy stroke in the seat's colour, then a thin darker
+   line over it, each drawn on as if by hand. Multiply lets the tablecloth's paper show through. */
+.symbol-art { overflow: visible; mix-blend-mode: multiply; }
+.symbol-art path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: symbol-draw 700ms cubic-bezier(.45, .05, .55, .95) both; }
+.symbol-art .symbol-crayon { stroke-width: 5.4; opacity: 0.8; }
+.symbol-art .symbol-line { stroke-width: 1.6; opacity: 0.7; animation-delay: 140ms; }
+.symbol-art.from-a .symbol-crayon { stroke: var(--a); }
+.symbol-art.from-a .symbol-line { stroke: var(--a-dark); }
+.symbol-art.from-b .symbol-crayon { stroke: var(--b); }
+.symbol-art.from-b .symbol-line { stroke: var(--b-dark); }
 @keyframes symbol-draw { to { stroke-dashoffset: 0; } }
 .facing-table.is-finished .table-symbol { opacity: 0; }
 
@@ -362,7 +407,7 @@
 .seat-message { position: absolute; left: 50%; top: 60%; width: 58%; translate: -50% -50%; text-align: center; z-index: 2; }
 .seat-message p { margin: 0; animation: fade-in 600ms ease-out 1800ms both; }
 .seat-message-line { font-family: var(--font-caveat), cursive; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.08; }
-.seat-message-signature { margin-top: calc(10 * var(--u)) !important; font-size: calc(15 * var(--u)); color: #4b4036; animation-delay: 2100ms !important; }
+.seat-message-signature { margin-top: calc(10 * var(--u)) !important; font-size: calc(19 * var(--u)); color: #4b4036; animation-delay: 2100ms !important; }
 .half-a .seat-message-line { color: var(--a-dark); }
 .half-b .seat-message-line { color: var(--b-dark); }
 
@@ -381,9 +426,9 @@
 .bubble-text { position: relative; animation: fade-in 300ms ease-out 150ms both; }
 .bubble-text p { margin: 0; }
 .bubble-link { font-family: var(--font-caveat), cursive; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.1; }
-.bubble-line { margin-top: calc(4 * var(--u)) !important; font-size: calc(16 * var(--u)); line-height: 1.35; color: #3b3128; }
+.bubble-line { margin-top: calc(4 * var(--u)) !important; font-size: calc(20 * var(--u)); line-height: 1.35; color: #3b3128; }
 .seat-bubble .name-line { min-height: calc(52 * var(--u)); font-size: calc(40 * var(--u)); }
-@media (prefers-reduced-motion: reduce) { .table-symbol path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .symbol-art path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }
 
 /* On a phone the table is too small to use: say so, and offer the sample or the table anyway. */
 .small-screen { display: none; }
@@ -397,7 +442,7 @@
   .small-screen-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
   .small-screen-actions a, .small-screen-actions button {
     min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1.5px solid #2c55b5; background: #fff; color: #1f3d86;
-    font: 600 16px/42px system-ui, sans-serif; text-decoration: none;
+    font: 700 20px/42px var(--font-caveat), cursive; text-decoration: none;
   }
   .small-screen-actions a { background: #2c55b5; color: #fff; }
 }
@@ -411,7 +456,7 @@
 .facing-table.is-tall { --u: min(1.5px, calc(100vw / 1000), calc(100vh / 1560)); --half-h: 50vh; }
 
 .is-tall .earlier-plate { width: calc(120 * var(--u)); translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (var(--half-h) - 80 * var(--u))); }
-.is-tall .earlier-name { font-size: calc(18 * var(--u)); }
+.is-tall .earlier-name { font-size: calc(22 * var(--u)); }
 .is-tall .earlier-card { translate: calc(-50% + var(--x) * var(--u)) calc(-50% + var(--row) * (var(--half-h) - 300 * var(--u))); }
 .is-tall .belt-lane.is-top, .is-tall .belt-lane.is-bottom { left: 0; right: 0; width: auto; height: calc(170 * var(--u)); }
 .is-tall .belt-lane.is-top { top: 0; bottom: auto; }
@@ -419,7 +464,7 @@
 
 /* The notes waiting at each person's edge sit at its right end, clear of the earlier plates. */
 .is-tall .edge-note { right: calc(64 * var(--u)); bottom: calc(24 * var(--u)); width: calc(150 * var(--u)); }
-.is-tall .edge-note .post-it p { font-size: calc(17 * var(--u)); }
+.is-tall .edge-note .post-it p { font-size: calc(21 * var(--u)); }
 .is-tall .manners-edge { left: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(170 * var(--u)); }
 .is-tall .mic-line { width: calc(900 * var(--u)); }
 
@@ -456,12 +501,12 @@
 /* Done / Keep it: the same as sliding the waiting note, for people who look for a button. */
 .edge-button {
   position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u));
-  border-radius: 99px; border: 0; font: 600 calc(18 * var(--u)) / 1 system-ui, sans-serif; color: #fff; pointer-events: auto; white-space: nowrap;
+  border-radius: 99px; border: 0; font: 700 calc(23 * var(--u)) / 1 var(--font-caveat), cursive; color: #fff; pointer-events: auto; white-space: nowrap;
 }
 .half-a .edge-button { background: var(--a-dark); }
 .half-b .edge-button { background: var(--b-dark); }
 .edge-button:disabled { background: #b9b2a5; }
-.key-done { color: #fff !important; font-size: calc(18 * var(--u)) !important; }
+.key-done { color: #fff !important; font-size: calc(22 * var(--u)) !important; }
 .keyboard-a .key-done { background: var(--a-dark); border-color: var(--a-dark); }
 .keyboard-b .key-done { background: var(--b-dark); border-color: var(--b-dark); }
 .key-done:disabled { background: #b9b2a5 !important; border-color: #b9b2a5 !important; }
@@ -473,11 +518,11 @@
 .finish-plate {
   position: absolute; left: 0; top: 0; width: calc(96 * var(--u)); padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
   translate: calc(-50% + var(--x) * var(--step, 1) * var(--u)) -50%; pointer-events: auto; transition: scale 300ms ease-out;
-  animation: finish-plate-in 600ms ease-out calc(1400ms + var(--i) * 90ms) both;
+  animation: finish-plate-in 600ms ease-out calc(400ms + var(--i) * 90ms) both;
 }
 @keyframes finish-plate-in { from { opacity: 0; translate: calc(-50% + var(--x) * var(--step, 1) * var(--u)) calc(-50% + 30 * var(--u)); } }
 .finish-plate .piece-shared { display: block; width: 100%; height: auto; }
-.finish-plate .earlier-name { font-size: calc(16 * var(--u)); }
+.finish-plate .earlier-name { font-size: calc(19 * var(--u)); line-height: 1; white-space: normal; width: calc(120 * var(--u)); margin-inline: calc(-12 * var(--u)); }
 .finish-plate.is-open, .finish-plate:active { scale: 1.1; }
 .finish-plate:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; border-radius: 50%; }
 .finish-card {

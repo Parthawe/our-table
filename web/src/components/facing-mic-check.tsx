@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { SpeechCapture, Snapshot } from "../lib/speech/capture";
 import { listInputs } from "../lib/speech/browser-input";
+import { BrowserTurnStream, browserRecognition } from "../lib/speech/browser-recognition";
 import { DEVICE_KEY, Meter, SWAP_KEY, write } from "./speech-capture";
 
 // Staff check for the face-to-face table, shown after Allow and before the pair sits down: pick the
@@ -15,6 +16,25 @@ import { DEVICE_KEY, Meter, SWAP_KEY, write } from "./speech-capture";
 const systemInput = (devices: { id: string; label: string }[]) =>
   devices.find((device) => device.id === "default")?.label.replace(/^Default\s*-\s*/i, "") ?? null;
 
+// The meters show the microphone hears; this shows whether the browser's speech recognition turns
+// that into words, which the symbols and the plate need. Some browsers have the recognizer but can't
+// reach its service, and fail only once someone talks. Nothing heard here is kept.
+type WordsCheck = { kind: "waiting" | "heard" | "failed"; text: string };
+function useWordsCheck(): WordsCheck {
+  const [check, setCheck] = useState<WordsCheck>({ kind: "waiting", text: "" });
+  useEffect(() => {
+    const stream = new BrowserTurnStream({
+      create: browserRecognition(), lang: navigator.language || "en-US",
+      onInterim: (text) => { if (text) setCheck({ kind: "heard", text }); },
+      onFinal: (segment) => setCheck({ kind: "heard", text: segment.text }),
+      onDrop: (reason) => setCheck({ kind: "failed", text: reason }),
+    });
+    stream.open().catch((error: Error) => setCheck({ kind: "failed", text: error.message }));
+    return () => stream.abort();
+  }, []);
+  return check;
+}
+
 export function FacingMicCheck({ capture, snapshot, glowAt, onStart, onSkip }: {
   capture: SpeechCapture; snapshot: Snapshot; glowAt: number; onStart: () => void; onSkip: () => void;
 }) {
@@ -22,6 +42,7 @@ export function FacingMicCheck({ capture, snapshot, glowAt, onStart, onSkip }: {
   const [deviceId, setDeviceId] = useState<string | null>(capture.deviceId);
   const [swapped, setSwapped] = useState(capture.swapped);
   const [error, setError] = useState("");
+  const words = useWordsCheck();
 
   useEffect(() => { listInputs().then(setDevices).catch(() => setDevices([])); }, []);
 
@@ -51,6 +72,9 @@ export function FacingMicCheck({ capture, snapshot, glowAt, onStart, onSkip }: {
       <Meter capture={capture} seat={1} label="Bottom seat" />
     </div>
     <p className="mic-check-hint">Ask each person to talk. Only their own meter should pass the line.</p>
+    {words.kind === "failed"
+      ? <p className="mic-check-warn" role="alert">Speech recognition isn&apos;t working in this browser: {words.text} Without it there are no symbols and the meals are typed. Try Google Chrome.</p>
+      : <p className="mic-check-words" role="status">{words.kind === "heard" ? <>Words heard: <q>{words.text}</q></> : "Words: say a sentence. It should appear here as text."}</p>}
     {snapshot.channelCount === 1 && <p className="mic-check-warn" role="note">This input is one channel, so both plates glow together and the order decides who said what. Put the receiver in split (stereo) mode.</p>}
     {mismatch && <p className="mic-check-warn" role="note">Transcription listens to the Mac&apos;s input, which is {system}. Set it to {snapshot.inputLabel} in System Settings › Sound › Input.</p>}
     {error && <p className="mic-check-warn" role="alert">{error}</p>}

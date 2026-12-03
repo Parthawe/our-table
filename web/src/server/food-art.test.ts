@@ -10,7 +10,7 @@ const element = (patch: Partial<FoodElement> = {}): FoodElement =>
 
 test("every authored form draws valid shapes that stay on the plate", () => {
   for (const form of foodFormKeys) {
-    for (const [x, y, size] of [[200, 200, 1.6], [40, 360, 1.6], [400, 0, 0.6]]) {
+    for (const [x, y, size] of [[200, 200, 2.4], [40, 360, 2.4], [400, 0, 0.4], [200, 250, 1.75]]) {
       const shapes = drawElements([element({ form, x, y, size, rotation: 37 })]);
       assert.ok(shapes.length >= 3, `${form} drew ${shapes.length} shapes`);
       for (const shape of shapes) {
@@ -55,4 +55,20 @@ test("a plate of elements from both seats passes the existing composition checks
   assert.equal(plate.status, "ok", plate.review_reason);
   assert.ok(plate.shapes.some((shape) => shape.component_id === "fried-fish"));
   assert.ok(plate.shapes.some((shape) => shape.component_id === "maggi"));
+});
+
+
+test("a full layered dish (sauce, noodles, fish pieces, garnish) stays within the shape and path limits", () => {
+  const dish = drawElements([
+    element({ component_id: "sauce", form: "curry", x: 200, y: 225, size: 1.9, main: "tomato_red", accent: "coconut" }),
+    element({ component_id: "maggi", form: "noodles", x: 200, y: 192, size: 2, main: "masala_orange", accent: "curry_orange" }),
+    element({ component_id: "fish", form: "pieces", x: 200, y: 200, size: 1.6, main: "golden_fried", accent: "dark_crust" }),
+    element({ component_id: "peas", form: "peas", x: 200, y: 205, size: 1.9, main: "pea_green", accent: "herb_dark_green" }),
+    element({ component_id: "herbs", form: "herbs", x: 200, y: 200, size: 1.6, main: "leaf_green", accent: "herb_dark_green" }),
+  ]);
+  assert.ok(dish.length >= 8 && dish.length <= 120, `${dish.length} shapes`);
+  for (const shape of dish) assert.ok(shape.d.length <= 3000);
+  // Drawn back to front: the sauce's shapes come before the noodles', the garnish last.
+  const firstOf = (id: string) => dish.findIndex((shape) => shape.component_id === id);
+  assert.ok(firstOf("sauce") < firstOf("maggi") && firstOf("maggi") < firstOf("fish") && firstOf("fish") < firstOf("herbs"));
 });

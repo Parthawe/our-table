@@ -35,7 +35,8 @@ export type Keepsake = { url: string; qr: { size: number; d: string } };
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
-  if (!response.ok) throw new Error(json.error ?? "The request failed.");
+  // The status travels with the error, so a caller can retry only what might work a second time.
+  if (!response.ok) throw Object.assign(new Error(json.error ?? "The request failed."), { status: response.status });
   return json as T;
 }
 

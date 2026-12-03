@@ -23,5 +23,6 @@ export default function Home() {
         </Link>
       </li>)}
     </ul>
+    <Link className="home-about" href="/about">About the art</Link>
   </div>;
 }
