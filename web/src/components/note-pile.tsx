@@ -18,7 +18,7 @@ const THROW = 70; // px (scaled by --u) a note must travel, or a quick flick, to
 const FLICK = 0.4; // px per ms
 
 // A fixed small tilt per note, so the pile looks laid by hand and stays the same on every render.
-const tilt: Record<string, number> = { intro: 0, q1: -5, q2: 3, q3: -3, q4: 4, q5: -4, keep: 3 };
+const tilt: Record<string, number> = { intro: 0, q1: -5, q2: 3, q3: -3, q4: 4, keep: 3 };
 
 const paper = (slot: Slot, note: Note) => {
   const art = noteArt(slot, note.key);

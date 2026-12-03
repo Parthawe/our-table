@@ -83,7 +83,7 @@ const shared: Piece[] = [
   { id: "shared-plate", file: "ot_shared_plate", w: 953, h: 946, title: "The shared plate",
     line: "The rim carries both seats' flowers. Claude paints the pair's dish in its white centre." },
   { id: "shared-dish", file: "ot_shared_dish-on-plate", w: 953, h: 946, title: "The painted dish",
-    line: "Alfonssette's own painted dish on the shared plate, from the storyboard. The sample replay shows it." },
+    line: "The painted dish on the shared plate, from the storyboard. The sample replay shows it." },
   { id: "name-line", file: "ot_shared_name-line", w: 1538, h: 39, title: "The name line", line: "The line the dish's name sits on, under the shared plate." },
 ];
 

@@ -25,13 +25,13 @@ a:focus-visible{outline:3px solid #1f3d86;outline-offset:3px}`;
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   // A removed or mistyped code gets the same page style and one line. Nothing from the request goes into it.
-  if (!codePattern.test(code) || !keepsakeImage(code)) return page(`${head("Our Table")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
+  if (!codePattern.test(code) || !keepsakeImage(code)) return page(`${head("Said Over Dinner")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
   const name = dishName(code);
-  const title = name ? escape(name) : "Your dish from Our Table";
-  return page(`${head(name ? `${escape(name)} · Our Table` : "Your dish · Our Table")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Our Table" width="480" height="480">
+  const title = name ? escape(name) : "Your dish from Said Over Dinner";
+  return page(`${head(name ? `${escape(name)} · Said Over Dinner` : "Your dish · Said Over Dinner")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Said Over Dinner" width="480" height="480">
 <h1>${title}</h1>
-<p>${name ? "The dish the two of you made at Our Table. " : ""}Press and hold the dish to save it.</p>
-<a href="/k/${code}/image" download="our-table-dish.png">Download</a></body></html>`);
+<p>${name ? "The dish the two of you made at Said Over Dinner. " : ""}Press and hold the dish to save it.</p>
+<a href="/k/${code}/image" download="said-over-dinner-dish.png">Download</a></body></html>`);
 }
 
 const head = (title: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

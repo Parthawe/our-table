@@ -61,6 +61,7 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
         result.data?.matcher === "claude" ? "Claude chose these from MoMA catalogue entries. Its reasons are interpretation, not curatorial statements." :
         result.state === "ready" ? `Plain title matches for ${terms}, from the MoMA Collection API. No AI was used to choose them.` : ""}
     </p>
+    {result.data?.fallback && result.data.fallback !== "stored" && <p className="supporting-copy">No title matched a food on your plate, so {result.data.fallback === "mood" ? "these were found by the feeling your stories share" : "these were found by broad words for a shared table"}.</p>}
     {result.data?.note && <p className="supporting-copy">{result.data.note}</p>}
     <div className="table-scene">
       <div className="moma-works">
@@ -81,10 +82,10 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
           <p>{[work.artist, work.date].filter(Boolean).join(", ")}</p>
           {work.medium && <p className="supporting-copy">{work.medium}</p>}
           <section><h3>Why it&apos;s at your table</h3><p>{work.connection}</p></section>
-          <p className="note-interpretation">{work.match === "claude" ? "Interpretation: Claude linked this work from its catalogue entry only." : "This is a title match only. It says nothing about what the work shows or means."}{work.onView && !snapshot ? " Listed as on view at MoMA." : ""}</p>
+          <p className="note-interpretation">{work.match === "claude" ? "Interpretation: Claude linked this work from its catalogue entry only." : work.match === "mood" ? "Linked by a feeling your stories share, not by a food. It says nothing about what the work shows or means." : "This is a title match only. It says nothing about what the work shows or means."}{work.onView && !snapshot ? " Listed as on view at MoMA." : ""}</p>
           {work.creditLine && <p className="supporting-copy">{work.creditLine}</p>}
           <p><a href={work.url} target="_blank" rel="noreferrer">See it on moma.org</a></p>
-        </div> : <div className="note-invitation"><h2>Choose a work to see why it&apos;s here.</h2><p>Each title shares a word with a food on your plate.</p></div>}
+        </div> : <div className="note-invitation"><h2>Choose a work to see why it&apos;s here.</h2><p>{result.data?.works.length && result.data.works.every((item) => item.match === "mood") ? "Each one is set beside the feeling your two stories share." : "Each title shares a word with a food on your plate."}</p></div>}
       </section>
       <div className="result-actions"><div className="own-return">
         <span className="return-thumbnail">{thumbnail}</span>

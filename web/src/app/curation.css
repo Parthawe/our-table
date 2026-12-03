@@ -25,7 +25,8 @@ main:has(> .home), main:has(> .quiet-page) { padding-block: 0; min-height: 0; }
 }
 /* Two stories, one table: the two seat plates either side, each with a question, and the shared plate
    across both in front. Sized by the height of the box; on a phone, by its width. */
-.home-setting { position: relative; height: clamp(220px, 36vh, 380px); aspect-ratio: 2.1; margin: 0 auto; }
+/* On a tall screen (an iPad upright) the width caps it too, so it never runs past the page. */
+.home-setting { position: relative; height: min(clamp(220px, 36vh, 380px), calc((100vw - 48px) / 2.1)); aspect-ratio: 2.1; margin: 0 auto; }
 .home-seat { position: absolute; top: 4%; height: 78%; aspect-ratio: 1; }
 .home-seat-a { left: 0; rotate: -6deg; animation: home-drift 9s ease-in-out infinite; }
 .home-seat-b { right: 0; rotate: 6deg; animation: home-drift 9s ease-in-out -4.5s infinite; }
@@ -65,6 +66,21 @@ main:has(> .home), main:has(> .quiet-page) { padding-block: 0; min-height: 0; }
   .home-line { font-size: 21px; }
   .home-choices { grid-template-columns: 1fr; gap: 14px; margin-top: 32px; }
   .home-choice { padding: 20px 22px 22px; }
+  .home-choice-text { font-size: 20px; line-height: 1.35; }
+  /* On a phone the setting is sized by the width, so it stands taller and the two post-its grow over
+     their plates until their questions read at 20px. */
+  .home .home-setting { aspect-ratio: 1.45; }
+  .home .home-seat { top: 0; height: 74%; }
+  .home-note { width: 72%; padding: 8% 7% 10%; font-size: 20px; }
+  .home .home-setting-plate { height: 56%; }
+  /* Leave room for the footer's two lines, so a short page doesn't scroll by a few pixels. */
+  .home, .quiet-page { min-height: calc(100svh - 96px); }
+  .wordmark { display: inline-flex; align-items: center; min-height: 44px; }
+  /* The name and its two links fit on one line; each link is a full thumb wide. */
+  .site-header { flex-direction: row; align-items: center; padding-top: 16px; }
+  .site-header nav { gap: 4px 8px; margin-inline: -10px; }
+  .site-header nav a { padding-inline: 10px; }
+  .site-footer { font-size: 20px; line-height: 1.4; }
 }
 
 /* 404: an empty setting, one line, the way back. */
@@ -132,7 +148,16 @@ body:has(.quiet-page) .site-header { display: none; }
 .credits-page .credits-list { list-style: disc; padding-left: 22px; gap: 8px; }
 .credits-page .credits-list li { display: list-item; line-height: 1.5; }
 .credits-page li span, .credits-note { font-size: 19px; color: #5b5348; }
+/* On a phone, main already keeps a 16px edge: no second inset, and nothing under 20px. */
+@media (max-width: 680px) {
+  .credits-page { padding: 16px 0 40px; }
+  .credits-page h1 { font-size: 52px; }
+  .credits-page li span, .credits-note { font-size: 20px; }
+  .credits-page li { gap: 0; }
+  .credits-page li > a { padding-block: 4px; }
+  .credits-page > p:last-child > a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 /* Home and credits: one quiet link to /about, the art of the table. */
-.home-about { margin-top: 24px; font-family: var(--font-caveat), cursive; font-size: 24px; color: #1f3d86; text-decoration: none; }
+.home-about { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding-inline: 12px; font-family: var(--font-caveat), cursive; font-size: 24px; color: #1f3d86; text-decoration: none; }
 .home-about:hover { text-decoration: underline; }

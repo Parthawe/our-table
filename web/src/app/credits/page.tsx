@@ -24,9 +24,9 @@ const reference = (item: typeof typeface) => <li key={item.href}>
 export default function CreditsPage() {
   return <div className="credits-page">
     <h1>Credits</h1>
-    <p>Our Table is by Parth and Alfonssette for the MoMA × Anthropic Creative Sprint.</p>
+    <p>Said Over Dinner is built by Alfonssette and Parth for the MoMA × Anthropic Creative Sprint.</p>
     <h2>The table</h2>
-    <p>The place settings, plates, notes, glow, name line, cups and picture frames are Alfonssette&apos;s coloured-pencil drawings for this project. <Link href="/about">See them all</Link>.</p>
+    <p>The place settings, plates, notes, glow, name line, cups and picture frames were generated with AI from public-domain references, in a gouache, coloured-pencil and marker look. <Link href="/about">See them all</Link>.</p>
     <h2>What Claude does</h2>
     <p>Claude (Haiku 5.5) listens to what the two people tell each other and answers in drawings and a few lines:</p>
     <ul className="credits-list">
@@ -43,6 +43,6 @@ export default function CreditsPage() {
     <p>Used by the earlier corner layout of the table, which is kept as a fallback.</p>
     <ul>{cornerReferences.map(reference)}</ul>
     <p className="credits-note">The visual direction follows Alfonssette&apos;s moodboard. The Pinterest images in it were references only; none of them is reproduced here.</p>
-    <p><Link href="/">Back to Our Table</Link></p>
+    <p><Link href="/">Back to Said Over Dinner</Link></p>
   </div>;
 }

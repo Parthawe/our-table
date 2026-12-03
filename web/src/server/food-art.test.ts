@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawElements, foodColourKeys, foodFormKeys, type FoodElement } from "./food-art.ts";
+import { drawElements, fillScale, foodColourKeys, foodFormKeys, type FoodElement } from "./food-art.ts";
 import { cleanPlate, type RawPlate } from "./checks.ts";
 
 const pathPattern = /^[MmLlHhVvCcSsQqTtAaZz0-9\s,.\-eE]+$/;
@@ -50,6 +50,7 @@ test("a plate of elements from both seats passes the existing composition checks
       { component_id: "maggi", form: "noodles", x: 270, y: 200, size: 1.1, rotation: 0, main: "noodle_yellow", accent: "golden_fried" },
     ],
     collection_search_terms: ["fish", "noodles"],
+    mood: ["family"],
     name: "sunday fish maggi",
   };
   const plate = cleanPlate(raw, mealA, mealB);
@@ -73,4 +74,36 @@ test("a full layered dish (sauce, noodles, fish pieces, garnish) stays within th
   // Drawn back to front: the sauce's shapes come before the noodles', the garnish last.
   const firstOf = (id: string) => dish.findIndex((shape) => shape.component_id === id);
   assert.ok(firstOf("sauce") < firstOf("maggi") && firstOf("maggi") < firstOf("fish") && firstOf("fish") < firstOf("herbs"));
+});
+
+const farthest = (shapes: ReturnType<typeof drawElements>) => Math.max(...shapes.map((shape) => {
+  const numbers = shape.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  let far = 0;
+  for (let i = 0; i + 1 < numbers.length; i += 2) far = Math.max(far, Math.hypot(numbers[i] - 200, numbers[i + 1] - 200));
+  return far;
+}));
+
+test("a small dish is enlarged to fill the plate, and stays inside the rim", () => {
+  // A live dish that came back small: a bed of leaves at 1.9 with one fish fillet at 1.3.
+  const small = [
+    element({ component_id: "patra", form: "greens", size: 1.9, main: "leaf_green", accent: "herb_dark_green" }),
+    element({ component_id: "fish", form: "fillet", x: 205, y: 195, size: 1.3, rotation: -12, main: "golden_fried", accent: "dark_crust" }),
+  ];
+  assert.ok(fillScale(small) > 1.15, `fill ${fillScale(small)}`);
+  const leaves = farthest(drawElements(small).filter((shape) => shape.component_id === "patra"));
+  assert.ok(leaves >= 115 && leaves <= 160, `leaves reach ${leaves}`);
+  // A sauce enlarged on its own keeps inside the rim, lobes and all.
+  const sauce = farthest(drawElements([element({ component_id: "sauce", form: "curry", size: 1.2, main: "tomato_red", accent: "coconut" })]));
+  assert.ok(sauce <= 152, `sauce reach ${sauce}`);
+});
+
+test("a dish already laid out like the reference painting is drawn at its own size", () => {
+  assert.equal(fillScale([
+    element({ component_id: "sauce", form: "curry", x: 200, y: 225, size: 1.9, main: "tomato_red", accent: "coconut" }),
+    element({ component_id: "maggi", form: "noodles", x: 200, y: 192, size: 2, main: "masala_orange", accent: "curry_orange" }),
+    element({ component_id: "fish", form: "pieces", size: 1.6, main: "golden_fried", accent: "dark_crust" }),
+    element({ component_id: "peas", form: "peas", y: 205, size: 1.9, main: "pea_green", accent: "herb_dark_green" }),
+  ]), 1);
+  // Garnish on its own is scattered, not enlarged.
+  assert.equal(fillScale([element({ form: "peas", size: 1 })]), 1);
 });

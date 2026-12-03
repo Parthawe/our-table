@@ -24,6 +24,7 @@ import {
 } from "../lib/table-manners";
 import type { Composition, LiveStatus, MomaSnapshot, MomaWork, SavedPlate, Slot } from "../lib/live-types";
 import momaSnapshot from "../fixtures/public/moma-snapshot.json";
+import { storedWork } from "../lib/moma-stored";
 
 // The face-to-face table (storyboard V2, December 1). Person A sits at the top, person B at the bottom;
 // A's half of the screen is turned to face A. Each has a place setting and a plate in their colour with a
@@ -623,25 +624,27 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dish, q4Settled, backend]);
 
-  // The matched MoMA work for the finished card: live search, or the dated snapshot offline.
+  // The MoMA work for the finished card: live search, or the dated snapshot offline. There is always one:
+  // if the search fails or finds nothing, a stored work chosen by the stories' mood stands in.
   useEffect(() => {
     if (!dish) return;
     const token = run.current;
     const terms = dish.collection_search_terms;
+    const moods = dish.mood ?? [];
+    // The replay's plate is the one the stored lines were written for, so only it keeps them.
+    const stored = () => storedWork((momaSnapshot as MomaSnapshot).works, terms, moods, { keepLines: replay });
     if (replay || !status?.moma) {
-      const works = (momaSnapshot as MomaSnapshot).works;
-      const work = terms.map((term) => works.find((item) => item.term === term)).find(Boolean) ?? null;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
-      setMoma(work);
+      setMoma(stored());
       return;
     }
     const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
     fetch("/api/live/moma", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ requestId: newId("moma"), searches, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation }),
+      body: JSON.stringify({ requestId: newId("moma"), searches, moods, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation }),
     }).then((response) => response.ok ? response.json() : null)
-      .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) setMoma(data?.works?.[0] ?? null); })
-      .catch(() => undefined);
+      .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) setMoma(data?.works?.[0] ?? stored()); })
+      .catch(() => { if (token === run.current) setMoma(stored()); });
   }, [dish, replay, status?.moma]);
 
   // ---- Keeping it --------------------------------------------------------------------------------
@@ -879,7 +882,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {!(moma.thumbnail && /^https:\/\//.test(moma.thumbnail)) && <span className="moma-untitled" style={{ left: `${frame.hole.left * 100}%`, top: `${frame.hole.top * 100}%`, width: `${(1 - frame.hole.left - frame.hole.right) * 100}%`, height: `${(1 - frame.hole.top - frame.hole.bottom) * 100}%` }}>{moma.title}</span>}
       {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn frame */}
       <img className="moma-frame" src={tableArt(frame.file)} alt="" draggable={false} />
-      <figcaption>{moma.match === "claude" && moma.connection && <span className="moma-connection">{moma.connection}</span>}
+      <figcaption>{(moma.match === "claude" || moma.match === "mood") && moma.connection && <span className="moma-connection">{moma.connection}</span>}
         {moma.title}, {moma.artist}, {moma.date} · MoMA collection<br />
         <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link></figcaption>
     </figure>}
@@ -922,13 +925,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     {finished && finishedCard}
 
     {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
-      <p className="mic-line line-a">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <p className="mic-line line-a">Use your microphone? Said Over Dinner listens while you talk. Nothing is kept unless you both choose.</p>
       {mic === "check" ? <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
         onStart={() => setMic("on")} onSkip={() => { void capture.stopAll(); setMic("off"); }} /> : <div className="mic-staff">
         <button type="button" className="mic-allow" disabled={mic === "opening"} onClick={() => void allowMic()}>{mic === "opening" ? "Opening…" : "Allow microphone"}</button>
         <button type="button" className="mic-skip" onClick={() => setMic("off")}>Continue without it</button>
       </div>}
-      <p className="mic-line line-b">Use your microphone? Our Table listens while you talk. Nothing is kept unless you both choose.</p>
+      <p className="mic-line line-b">Use your microphone? Said Over Dinner listens while you talk. Nothing is kept unless you both choose.</p>
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
     {/* For staff: why no symbols are coming. Transcription first, since symbols depend on it. */}
@@ -940,14 +943,17 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     })()}
     {hosted && !replay && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing.</p>}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
-      <h2>Our Table needs a big screen</h2>
+      <h2>Said Over Dinner needs a big screen</h2>
       <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>
       <div className="small-screen-actions">
         <Link href="/replay">Watch the sample</Link>
         <button type="button" onClick={() => setSmallOk(true)}>Open the table anyway</button>
+        <Link className="small-screen-about" href="/about">About the art</Link>
       </div>
     </div>}
-    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}</p>}
+    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}
+      {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
+      <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
   </main>;
 }
 

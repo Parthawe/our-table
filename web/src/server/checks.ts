@@ -5,6 +5,7 @@ import type { MomaCandidate } from "./moma.ts";
 import { drawElements, foodColourKeys, foodFormKeys } from "./food-art.ts";
 import { said } from "../lib/symbol-words.ts";
 import { unkindName } from "../lib/table-manners.ts";
+import { moodLine } from "../lib/moma-stored.ts";
 
 // Pure checks applied to Claude's structured output. No network, no ledger:
 // everything here can be tested offline.
@@ -55,6 +56,7 @@ export const compositionSchema = z.object({
     opacity: z.number(),
   })).describe("40 to 140 shapes drawn back to front"),
   collection_search_terms: z.array(z.string()).describe("3 to 5 short English search terms (one or two words) for MoMA artwork titles, most promising first. Mix a food on the dish with details that could link to art: the dish's colours, or an object, place, plant, animal or act from the two stories, e.g. fish, coconut, garden, leaves, beach, still life, red. Only things said in the stories or visible on the dish."),
+  mood: z.array(z.string()).describe("2 or 3 short words for the feeling the two stories share, as the people might name it, e.g. homecoming, warmth, the sea, family, celebration, comfort, longing. Only feelings the stories show."),
 });
 export type RawComposition = z.infer<typeof compositionSchema>;
 
@@ -66,7 +68,7 @@ export const plateSchema = compositionSchema.omit({ shapes: true }).extend({
     form: z.enum(foodFormKeys as [string, ...string[]]).describe("The drawn form closest to this food: a base, a main or a garnish"),
     x: z.number().describe("Centre x on the 400 by 400 plate; the plate's centre is 200. Bases and mains sit within 40 of the centre."),
     y: z.number().describe("Centre y on the 400 by 400 plate; the plate's centre is 200. A sauce under a base sits about 25 lower."),
-    size: z.number().describe("0.4 to 2.4. Base 1.9 to 2.2; sauce under a base 1.8 to 1.9; main 1.2 to 1.7; scattered garnish 1.4 to 1.9 (how widely it scatters); a single wheel 0.5 to 0.7"),
+    size: z.number().describe("0.4 to 2.4. Base 2.1 to 2.3; sauce under a base 1.9 to 2; main 1.4 to 1.8; scattered garnish 1.6 to 2 (how widely it scatters); a single wheel 0.5 to 0.7"),
     rotation: z.number().describe("Degrees, -180 to 180. Usually 0; turn a single piece, fish or egg to taste."),
     main: z.enum(foodColourKeys as [string, ...string[]]).describe("The food's own colour"),
     accent: z.enum(foodColourKeys as [string, ...string[]]).describe("The detail colour: darker strands, crisp skin, rind, char spots, specks"),
@@ -131,7 +133,17 @@ export function cleanComposition(raw: RawComposition & { name?: string }, mealA:
     combination_explanation: raw.combination_explanation.trim(),
     shapes,
     collection_search_terms: raw.collection_search_terms.map((term) => term.trim().toLowerCase()).filter((term) => /^[a-z][a-z' -]{1,24}$/.test(term)).slice(0, 5),
+    mood: cleanMood(raw.mood),
   };
+}
+
+// The feeling words search MoMA when no food on the plate links to a work: lowercase, one to three
+// words each, no repeats, at most three. Anything else (digits, symbols, long phrases) is dropped.
+export function cleanMood(mood: unknown): string[] {
+  if (!Array.isArray(mood)) return [];
+  return mood.flatMap((word) => typeof word === "string" ? [word.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!,;]+$/, "")] : [])
+    .filter((word, index, all) => /^[a-z][a-z' -]{1,24}$/.test(word) && word.split(" ").length <= 3 && all.indexOf(word) === index)
+    .slice(0, 3);
 }
 
 // ---------- The dish's name ----------
@@ -249,7 +261,8 @@ export function cleanSearches(searches: CollectionSearch[], components: { id: st
 
 // Free, deterministic matching: one work per food in turn, preferring a mix of
 // classifications. A food with several search terms rotates through them.
-export function titlePicks(results: SearchResult[], components: { id: string; label: string }[], limit = 6): MomaWork[] {
+// For the mood and broad fallbacks the works are marked as linked by feeling, not food.
+export function titlePicks(results: SearchResult[], components: { id: string; label: string }[], limit = 6, by: "food" | "mood" | "broad" = "food"): MomaWork[] {
   const foods = new Map<string, SearchResult[]>();
   for (const result of results) {
     const key = result.search.component_id || `term:${result.search.term}`;
@@ -268,6 +281,10 @@ export function titlePicks(results: SearchResult[], components: { id: string; la
         if (!choice) continue;
         seen.add(choice.objectNumber);
         kinds.set(choice.classification, (kinds.get(choice.classification) ?? 0) + 1);
+        if (by !== "food") {
+          picked.push({ ...choice, term: search.term, match: "mood", linked_component_id: "", connection: moodLine(by === "mood" ? search.term : "", choice) });
+          break;
+        }
         const label = components.find((item) => item.id === search.component_id)?.label;
         picked.push({
           ...choice, term: search.term, match: "title", linked_component_id: search.component_id,
@@ -289,11 +306,12 @@ export function pickPool(results: SearchResult[]): PickPool {
 }
 
 // Only works Claude was actually shown survive, once each, at most three.
-export function acceptPicks(raw: RawPicks, pool: PickPool, components: { id: string }[]): MomaWork[] {
+// Mood picks link by feeling, so they never point at one food.
+export function acceptPicks(raw: RawPicks, pool: PickPool, components: { id: string }[], match: "claude" | "mood" = "claude"): MomaWork[] {
   const ids = new Set(components.map((item) => item.id));
   return raw.picks.flatMap((pick) => {
     const entry = pool.get(pick.object_number);
-    return entry ? [{ ...entry.work, term: entry.term, match: "claude" as const, linked_component_id: ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
+    return entry ? [{ ...entry.work, term: entry.term, match, linked_component_id: match === "claude" && ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
   }).filter((work, index, all) => all.findIndex((other) => other.objectNumber === work.objectNumber) === index).slice(0, 3);
 }
 

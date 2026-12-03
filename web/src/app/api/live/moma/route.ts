@@ -5,6 +5,7 @@ import { handle, once } from "../../../../server/respond.ts";
 import { hostedLive, publicDemo } from "../../../../server/public-mode.ts";
 
 // Works without Claude: plain title matches. With a Claude key, Claude chooses and explains instead.
+// Always answers with a work: by food, by the stories' mood, by broad words, or a stored one.
 // On the public demo it needs the hosted passcode (handle() checks it for publicRead), and is off without one.
 export async function POST(request: Request) {
   return handle(request, async (body) => {
@@ -17,9 +18,11 @@ export async function POST(request: Request) {
       const { term, component_id } = (item ?? {}) as Record<string, unknown>;
       return typeof term === "string" ? [{ term, component_id: typeof component_id === "string" ? component_id : "" }] : [];
     }) : [];
-    if (!searches.length || !components.length) throw new LiveError("The plate has no foods to search for yet.", 400);
+    if (!components.length) throw new LiveError("The plate has no foods to search for yet.", 400);
+    // The feeling the two stories share, searched when no food finds a work. Cleaned again in findCollectionWorks.
+    const moods = Array.isArray(body.moods) ? body.moods.filter((item): item is string => typeof item === "string").map((item) => item.slice(0, 40)).slice(0, 5) : [];
     const combination = typeof body.combination === "string" ? body.combination.slice(0, 300) : "";
-    const input = { searches, components, combination };
+    const input = { searches, components, combination, moods };
     return once(body.requestId, () => findCollectionWorks(input), { scope: "moma", input });
   }, { publicRead: publicDemo() });
 }
