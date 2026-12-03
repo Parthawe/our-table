@@ -249,11 +249,11 @@
 .finished-moma figcaption { position: absolute; left: -10%; right: -10%; top: calc(100% + 12 * var(--u)); text-align: center; font-size: calc(19 * var(--u)); line-height: 1.4; color: #4b4036; }
 .finished-credits { pointer-events: auto; font-size: calc(18 * var(--u)); font-weight: 600; color: var(--b-dark); }
 .finished-credits.is-alone { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; }
-.finished-keep { position: absolute; left: calc(50% + 560 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; width: calc(170 * var(--u)); text-align: center; animation: qr-in 520ms cubic-bezier(.2, .8, .3, 1.25) both; }
+.finished-keep { position: absolute; left: calc(50% + 640 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; width: calc(170 * var(--u)); text-align: center; animation: qr-in 520ms cubic-bezier(.2, .8, .3, 1.25) both; }
 @keyframes qr-in { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
 .finished-keep svg { width: 100%; height: auto; }
 .finished-keep figcaption, .finished-note { font-size: calc(19 * var(--u)); font-weight: 600; color: #4b4036; }
-.finished-note { position: absolute; left: calc(50% + 560 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; max-width: calc(260 * var(--u)); text-align: center; }
+.finished-note { position: absolute; left: calc(50% + 640 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; max-width: calc(260 * var(--u)); text-align: center; }
 .finished-note.is-retry { pointer-events: auto; }
 .finished-next { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% + 178 * var(--u)); translate: -50% 0; margin: 0; width: calc(420 * var(--u)); text-align: center; font-size: calc(22 * var(--u)); color: #5d554a; animation: fade-in 600ms ease-out 800ms both; }
 .finished-note button { margin-top: calc(6 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 600; }
@@ -384,6 +384,8 @@
   animation: cue 2800ms ease-in-out both;
 }
 .cue-line .cue-a { rotate: 180deg; }
+/* Once the plates come together the shared plate holds the centre, so a late cue line steps aside. */
+.facing-table.is-merged .cue-line { display: none; }
 @keyframes cue { 0% { opacity: 0; } 14%, 86% { opacity: 1; } 100% { opacity: 0; } }
 
 /* 04–05: symbols, one pen stroke each, drawn on beside the place setting of the person they face. */

@@ -351,11 +351,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const current = flowRef.current;
     const next = slide(current, seat, contextRef.current);
     if (next === current) return;
-    if (next.index === current.index) { setFlow(next); return; }
+    // The ref moves at once, so two people pressing in the same moment both count (React's state
+    // would only catch up on the next render, and the second press would undo the first).
+    if (next.index === current.index) { flowRef.current = next; setFlow(next); return; }
     const token = run.current;
-    setFlow({ ...current, slid: { A: true, B: true } });
+    flowRef.current = { ...current, slid: { A: true, B: true } };
+    setFlow(flowRef.current);
     // If the hidden key moved the pair on during the 320 ms, it has already done this.
-    window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; setFlow(next); enter(next.index, token); }, 320);
+    window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; flowRef.current = next; setFlow(next); enter(next.index, token); }, 320);
   }, [enter]);
 
   const reset = useCallback(() => {
@@ -393,7 +396,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // With no dish yet there is nothing to name: a failed dish clears the table, otherwise wait.
     if (current.index === noteIndex("q5") && !dishRef.current) { if (failedRef.current) reset(); return; }
     const next = advance(current);
-    setFlow(next); enter(next.index, run.current);
+    flowRef.current = next; setFlow(next); enter(next.index, run.current);
   }, [enter, reset, clearTable]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "PageDown" || event.key === "ArrowRight") { event.preventDefault(); hiddenKey(); } };

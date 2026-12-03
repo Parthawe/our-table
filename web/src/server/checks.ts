@@ -196,7 +196,7 @@ export const pickSchema = z.object({
   picks: z.array(z.object({
     object_number: z.string(),
     linked_component_id: z.string(),
-    connection: z.string().describe("One sentence of at most 20 words, to the two people, naming what this work shares with their plate (a food, colour, place, plant, animal or act), using only the listed metadata."),
+    connection: z.string().describe("One warm sentence of at most 16 words, to the two people, naming what this work shares with their plate (a food, colour, place, plant, animal or act) and what the work is, using only the listed metadata. Never say title, metadata or ingredient."),
   })).describe("Up to 3 works; fewer is better than a weak link"),
 });
 export type RawPicks = z.infer<typeof pickSchema>;
