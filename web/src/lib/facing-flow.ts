@@ -41,7 +41,7 @@ export const startFlow = (index = 0): FlowState => ({ index, slid: { A: false, B
 export type SlideContext = {
   micOn: boolean; // the safety net only applies while the microphone can hear
   patient?: boolean; // the turn has gone on long enough that the net lets go (the microphone may not hear them)
-  nameReady: boolean; // the naming note slides once the shared name has letters
+  nameReady: boolean; // the naming note slides once the shared name has letters, typed by both seats
   gate?: (note: Note) => boolean; // anything else that must be true (the dish being ready, say)
 };
 

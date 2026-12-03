@@ -143,8 +143,9 @@
    (08); then the cutlery, napkins and cups slide off and a bubble opens towards each person (08b); the
    naming happens in the bubbles (09). At the end only the shared plate stays (10). ---- */
 .facing-table.is-merged .art-glow { opacity: 0; }
-.facing-table.is-scene-bubbles .setting-left, .facing-table.is-scene-naming .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
-.facing-table.is-scene-bubbles .setting-right, .facing-table.is-scene-naming .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; }
+/* Board 09: cutlery, napkin and cup slide off the nearest side edge together, easing in, in 400 ms. */
+.facing-table.is-scene-bubbles .setting-left, .facing-table.is-scene-naming .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; transition-delay: 0ms; }
+.facing-table.is-scene-bubbles .setting-right, .facing-table.is-scene-naming .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; transition-delay: 0ms; }
 .facing-table.is-finished .art-placemat, .facing-table.is-finished .seat-plate, .facing-table.is-finished .art-glow,
 .facing-table.is-finished .setting-left, .facing-table.is-finished .setting-right { opacity: 0; transition: opacity 800ms ease-out; }
 
@@ -511,6 +512,17 @@
 .is-tall .belt-lane.is-top, .is-tall .belt-lane.is-bottom { left: 0; right: 0; width: auto; height: calc(170 * var(--u)); }
 .is-tall .belt-lane.is-top { top: 0; bottom: auto; }
 .is-tall .belt-lane.is-bottom { top: auto; bottom: 0; }
+
+/* Board 10, naming: the keyboard comes in at each person's near edge over the bottom of their mat, and
+   never over a plate. Their seat plate steps to their right and a little towards the centre (same size)
+   to make room; the bubble sits on their left, between the keyboard and the shared plate, its tail
+   pointing at the shared plate. Measured in --u from the near edge: keyboard 14–262, bubble 300–420,
+   seat plate 281–699 at 61–479 right of centre, shared plate 649+ (150–166 radius). The keyboard sits a
+   little left so it clears the naming note at the right end of the edge. */
+.facing-table.is-tall.is-scene-naming .seat-plate, .facing-table.is-tall.is-finished .seat-plate { translate: calc(270 * var(--u)) calc(-98 * var(--u)); }
+.is-tall .name-keyboard { left: calc(50% - 30 * var(--u)); }
+.is-tall .seat-bubble { top: auto; bottom: calc(300 * var(--u)); left: calc(50% - 220 * var(--u)); transform-origin: calc(100% - 70 * var(--u)) 0; }
+.is-tall .seat-bubble::before { left: calc(100% - 70 * var(--u)); }
 
 /* The notes waiting at each person's edge sit at its right end, clear of the earlier plates. */
 .is-tall .edge-note { right: calc(64 * var(--u)); bottom: calc(24 * var(--u)); width: calc(150 * var(--u)); }
