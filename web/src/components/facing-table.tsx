@@ -16,7 +16,7 @@ import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } fro
 import { sameWord } from "../lib/symbol-words";
 import { SymbolDoodle, SymbolPencil } from "./symbol-doodle";
 import { createReplayBackend, replayEarlierPlates, replayNews, replayTexts } from "../lib/replay";
-import type { TableSymbol, TableWords } from "../lib/table-words-types";
+import type { Listening, TableSymbol, TableWords } from "../lib/table-words-types";
 import { dishPng } from "../lib/dish-png";
 import {
   MANNERS_KEY, MANNERS_TEXT, mayShow, noteShown, overlapStep, startManners, startOverlap, unkind, unkindName,
@@ -119,6 +119,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // The dish is started as soon as the meal question is answered (early), so it is ready when the
   // plates come together; at the naming it is only requested again if that early try didn't happen.
   const composeEarly = useRef(false);
+  const composeStarted = useRef(-1); // the run token of the last dish request, so the early try never doubles it
+  // Q4's last words are in once its recording has drained at the naming; the table's lines wait for that.
+  const [q4Settled, setQ4Settled] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   // The latest answers, so two Done presses in the same moment both count.
   const askRef = useRef(ask);
@@ -248,10 +251,16 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const voiceAt = useRef(0); // the last time either channel was loud enough to glow
   const wordsAt = useRef(0); // the last time the recognizer returned any words
   const listen = useCallback((body: ListenRequest, token: number) => backend.listen(body)
-    .catch(() => new Promise((resolve) => window.setTimeout(resolve, 2000)).then(() => {
+    .catch((first: Error & { status?: number }) => {
+      // Only a dropped connection or a server error is worth a second try; a refusal (nothing heard,
+      // the visitor or spending limit) would only count against the limit again.
+      if (first.status && first.status < 500) throw first;
+      return new Promise((resolve) => window.setTimeout(resolve, 2000));
+    }).then((value) => {
+      if (value) return value as Listening;
       if (token !== run.current) throw new Error("stale");
       return backend.listen(body);
-    }))
+    })
     .then((result) => { if (token === run.current) setSymbolTrouble(""); return result; })
     .catch((error: Error) => {
       if (token === run.current && error.message !== "stale") setSymbolTrouble(`Symbols didn't arrive: ${error.message}`);
@@ -322,13 +331,17 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // news ends: its symbols.
     if (key === "q3") {
       listenTo("q2", token, settled); showCue(token);
-      void settled.then(() => { if (token === run.current) { composeEarly.current = true; setComposeRequested((n) => n + 1); } });
+      void settled.then(() => {
+        // Skipped if the pair (or staff's key) already reached the naming, which asks for the dish itself.
+        if (token !== run.current || composeStarted.current === token || flowRef.current.index >= noteIndex("q5")) return;
+        composeEarly.current = true; setComposeRequested((n) => n + 1);
+      });
     }
     if (key === "q4") listenTo("q3", token, settled);
     if (key === "q5") {
       setMergedAt(true);
       const finishing = mic === "on" ? capture.finishTurn() : Promise.resolve("");
-      void finishing.then(() => { if (token === run.current) setComposeRequested((n) => n + 1); });
+      void finishing.then(() => { if (token === run.current) { composeEarly.current = false; setQ4Settled(true); setComposeRequested((n) => n + 1); } });
     }
   }, [capture, mic, listenTo, showCue]);
 
@@ -349,7 +362,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     run.current += 1;
     contribution.current = newId("contribution");
     setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
-    composeEarly.current = false; setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
+    composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setMoma(null); setMomaShape("landscape"); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setOpened(null); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); cueRef.current = null;
@@ -487,7 +500,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       const now = Date.now();
       setNoWords(now - since > NO_WORDS_MS && wordsAt.current < since && voiceAt.current > since + 3000);
     }, 2000);
-    return () => window.clearInterval(timer);
+    // The line goes when the question does, so it never stays up through the naming.
+    return () => { window.clearInterval(timer); setNoWords(false); };
   }, [mic, recordingNote]);
 
   // Each finished phrase goes to the seat whose channel carried more sound while it was spoken.
@@ -533,9 +547,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const token = run.current;
     const early = composeEarly.current;
     composeEarly.current = false;
+    if (early && composeStarted.current === token) return;
     // Already made (or on its way) from the early try: nothing more to ask for.
     if (!early && (composition.state === "pending" || composition.state === "ready")) return;
-    // What stayed with each listener travels with the memory it came from (storyboard frame 07).
+    // What stayed with each listener travels with the memory it came from (storyboard frame 07). Only a
+    // dish made at the naming (the early try failed or was skipped) has it; the early dish has the meals.
     const told = (seat: Slot) => ask?.done[seat] ? nameText(ask.text[seat]) : heardText(meals, seat);
     const memory = (seat: Slot, listener: Slot) => {
       const stayed = heardText(listens, listener);
@@ -551,10 +567,20 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       return;
     }
     const mealA = memory("A", "B"), mealB = memory("B", "A");
+    composeStarted.current = token;
     setComposition({ state: "pending" });
     backend.compose({ requestId: newId("compose"), mealA, mealB })
       .then((data) => { if (token === run.current) setComposition({ state: "ready", data }); })
-      .catch((error: Error) => { if (token === run.current) setComposition({ state: "error", error: error.message }); });
+      .catch((error: Error) => {
+        if (token !== run.current) return;
+        // An early try that fails stays quiet: the naming asks again (at once, if it is already there).
+        if (early) {
+          setComposition({ state: "idle" });
+          if (flowRef.current.index >= noteIndex("q5")) setComposeRequested((n) => n + 1);
+          return;
+        }
+        setComposition({ state: "error", error: error.message });
+      });
     // meals and listens are read once, when the request is made.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composeRequested, backend]);
@@ -563,7 +589,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // The dish may be ready during Q3; these lines wait for the plates to come together, so they can
   // use the good news and what stayed with each person.
   useEffect(() => {
-    if (!dish || !mergedAt) return;
+    if (!dish || !q4Settled) return;
     const token = run.current;
     const text = (heard: Heard, seat: Slot) => heardText(heard, seat);
     // A meal typed because the microphone missed it counts as what was said.
@@ -581,7 +607,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       .catch(() => { if (token === run.current) setWords(fallback); });
     // The answers are read once, when the dish is out on the merged table.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dish, mergedAt, backend]);
+  }, [dish, q4Settled, backend]);
 
   // The matched MoMA work for the finished card: live search, or the dated snapshot offline.
   useEffect(() => {

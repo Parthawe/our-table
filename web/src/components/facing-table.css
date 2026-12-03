@@ -87,17 +87,9 @@
 @keyframes note-arrow { 0%, 100% { translate: -40% -50%; } 50% { translate: calc(-40% + 12 * var(--u)) -50%; } }
 @keyframes note-nudge { 20% { rotate: 2.5deg; } 50% { rotate: -2deg; } 80% { rotate: 1deg; } }
 @keyframes note-nudge-again { 20% { rotate: -2.5deg; } 50% { rotate: 2deg; } 80% { rotate: -1deg; } }
-/* The first note teaches the gesture (3.6 s loop): a drawn finger comes down on the note, holds, slides
-   it a little to the right with the arrow, lifts, and the note settles back. It stops for good once
-   the person touches the note. The transform here leaves the drag's own translate free. */
-.post-it.is-demo:not(.is-dragging):not(.is-gone):not(.is-next):not([class*="nudge-"]) {
-  animation: note-in 420ms ease-out both, note-demo 3.6s ease-in-out 600ms infinite;
-}
-@keyframes note-demo {
-  0%, 36% { transform: none; }
-  64%, 70% { transform: translateX(calc(64 * var(--u))) rotate(2deg); }
-  86%, 100% { transform: none; }
-}
+/* The first note teaches the gesture (3.6 s loop): a drawn finger comes down on the note, holds, and
+   slides to the right along the arrow, then lifts. The note itself stays still, so a person who presses
+   it mid-loop isn't fighting the demo; the finger hides while they hold it. */
 .swipe-hint {
   position: absolute; left: 30%; top: 86%; width: calc(64 * var(--u)); translate: -34% -8%; pointer-events: none; z-index: 1;
   opacity: 0; animation: swipe-finger 3.6s ease-in-out 600ms infinite;
@@ -107,13 +99,14 @@
 @keyframes swipe-finger {
   0% { opacity: 0; transform: translateY(calc(18 * var(--u))) scale(1.12); }
   10% { opacity: 1; transform: translateY(calc(6 * var(--u))) scale(1.12); }
-  20%, 66% { opacity: 1; transform: none; }
-  78% { opacity: 0; transform: translateY(calc(10 * var(--u))) scale(1.1); }
+  20%, 36% { opacity: 1; transform: none; }
+  64%, 68% { opacity: 1; transform: translateX(calc(64 * var(--u))); }
+  78% { opacity: 0; transform: translateX(calc(64 * var(--u))) translateY(calc(10 * var(--u))) scale(1.1); }
   100% { opacity: 0; }
 }
 @keyframes swipe-press { 0%, 19% { opacity: 0; scale: 0.4; } 24% { opacity: 0.8; scale: 1; } 36% { opacity: 0.5; scale: 1.25; } 46%, 100% { opacity: 0; scale: 1.4; } }
 /* Under the first note: the glowing plate means it is your turn to talk. */
-.seat-tip { display: flex; align-items: center; gap: calc(8 * var(--u)); color: #3b3027; }
+.seat-tip { display: flex; align-items: center; gap: calc(8 * var(--u)); color: #3b3027; font-size: calc(24 * var(--u)); animation: waiting-in 400ms ease-out both !important; opacity: 1; }
 .glow-mark { width: calc(22 * var(--u)); height: calc(22 * var(--u)); flex: none; overflow: visible; }
 .half-a .glow-mark { color: var(--a); }
 .half-b .glow-mark { color: var(--b); }
@@ -123,7 +116,6 @@
 .turn-tip { display: block; font-size: calc(14 * var(--u)); font-weight: 500; color: #5d554a; }
 @media (prefers-reduced-motion: reduce) {
   /* A still hint: the finger rests on the note, pressing, and nothing moves. */
-  .post-it.is-demo:not(.is-dragging):not(.is-gone):not(.is-next):not([class*="nudge-"]) { animation: none; }
   .swipe-hint { opacity: 1; animation: none; }
   .swipe-press { opacity: 0.6; animation: none; }
   .note-arrow, .glow-mark .glow-mark-ring, .seat-waiting { animation: none; }
@@ -362,7 +354,7 @@
 .mic-check-words { color: #5b5348; }
 .mic-check-words q { color: #2b241d; }
 /* For staff, when no words are being transcribed or the symbols didn't arrive. */
-.speech-trouble { max-width: calc(900 * var(--u)); text-align: center; z-index: 6; }
+.speech-trouble { max-width: min(calc(900 * var(--u)), calc(100% - 260 * var(--u))); text-align: center; z-index: 6; }
 .mic-check-warn { color: #8a2f1d; }
 .mic-check-actions { display: flex; gap: calc(14 * var(--u)); align-items: center; flex-wrap: wrap; }
 
@@ -395,7 +387,7 @@
 
 /* 04–05: symbols, one pen stroke each, drawn on beside the place setting of the person they face. */
 .table-symbol {
-  position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--size) * var(--u)); aspect-ratio: 1;
+  position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--size) * 1.4 * var(--u)); aspect-ratio: 1;
   translate: -50% -50%; rotate: var(--tilt); overflow: visible; pointer-events: none; transition: opacity 800ms ease-out;
 }
 /* Coloured pencil (symbol-doodle.tsx): a wide grainy stroke in the seat's colour, then a thin darker
@@ -526,11 +518,11 @@
 .finish-plate {
   position: absolute; left: 0; top: 0; width: calc(96 * var(--u)); padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
   translate: calc(-50% + var(--x) * var(--step, 1) * var(--u)) -50%; pointer-events: auto; transition: scale 300ms ease-out;
-  animation: finish-plate-in 600ms ease-out calc(1400ms + var(--i) * 90ms) both;
+  animation: finish-plate-in 600ms ease-out calc(400ms + var(--i) * 90ms) both;
 }
 @keyframes finish-plate-in { from { opacity: 0; translate: calc(-50% + var(--x) * var(--step, 1) * var(--u)) calc(-50% + 30 * var(--u)); } }
 .finish-plate .piece-shared { display: block; width: 100%; height: auto; }
-.finish-plate .earlier-name { font-size: calc(20 * var(--u)); }
+.finish-plate .earlier-name { font-size: calc(19 * var(--u)); line-height: 1; white-space: normal; width: calc(120 * var(--u)); margin-inline: calc(-12 * var(--u)); }
 .finish-plate.is-open, .finish-plate:active { scale: 1.1; }
 .finish-plate:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; border-radius: 50%; }
 .finish-card {

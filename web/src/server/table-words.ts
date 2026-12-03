@@ -21,7 +21,7 @@ export const listeningSchema = z.object({
   symbols: z.array(z.object({
     seat: z.enum(["A", "B"]).describe("Whose story the word came from"),
     word: z.string().describe("The noun exactly as that person said it"),
-    path: z.string().describe("One continuous pen stroke drawing the thing: an SVG path in a 100 by 100 box, at most 12 segments, no fill"),
+    path: z.string().describe("A line drawing of the thing: an SVG path in a 100 by 100 box using M, L, Q and Z, one to three strokes, at most 20 commands, no fill"),
   })).describe("Up to four per seat, in the order they were said"),
 });
 export type RawListening = z.infer<typeof listeningSchema>;
