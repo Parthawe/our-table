@@ -543,6 +543,3 @@
 .mic-overlay .mic-line { max-height: 39%; overflow: auto; }
 .mic-overlay .mic-line.line-a { top: 4%; }
 .mic-overlay .mic-line.line-b { bottom: 4%; }
-.is-side .mic-overlay .mic-line { top: 50%; bottom: auto; translate: -50% -50%; width: min(650px, 75vh); max-width: none; max-height: 39vw; }
-.is-side .mic-overlay .mic-line.line-a { left: 24%; rotate: 90deg; }
-.is-side .mic-overlay .mic-line.line-b { left: 76%; rotate: -90deg; }
