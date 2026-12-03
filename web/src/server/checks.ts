@@ -3,6 +3,7 @@ import { motifKeys } from "../lib/live-types.ts";
 import type { CollectionSearch, Composition, MomaWork, PlateShape, Slot, StoryLayer } from "../lib/live-types.ts";
 import type { MomaCandidate } from "./moma.ts";
 import { drawElements, foodColourKeys, foodFormKeys } from "./food-art.ts";
+import { moodLine } from "../lib/moma-stored.ts";
 
 // Pure checks applied to Claude's structured output. No network, no ledger:
 // everything here can be tested offline.
@@ -53,6 +54,7 @@ export const compositionSchema = z.object({
     opacity: z.number(),
   })).describe("40 to 140 shapes drawn back to front"),
   collection_search_terms: z.array(z.string()).describe("3 to 5 short English search terms (one or two words) for MoMA artwork titles, most promising first. Mix a food on the dish with details that could link to art: the dish's colours, or an object, place, plant, animal or act from the two stories, e.g. fish, coconut, garden, leaves, beach, still life, red. Only things said in the stories or visible on the dish."),
+  mood: z.array(z.string()).describe("2 or 3 short words for the feeling the two stories share, as the people might name it, e.g. homecoming, warmth, the sea, family, celebration, comfort, longing. Only feelings the stories show."),
 });
 export type RawComposition = z.infer<typeof compositionSchema>;
 
@@ -126,7 +128,17 @@ export function cleanComposition(raw: RawComposition, mealA: string, mealB: stri
     combination_explanation: raw.combination_explanation.trim(),
     shapes,
     collection_search_terms: raw.collection_search_terms.map((term) => term.trim().toLowerCase()).filter((term) => /^[a-z][a-z' -]{1,24}$/.test(term)).slice(0, 5),
+    mood: cleanMood(raw.mood),
   };
+}
+
+// The feeling words search MoMA when no food on the plate links to a work: lowercase, one to three
+// words each, no repeats, at most three. Anything else (digits, symbols, long phrases) is dropped.
+export function cleanMood(mood: unknown): string[] {
+  if (!Array.isArray(mood)) return [];
+  return mood.flatMap((word) => typeof word === "string" ? [word.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!,;]+$/, "")] : [])
+    .filter((word, index, all) => /^[a-z][a-z' -]{1,24}$/.test(word) && word.split(" ").length <= 3 && all.indexOf(word) === index)
+    .slice(0, 3);
 }
 
 // ---------- Story layer ----------
@@ -213,7 +225,8 @@ export function cleanSearches(searches: CollectionSearch[], components: { id: st
 
 // Free, deterministic matching: one work per food in turn, preferring a mix of
 // classifications. A food with several search terms rotates through them.
-export function titlePicks(results: SearchResult[], components: { id: string; label: string }[], limit = 6): MomaWork[] {
+// For the mood and broad fallbacks the works are marked as linked by feeling, not food.
+export function titlePicks(results: SearchResult[], components: { id: string; label: string }[], limit = 6, by: "food" | "mood" | "broad" = "food"): MomaWork[] {
   const foods = new Map<string, SearchResult[]>();
   for (const result of results) {
     const key = result.search.component_id || `term:${result.search.term}`;
@@ -232,6 +245,10 @@ export function titlePicks(results: SearchResult[], components: { id: string; la
         if (!choice) continue;
         seen.add(choice.objectNumber);
         kinds.set(choice.classification, (kinds.get(choice.classification) ?? 0) + 1);
+        if (by !== "food") {
+          picked.push({ ...choice, term: search.term, match: "mood", linked_component_id: "", connection: moodLine(by === "mood" ? search.term : "", choice) });
+          break;
+        }
         const label = components.find((item) => item.id === search.component_id)?.label;
         picked.push({
           ...choice, term: search.term, match: "title", linked_component_id: search.component_id,
@@ -253,11 +270,12 @@ export function pickPool(results: SearchResult[]): PickPool {
 }
 
 // Only works Claude was actually shown survive, once each, at most three.
-export function acceptPicks(raw: RawPicks, pool: PickPool, components: { id: string }[]): MomaWork[] {
+// Mood picks link by feeling, so they never point at one food.
+export function acceptPicks(raw: RawPicks, pool: PickPool, components: { id: string }[], match: "claude" | "mood" = "claude"): MomaWork[] {
   const ids = new Set(components.map((item) => item.id));
   return raw.picks.flatMap((pick) => {
     const entry = pool.get(pick.object_number);
-    return entry ? [{ ...entry.work, term: entry.term, match: "claude" as const, linked_component_id: ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
+    return entry ? [{ ...entry.work, term: entry.term, match, linked_component_id: match === "claude" && ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
   }).filter((work, index, all) => all.findIndex((other) => other.objectNumber === work.objectNumber) === index).slice(0, 3);
 }
 

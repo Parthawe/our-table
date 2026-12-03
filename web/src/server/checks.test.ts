@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptPicks, cleanComposition, cleanSearches, cleanStoryLayer, pickPool, quotedIn, titlePicks } from "./checks.ts";
+import { acceptPicks, cleanComposition, cleanMood, cleanSearches, cleanStoryLayer, pickPool, quotedIn, titlePicks } from "./checks.ts";
 import type { RawComposition, RawStory, SearchResult } from "./checks.ts";
 import type { MomaCandidate } from "./moma.ts";
 
@@ -26,6 +26,7 @@ function composition(overrides: Partial<RawComposition> = {}): RawComposition {
     combination_explanation: " Fish beside noodles. ",
     shapes: [...Array.from({ length: 5 }, () => shape("fried-fish")), ...Array.from({ length: 5 }, () => shape("maggi"))],
     collection_search_terms: ["Fish", "noodles", "pot!", "a"],
+    mood: ["Family", "being cooked for"],
     ...overrides,
   };
 }
@@ -63,7 +64,16 @@ test("a grounded composition passes through cleaned", () => {
   assert.deepEqual(plate.origins, [{ slot: "A", summary: "Seat A remembers Sunday fish." }, { slot: "B", summary: "Seat B ate noodles after exams." }]);
   assert.equal(plate.combination_explanation, "Fish beside noodles.");
   assert.deepEqual(plate.collection_search_terms, ["fish", "noodles"]);
+  assert.deepEqual(plate.mood, ["family", "being cooked for"]);
   assert.equal(plate.shapes.length, 10);
+});
+
+test("mood words are lowercased, deduplicated, at most three words each and three in all", () => {
+  assert.deepEqual(cleanMood([" Homecoming ", "the  Sea", "warmth.", "homecoming", "a", "love & loss", "x2", "being cooked for by a parent", "comfort", "longing"]),
+    ["homecoming", "the sea", "warmth"]);
+  assert.deepEqual(cleanMood(["family", 3, null, "celebration"]), ["family", "celebration"]);
+  assert.deepEqual(cleanMood(undefined), []);
+  assert.deepEqual(cleanComposition(composition({ mood: undefined as unknown as string[] }), mealA, mealB).mood, [], "a plate from before mood existed");
 });
 
 test("a component whose evidence isn't in its own seat's memory is dropped", () => {
@@ -314,4 +324,19 @@ test("Claude's picks must come from the candidates it was shown, once each, at m
     ["P1", "pot", "", "claude"], ["F0", "fish", "fish", "claude"], ["F1", "fish", "fish", "claude"],
   ]);
   assert.equal(picks[0].connection, "A pot in the title.");
+});
+
+test("title picks from the mood or broad fallback are marked as linked by feeling, not food", () => {
+  const results: SearchResult[] = [{ search: { term: "the sea", component_id: "fish" }, works: [{ ...work("S1", "Photograph"), title: "By the Sea" }] }];
+  const [mood] = titlePicks(results, plateFoods, 3, "mood");
+  assert.deepEqual([mood.match, mood.term, mood.linked_component_id], ["mood", "the sea", ""]);
+  assert.equal(mood.connection, "For two stories of the sea, a photograph called By the Sea.");
+  const [broad] = titlePicks(results, plateFoods, 3, "broad");
+  assert.equal(broad.connection, "Set beside your two stories, a photograph called By the Sea.");
+});
+
+test("Claude's mood picks are marked mood and never point at one food", () => {
+  const pool = pickPool([{ search: { term: "family", component_id: "" }, works: [work("M1", "Print")] }]);
+  const picks = acceptPicks({ picks: [{ object_number: "M1", linked_component_id: "fish", connection: "A print of a family, for two stories of being cooked for." }] }, pool, plateFoods, "mood");
+  assert.deepEqual(picks.map((item) => [item.objectNumber, item.match, item.linked_component_id, item.term]), [["M1", "mood", "", "family"]]);
 });
