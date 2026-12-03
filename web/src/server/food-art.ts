@@ -1,6 +1,6 @@
 import type { PlateShape } from "../lib/live-types.ts";
 
-// Authored food drawings for the shared plate, after Alfonssette's painted dish
+// Authored food drawings for the shared plate, after the table's painted dish
 // (public/table/ot_shared_dish-on-plate.webp): flat coloured-pencil fills, a crisp outline in a darker
 // shade of the food's own colour, and the details a person recognises at a glance (noodle strands,
 // scored fish skin, lime segments, a pea's highlight). Claude chooses forms, colours and placement;
@@ -15,11 +15,11 @@ export const foodForms = {
   curry: "base: a pool of sauce, curry, stew, dal, gravy or soup poured on the plate",
   soup: "a bowl of soup or broth",
   flatbread: "base: a round flatbread with char spots: roti, chapati, naan, tortilla, dosa, crepe, pancake, pizza base",
-  greens: "base: a bed of salad or lettuce leaves",
+  greens: "base: a heap of broad leaves: salad, lettuce, spinach, cabbage, saag, colocasia or patra leaves",
   mound: "base: a soft heap with a spoon swirl: mashed potato, porridge, polenta, halwa, hummus, a sweet",
   // Mains: the food that sits on the base.
   pieces: "main: three pieces of fried fish, chicken, paneer, tofu or meat, fanned like a served portion",
-  fillet: "main: one piece of fish, chicken, meat, paneer or tofu with a crisp scored edge",
+  fillet: "main: one large piece of fish, chicken or meat, such as a steak or a whole breast, in its pan juices",
   fish: "main: a whole fried or grilled fish with head, fins and tail",
   egg: "main: a fried egg, sunny side up",
   bread: "main: a slice of bread or toast",
@@ -38,7 +38,7 @@ export const foodForms = {
 export type FoodForm = keyof typeof foodForms;
 export const foodFormKeys = Object.keys(foodForms) as FoodForm[];
 
-// Named colours keep every plate in her warm palette and spare the model from inventing hex codes.
+// Named colours keep every plate in the reference painting's warm palette and spare the model from inventing hex codes.
 export const foodColours = {
   noodle_yellow: "#f2cf7c", masala_orange: "#ee8f4c", wheat: "#e6c18a", golden_fried: "#ec9a4e", toast_brown: "#bb7639",
   dark_crust: "#6a3434", rice_white: "#faf6ec", cream: "#f1e4c6", curry_orange: "#e57c36", turmeric: "#eaae2e",
@@ -192,7 +192,7 @@ function blend(a: string, b: string, t: number) {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
   return `#${[16, 8, 0].map((s) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t).toString(16).padStart(2, "0")).join("")}`;
 }
-// Her outlines are a darker, warmer pencil of the food's own colour, never black.
+// The reference painting's outlines are a darker, warmer pencil of the food's own colour, never black.
 const outlineOf = (fill: string) => blend(shade(fill, -0.34), "#7a2e1e", 0.25);
 // A filled shape with a crisp outline in a darker shade of its own colour.
 const paint = (p: Paint, d: string, fill: string, width = 1.3, outline = outlineOf(fill), opacity = 1): PlateShape =>
@@ -216,12 +216,13 @@ const keepInside = ([x, y]: Pt, radius: number): Pt => { const r = Math.hypot(x,
 
 // ---------- The forms ----------
 
-// One piece of fish, chicken or paneer, as in her painting: an uneven, slightly curved piece in rich
+// One piece of fish, chicken or paneer, as in the reference painting: an uneven, slightly curved piece in rich
 // orange with redder and lighter patches, a dark charred skin along one edge, and red cross-hatching
 // that runs with the piece.
-function slab(f: Frame, p: Paint): PlateShape[] {
+// taper narrows the right-hand end, for a single fillet that thins towards its tail.
+function slab(f: Frame, p: Paint, taper = 0): PlateShape[] {
   const j = () => (p.rand() - 0.5) * 0.16;
-  const corners: Pt[] = [[-0.95 + j(), -0.5 + j()], [0.92 + j(), -0.62 + j()], [1 + j(), 0.48 + j()], [-0.9 + j(), 0.6 + j()]];
+  const corners: Pt[] = [[-0.95 + j(), -0.5 + j()], [0.92 + j(), (-0.62 + j()) * (1 - taper)], [1 + j(), (0.48 + j()) * (1 - taper)], [-0.9 + j(), 0.6 + j()]];
   // Each side bows outward a little, the top (skin) side most, so the piece looks curved.
   const bow = [0.1, 0.05, 0.08, 0.05].map((value) => value + p.rand() * 0.05);
   const side = (i: number, t: number, inset = 0): Pt => {
@@ -243,7 +244,7 @@ function slab(f: Frame, p: Paint): PlateShape[] {
   const hatches: string[] = [];
   for (let row = 0; row < 2; row += 1) for (let col = 0; col < 3; col += 1) {
     if (p.rand() < 0.2) continue;
-    const cx = -0.55 + col * 0.55 + (p.rand() - 0.5) * 0.2, cy = 0.02 + row * 0.3 + (p.rand() - 0.5) * 0.1, tilt = (p.rand() - 0.5) * 0.3;
+    const cx = -0.55 + col * 0.55 + (p.rand() - 0.5) * 0.2, cy = (0.02 + row * 0.3 + (p.rand() - 0.5) * 0.1) * (1 - taper * (cx + 1) / 2), tilt = (p.rand() - 0.5) * 0.3;
     for (const o of [-0.055, 0.055]) {
       hatches.push(open(f, [[cx - 0.15, cy + o - 0.15 * tilt], [cx + 0.15, cy + o + 0.15 * tilt]]));
       hatches.push(open(f, [[cx + o - 0.05, cy - 0.13], [cx + o + 0.05, cy + 0.13]]));
@@ -261,6 +262,28 @@ function slab(f: Frame, p: Paint): PlateShape[] {
   ];
 }
 
+// One broad leaf lying on the plate, from its stalk end (-1) to a rounded tip (+1): a soft, uneven
+// edge, a slight bend, a stalk stub, a midrib and curved side veins, and one half catching the light,
+// like a coloured-pencil leaf. Returns local outlines; the caller paints them.
+function broadLeaf(width: number, bend: number, rand: () => number) {
+  const bent = ([x, y]: Pt): Pt => [x, y + bend * (x * x - 0.4)];
+  // Half-width along the leaf (t from stalk to tip): widest a little below the middle, rounded at both ends.
+  const half = (t: number) => width * Math.sin(Math.PI * (0.06 + 0.9 * t)) ** 0.75 * (1.08 - 0.25 * t);
+  const steps = 9;
+  const wobble = Array.from({ length: steps + 1 }, () => 1 + (rand() - 0.5) * 0.12);
+  const edge = (sign: number) => Array.from({ length: steps + 1 }, (_, i) => { const t = i / steps; return [-1 + 2 * t, sign * half(t) * wobble[i]] as Pt; });
+  const top = edge(-1), bottom = edge(1).reverse();
+  const outline = [[-0.9, 0] as Pt, ...top, [1.05, 0] as Pt, ...bottom].map(bent);
+  const midrib = Array.from({ length: 6 }, (_, i) => [-1.12 + i * 0.4, 0] as Pt).map(bent);
+  const lit = [...top, [1.05, 0] as Pt, ...midrib.slice().reverse().map(([x]) => [x, 0] as Pt)].map(bent);
+  const veins: Pt[][] = [];
+  for (const t of [0.2, 0.38, 0.56, 0.74]) for (const side of [-1, 1]) {
+    const x = -1 + 2 * t, reach = half(Math.min(1, t + 0.16));
+    veins.push(([[x, 0], [x + 0.14, side * reach * 0.45], [x + 0.32, side * reach * 0.8]] as Pt[]).map(bent));
+  }
+  return { outline, lit, midrib, veins };
+}
+
 function leafPath(f: Frame, length: number, width: number, frill: number, rand: () => number) {
   const pts: Pt[] = [[length, 0]];
   for (let i = 1; i < 8; i += 1) { const t = 1 - i / 8, x = -length * 0.7 + t * length * 1.7; pts.push([x, -width * Math.sin(Math.PI * t) * (1 + (i % 2 ? frill : -frill) * rand())]); }
@@ -271,7 +294,7 @@ function leafPath(f: Frame, length: number, width: number, frill: number, rand: 
 
 const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
   noodles(f, p) {
-    // A heaped tangle, like her Maggi: a lumpy silhouette, a shadow low on one side and light on the
+    // A heaped tangle, like the reference painting's Maggi: a lumpy silhouette, a shadow low on one side and light on the
     // other, then many curly strands wandering in every direction, densest in the middle, some
     // looping out past the edge.
     const base = shade(p.main, 0.3);
@@ -318,7 +341,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
   },
   curry(f, p) {
     // A loose, flat pool that spreads out wider than it is tall, with a soft edge, a deeper colour
-    // at the rim, a lighter sheen, and darker and lighter dots, as in her sauce.
+    // at the rim, a lighter sheen, and darker and lighter dots, as in the reference painting's sauce.
     const edge = lobes(0.24, p.rand);
     const shapes = [
       paint(p, organic(f, 0, 0, 1.18, 0.78, edge, p.rand), p.main, 1, shade(p.main, -0.22)),
@@ -363,19 +386,29 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     return shapes;
   },
   greens(f, p) {
-    const shapes: PlateShape[] = [];
-    const veins: string[] = [];
-    const tones = [p.main, p.accent, shade(p.main, 0.2)];
-    const count = 7;
-    for (let i = 0; i < count; i += 1) {
-      const a = (i / count) * TAU + p.rand() * 0.4;
-      const leaf = inner(f, [Math.cos(a) * 0.38, Math.sin(a) * 0.38], 1, (a * 180) / Math.PI);
-      const fill = tones[i % 3];
-      shapes.push(paint(p, leafPath(leaf, 0.66, 0.42, 0.22, p.rand), fill, 1.1));
-      veins.push(open(leaf, [[-0.42, 0], [0, 0.01], [0.5, 0]]));
-      for (const x of [-0.15, 0.1, 0.32]) for (const side of [-1, 1]) veins.push(open(leaf, [[x, 0], [x + 0.13, side * 0.16]]));
+    // A loose heap of broad, overlapping leaves (salad, spinach, colocasia for patra, herbs): a darker
+    // layer underneath so the gaps read as more leaves, a ring of leaves lying at uneven angles and
+    // spacing, then a few on top towards the middle. Each in its own green, with a midrib and veins.
+    const tones = [p.main, shade(p.main, 0.18), p.accent, blend(p.main, p.accent, 0.5), blend(p.main, "#a9c94e", 0.35)];
+    const shapes: PlateShape[] = [flat(p, organic(f, 0, 0, 0.92, 0.88, 0.14, p.rand, 16), shade(blend(p.main, p.accent, 0.6), -0.1), 0.95)];
+    const leaves: { at: Pt; length: number; width: number; turn: number; tone: number }[] = [];
+    const ring = 9, start = p.rand() * TAU;
+    for (let i = 0; i < ring; i += 1) {
+      const a = start + (i / ring) * TAU + (p.rand() - 0.5) * 0.45, r = 0.55 + p.rand() * 0.1, length = 0.42 + p.rand() * 0.1;
+      leaves.push({ at: [Math.cos(a) * r, Math.sin(a) * r], length, width: 0.7 + p.rand() * 0.14, turn: a + (p.rand() - 0.5) * 1.2, tone: (i * 3) % tones.length });
     }
-    shapes.push(...group(veins, (d) => line(p, d, shade(p.main, 0.4), 1, 0.8)));
+    for (const [x, y] of scatter(p.rand, 5, 0.36, 0.24)) {
+      leaves.push({ at: [x, y], length: 0.38 + p.rand() * 0.08, width: 0.7 + p.rand() * 0.12, turn: p.rand() * TAU, tone: Math.floor(p.rand() * tones.length) });
+    }
+    for (const leaf of leaves) {
+      const lf = inner(f, leaf.at, leaf.length, (leaf.turn * 180) / Math.PI);
+      const fill = tones[leaf.tone];
+      const drawn = broadLeaf(leaf.width, (p.rand() - 0.5) * 0.3, p.rand);
+      shapes.push(paint(p, closed(lf, drawn.outline), fill, 1.1));
+      shapes.push(flat(p, closed(lf, drawn.lit), shade(fill, 0.22), 0.55));
+      // Each leaf's veins right after it, so a leaf on top covers the veins of the one beneath.
+      shapes.push(line(p, [drawn.midrib, ...drawn.veins].map((vein) => open(lf, vein)).join(""), shade(fill, 0.45), 1, 0.85));
+    }
     return shapes;
   },
   mound(f, p) {
@@ -390,7 +423,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     return shapes;
   },
   pieces(f, p) {
-    // Three pieces fanned around the middle, as in her painting, leaving room for a garnish there.
+    // Three pieces fanned around the middle, as in the reference painting, leaving room for a garnish there.
     return [
       ...slab(inner(f, [-0.5, 0.04], 0.53, 10 + (p.rand() - 0.5) * 12), p),
       ...slab(inner(f, [0.12, 0.52], 0.5, -16 + (p.rand() - 0.5) * 12), p),
@@ -398,7 +431,18 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     ];
   },
   fillet(f, p) {
-    return slab(inner(f, [0, 0], 0.95, 0), p);
+    // One piece alone has to carry the plate: drawn larger, sitting in a little of its own golden
+    // pan juice that shows below and beside it, with a few oil beads, and a light glaze streak on top.
+    const juice = blend(p.main, "#e57c36", 0.3);
+    const beads = scatter(p.rand, 16, 1, 0.15).filter(([, y]) => y > 0.4)
+      .map(([x, y]) => ellipse(f, x * 0.95, 0.3 + y * 0.42, units(f, 2.2 + p.rand() * 1.4), units(f, 1.8 + p.rand()), p.rand() * 3));
+    return [
+      paint(p, organic(f, 0, 0.3, 1.02, 0.5, 0.3, p.rand, 20), juice, 0.7, shade(juice, -0.2), 0.8),
+      line(p, open(f, arcPts(0, 0.3, 0.86, 0.38, 0.7, 2.4, 12)), shade(juice, 0.4), 1.3, 0.55),
+      ...group(beads, (d) => paint(p, d, shade(juice, 0.6), 0.5, shade(juice, -0.1), 0.95)),
+      ...slab(inner(f, [-0.04, -0.04], 1.06, 0), p, 0.4),
+      line(p, open(f, [[-0.62, 0.06], [-0.1, -0.02], [0.45, 0], [0.7, 0.08]]), shade(p.main, 0.6), 2.2, 0.5),
+    ];
   },
   fish(f, p) {
     const body: Pt[] = [[-1.05, 0.02], [-0.85, -0.3], [-0.45, -0.46], [0, -0.48], [0.45, -0.34], [0.8, -0.12], [0.86, 0], [0.8, 0.12], [0.45, 0.32], [0, 0.45], [-0.45, 0.4], [-0.85, 0.26]];
@@ -510,7 +554,7 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
     return shapes;
   },
   wheel(f, p) {
-    // A citrus wheel, like the lime at the centre of her dish: rind, pith, juicy segments.
+    // A citrus wheel, like the lime at the centre of the reference painting: rind, pith, juicy segments.
     const segments: string[] = [];
     const juice: string[] = [];
     const count = 9;
@@ -601,26 +645,53 @@ const forms: Record<FoodForm, (f: Frame, p: Paint) => PlateShape[]> = {
 
 // How far each form reaches from its centre, in form radii, so placement keeps it on the plate.
 const reachOf: Record<FoodForm, number> = {
-  noodles: 1.05, rice: 1, curry: 1.3, soup: 1.02, flatbread: 1.08, greens: 1.16, mound: 1.05,
-  pieces: 1.15, fillet: 1.08, fish: 1.35, egg: 1.1, bread: 1.02, dumplings: 1, sticks: 1.15, cake: 1.05, fruit: 1.05,
+  noodles: 1.05, rice: 1, curry: 1.3, soup: 1.02, flatbread: 1.08, greens: 1.15, mound: 1.05,
+  pieces: 1.15, fillet: 1.2, fish: 1.4, egg: 1.1, bread: 1.22, dumplings: 1, sticks: 1.15, cake: 1.16, fruit: 1.05,
   slices: 1, wheel: 1, peas: 1.05, diced: 1.06, herbs: 1.1, slivers: 1.05,
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
 
-// Draws the chosen elements back to front. Unknown forms or colours are skipped; sizes and positions
-// are pulled in so nothing spills over the plate's rim.
+const garnishForms = new Set<FoodForm>(["wheel", "peas", "diced", "herbs", "slivers"]);
+// How far the dish should reach from the centre, in food units. The shared plate draws food at 0.88,
+// so this is about 119 of the plate's 133-unit white centre, as far as the reference painting's dish
+// reaches. A dish laid out like that painting (the replay's) already reaches it and is left as it is.
+const FILL_REACH = 135;
+const MAX_FILL = 1.4;
+// The usual reach of a form, for fitting, where the worst case above would understate the dish: a
+// sauce's lobes, a slice's corners and a fish's tail rarely all point outwards.
+const fitReachOf: Record<FoodForm, number> = { ...reachOf, curry: 1.12, bread: 1.08, greens: 1.06, fish: 1.22, fillet: 1.1, sticks: 1.05, cake: 1.05 };
+// An enlarged dish uses the true worst case for a sauce, whose lobes can reach 1.46 sideways, so a
+// sauce grown to fill the plate never touches the rim. Dishes drawn at their own size keep 1.3, so the
+// replay's dishes are placed exactly as before.
+const enlargedReachOf: Record<FoodForm, number> = { ...reachOf, curry: 1.46 };
+
+// How much to enlarge the whole dish, sizes and offsets alike, so a small composition fills the
+// plate the way the reference painting does. Only the bases and mains count; garnish is scattered.
+export function fillScale(elements: FoodElement[]) {
+  const solid = elements.filter((element) => forms[element.form] && !garnishForms.has(element.form));
+  if (!solid.length) return 1;
+  const reach = Math.max(...solid.map((element) => {
+    const size = clamp(element.size, MIN_SIZE, MAX_SIZE);
+    return Math.hypot(clamp(element.x, 0, 400) - CENTRE, clamp(element.y, 0, 400) - CENTRE) + BASE * size * fitReachOf[element.form];
+  }));
+  return clamp(FILL_REACH / reach, 1, MAX_FILL);
+}
+
+// Draws the chosen elements back to front. Unknown forms or colours are skipped; a small dish is
+// enlarged to fill the plate; sizes and positions are pulled in so nothing spills over the rim.
 export function drawElements(elements: FoodElement[]): PlateShape[] {
   const shapes: PlateShape[] = [];
+  const fill = fillScale(elements.slice(0, 10));
   elements.slice(0, 10).forEach((element, index) => {
     const draw = forms[element.form];
     const main = foodColours[element.main];
     const accent = foodColours[element.accent];
     if (!draw || !main || !accent) return;
-    const extent = reachOf[element.form];
-    const size = clamp(element.size, MIN_SIZE, Math.min(MAX_SIZE, FOOD_RADIUS / (BASE * extent)));
+    const extent = (fill > 1 ? enlargedReachOf : reachOf)[element.form];
+    const size = clamp(clamp(element.size, MIN_SIZE, MAX_SIZE) * fill, MIN_SIZE, Math.min(MAX_SIZE * MAX_FILL, FOOD_RADIUS / (BASE * extent)));
     const reach = Math.max(0, FOOD_RADIUS - BASE * size * extent);
-    let dx = clamp(element.x, 0, 400) - CENTRE, dy = clamp(element.y, 0, 400) - CENTRE;
+    let dx = (clamp(element.x, 0, 400) - CENTRE) * fill, dy = (clamp(element.y, 0, 400) - CENTRE) * fill;
     const distance = Math.hypot(dx, dy);
     if (distance > reach) { dx = (dx / distance) * reach; dy = (dy / distance) * reach; }
     const frame: Frame = { cx: CENTRE + dx, cy: CENTRE + dy, s: BASE * size, rot: clamp(element.rotation, -360, 360) };

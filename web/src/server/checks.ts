@@ -66,7 +66,7 @@ export const plateSchema = compositionSchema.omit({ shapes: true }).extend({
     form: z.enum(foodFormKeys as [string, ...string[]]).describe("The drawn form closest to this food: a base, a main or a garnish"),
     x: z.number().describe("Centre x on the 400 by 400 plate; the plate's centre is 200. Bases and mains sit within 40 of the centre."),
     y: z.number().describe("Centre y on the 400 by 400 plate; the plate's centre is 200. A sauce under a base sits about 25 lower."),
-    size: z.number().describe("0.4 to 2.4. Base 1.9 to 2.2; sauce under a base 1.8 to 1.9; main 1.2 to 1.7; scattered garnish 1.4 to 1.9 (how widely it scatters); a single wheel 0.5 to 0.7"),
+    size: z.number().describe("0.4 to 2.4. Base 2.1 to 2.3; sauce under a base 1.9 to 2; main 1.4 to 1.8; scattered garnish 1.6 to 2 (how widely it scatters); a single wheel 0.5 to 0.7"),
     rotation: z.number().describe("Degrees, -180 to 180. Usually 0; turn a single piece, fish or egg to taste."),
     main: z.enum(foodColourKeys as [string, ...string[]]).describe("The food's own colour"),
     accent: z.enum(foodColourKeys as [string, ...string[]]).describe("The detail colour: darker strands, crisp skin, rind, char spots, specks"),
