@@ -77,7 +77,7 @@ export function SharedPlateArt({ food, label, animate = false, rimHue = 0, paint
   food?: PlateShape[]; label?: string; animate?: boolean; rimHue?: number; painted?: boolean;
 }) {
   const id = useSvgId();
-  if (painted) return <svg className="piece piece-shared" viewBox="0 0 400 400" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+  if (painted) return <svg className="piece piece-shared piece-painted" viewBox="0 0 400 400" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
     <image href={tableArt("ot_shared_dish-on-plate")} x="0" y="0" width="400" height="400" />
   </svg>;
   return <svg className="piece piece-shared" viewBox="0 0 400 400" {...(food && label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
