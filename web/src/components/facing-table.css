@@ -605,3 +605,7 @@
 }
 .finish-card p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .finish-plate { animation: none; } }
+
+/* While a caption card lies at a person's near edge, their "Your turn" / "Listening" label moves to the
+   far side of the note (towards the centre), so the card never covers it. */
+.facing-half:has(.caption-slot .cap) .seat-turn { top: auto; bottom: calc(100% + 8 * var(--u)); }
