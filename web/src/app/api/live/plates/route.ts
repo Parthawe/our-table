@@ -3,6 +3,8 @@ import { hostedLive, publicDemo } from "../../../../server/public-mode.ts";
 import { requireLocalRequest } from "../../../../server/request-policy.ts";
 import { LiveError } from "../../../../server/errors.ts";
 import { removeKeepsakesFor } from "../../../../server/keepsakes.ts";
+import { onlineStore } from "../../../../server/db.ts";
+import { listPlatesOnline, savePlateOnline } from "../../../../server/online-store.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +12,7 @@ const noStore = { "cache-control": "no-store" };
 
 function failure(error: unknown) {
   if (error instanceof PlateStoreError || error instanceof LiveError) return Response.json({ error: error.message }, { status: error.status, headers: noStore });
-  console.error("Plates route failed:", error instanceof Error ? error.name : "unknown error");
+  console.error("Plates route failed:", error instanceof Error ? error.name : "unknown error", error instanceof Error && "code" in error ? error.code : "");
   return Response.json({ error: "Something went wrong on the local server." }, { status: 500, headers: noStore });
 }
 
@@ -26,7 +28,9 @@ export async function GET(request: Request) {
   try {
     if (publicDemo()) throw new PlateStoreError("Saved plates are not available on the public demo.", 403);
     requireLocalRequest(request);
-    // A hosted copy keeps no visitor plates; the table shows the fictional example instead.
+    // The online copy lists the plates kept in its database. Without one it keeps none, and the table
+    // shows the fictional examples instead.
+    if (onlineStore()) return Response.json({ plates: await listPlatesOnline() }, { headers: noStore });
     if (hostedLive()) return Response.json({ plates: [] }, { headers: noStore });
     return Response.json({ plates: listPlates() }, { headers: noStore });
   } catch (error) { return failure(error); }
@@ -36,10 +40,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     if (publicDemo()) throw new PlateStoreError("Plates can't be saved on the public demo.", 403);
-    if (hostedLive()) throw new PlateStoreError("This online copy doesn't keep plates.", 403);
+    if (hostedLive() && !onlineStore()) throw new PlateStoreError("This online copy doesn't keep plates.", 403);
+    // Online, each save counts against the same per-visitor limits as the paid calls.
     requireLocalRequest(request);
     const body = await readBody(request);
     if (body.agreement !== "both_seats") throw new PlateStoreError("A plate is saved only when both seats agree.");
+    if (onlineStore()) return Response.json({ plate: await savePlateOnline(body.plate, body.contributionId) }, { status: 201, headers: noStore });
     const plate = savePlate(body.plate, new Date(), contributionId(body.contributionId));
     return Response.json({ plate }, { status: 201, headers: noStore });
   } catch (error) { return failure(error); }

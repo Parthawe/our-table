@@ -52,8 +52,8 @@ function lockedIndex<T>(work: () => T): T {
   });
 }
 
-// Saves a PNG for a plate that exists. Returns the code for its link.
-function pngOf(pngBase64: unknown) {
+// The dish image a client sends: a PNG, 4 MB at most.
+export function pngOf(pngBase64: unknown) {
   if (typeof pngBase64 !== "string" || pngBase64.length > Math.ceil(MAX_PNG_BYTES * 4 / 3) + 4) throw new LiveError("The dish image is missing or too large.", 400);
   const png = Buffer.from(pngBase64, "base64");
   if (png.length < 64 || png.length > MAX_PNG_BYTES || !png.subarray(0, 8).equals(PNG_MAGIC)) throw new LiveError("The dish image isn't a PNG.", 400);

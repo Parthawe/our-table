@@ -65,6 +65,9 @@ const CUE_FALLBACK = "You both shared a meal.";
 // The ten sample plates each get their own; any other plate takes one from its id.
 const RIM_HUES = [0, 35, 70, 105, 150, 185, 215, 250, 285, 320];
 const SAMPLE_RIMS = new Map(replayEarlierPlates.map((plate, i) => [plate.id, RIM_HUES[i % RIM_HUES.length]]));
+// Online, the kept plates come first and the example plates fill the ring until there are ten.
+const withSamples = (plates: SavedPlate[], current: SavedPlate[]) =>
+  [...plates, ...current.filter((plate) => SAMPLE_RIMS.has(plate.id))].slice(0, Math.max(10, plates.length));
 // The replay's scenes, for its Pause and Replay scene buttons. Seat A is Parth, Seat B Alfonssette.
 const noSubscribe = () => () => undefined;
 const ignoreKey = () => undefined; // the replay's keyboards are typed by the replay only
@@ -168,6 +171,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const askRef = useRef(ask);
   useEffect(() => { askRef.current = ask; }, [ask]);
   const [earlier, setEarlier] = useState<SavedPlate[]>([]);
+  const examplesShown = earlier.some((plate) => SAMPLE_RIMS.has(plate.id));
   const [clearing, setClearing] = useState(false);
   // Hidden cards (lib/table-manners.ts): one per seat at most, on top of that seat's pile.
   const [manners, setManners] = useState<Record<Slot, MannersCard | null>>({ A: null, B: null });
@@ -193,6 +197,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   useEffect(() => { stereoRef.current = snapshot.channelCount >= 2; }, [snapshot.channelCount]);
 
   const hosted = !!status?.hosted;
+  // The online copy without a database keeps a kept plate on this screen only (and its picture for
+  // seven days, for the QR code). With one, a kept plate is saved like on the table computer.
+  const screenOnly = hosted && !status?.saves;
   const index = flow.index;
   const note = NOTES[index] ?? null;
   const naming = index >= noteIndex("q5");
@@ -203,17 +210,16 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   useEffect(() => { dishRef.current = !!dish; failedRef.current = composition.state === "error"; }, [dish, composition.state]);
   useEffect(() => { keepRef.current = keep.state === "saved" ? keep.plateId ?? null : null; }, [keep]);
   useEffect(() => { micRef.current = mic; }, [mic]);
-  // The online copy keeps nothing, so its ring starts with the example plates (labelled as examples)
-  // and a plate a pair keeps stays in this browser only.
+  // Online, the ring starts with the example plates (labelled as examples) until pairs keep their own.
   useEffect(() => {
     if (replay) return;
     liveBackend.status().then((data) => {
       setStatus(data);
-      if (data?.hosted) setEarlier((current) => current.length ? current : replayEarlierPlates);
+      if (data?.hosted) setEarlier((current) => withSamples(current.filter((plate) => !SAMPLE_RIMS.has(plate.id)), replayEarlierPlates));
     }).catch(() => setStatus(null));
   }, [replay]);
   // An empty list (the online copy, or a new table) never clears what is already shown.
-  useEffect(() => { backend.listPlates().then((plates) => setEarlier((current) => plates.length ? plates : current)).catch(() => undefined); }, [backend]);
+  useEffect(() => { backend.listPlates().then((plates) => setEarlier((current) => plates.length ? withSamples(plates, current) : current)).catch(() => undefined); }, [backend]);
 
   // ---- Moving on ---------------------------------------------------------------------------------
   // On a spoken question, a turn the microphone hasn't caught can still be passed after 20 seconds,
@@ -758,7 +764,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   useEffect(() => {
     if (!kept || !dish || keep.state !== "none") return;
     const token = run.current;
-    if (hosted) {
+    if (screenOnly) {
       const local: SavedPlate = {
         id: newId("on-screen"), saved_at: new Date().toISOString(), consent: "both_seats_agreed_on_screen",
         ...(nameText(name) ? { name: nameText(name) } : {}),
@@ -787,7 +793,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       if (token !== run.current) return;
       // The plate is kept the moment it's saved; the phone link is extra and may fail on its own.
       setKeep({ state: "saved", keepsake: null, plateId: plate.id });
-      backend.listPlates().then((plates) => { if (token === run.current) setEarlier(plates); }).catch(() => undefined);
+      backend.listPlates().then((plates) => { if (token === run.current) setEarlier((current) => withSamples(plates, current)); }).catch(() => undefined);
       const svg = sharedSvg.current?.querySelector("svg");
       if (!svg) return;
       dishPng(svg, 1024).then((png) => backend.keep({ plateId: plate.id, png }))
@@ -796,7 +802,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     }).catch((error: Error) => { if (token === run.current) setKeep({ state: "error", error: error.message }); });
     // The name is read once, as both keep the plate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kept, dish, keep.state, backend, hosted]);
+  }, [kept, dish, keep.state, backend, screenOnly]);
 
   // The last movement (storyboard 10): once both keep the plate, it moves into its place among the
   // earlier plates after a little while (time to read it, or scan the QR code), and the table is set
@@ -1049,7 +1055,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {/* What became of the plate, once for each person, at their own edge and facing them. The two
           copies say the same thing, so a screen reader hears it once. */}
       {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
-        {replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy keeps only a picture of the dish and its name, for seven days." : "Kept on the table."}</p>}
+        {replay ? "Both chose to keep it." : screenOnly ? "Left on this table. The online copy keeps only a picture of the dish and its name, for seven days." : "Kept on the table."}</p>}
       {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={replay ? ignoreKey : onKey} pressed={replay && pressedKey?.seat === seat ? pressedKey.key : null}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
@@ -1129,7 +1135,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       return line ? <p className="mic-error speech-trouble" role="status">{line}</p> : null;
     })()}
     {/* Hidden at the finish: the Explore columns and the plates use that edge. */}
-    {hosted && !replay && !finished && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code.</p>}
+    {hosted && !replay && !finished && (screenOnly || examplesShown) && <p className="facing-replay-label">{screenOnly ?
+      "The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code." :
+      "Some earlier plates are examples, until more pairs here keep theirs. A plate is saved only when both people keep it."}</p>}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
       <h2>Said Over Dinner needs a big screen</h2>
       <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>
