@@ -649,3 +649,17 @@
 .replay-scenes { display: flex; gap: 2px; margin: 0 0 0 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .replay-scenes .is-past { opacity: .6; }
 .replay-scenes .is-current { background: #fbfaf5; color: #27261F; }
+
+/* The phone remote's pairing card (remote-pairing.tsx): press Q on /present or /replay. */
+.remote-pairing { position: fixed; left: 18px; top: 18px; z-index: 80; width: 196px; margin: 0; padding: 10px 10px 8px; display: grid; gap: 6px; justify-items: center;
+  background: #FBFAF5; border: 2px solid #27261F; border-radius: 12px; box-shadow: 0 6px 18px rgba(60, 40, 20, .18); color: #27261F; }
+.remote-pairing svg { display: block; width: 172px; height: 172px; }
+.remote-pairing figcaption { display: grid; gap: 3px; text-align: center; font: 400 15px/1.2 var(--font-serif, "Libre Caslon Text"), Georgia, serif; }
+.remote-pairing small { font: 500 12px/1.2 var(--font-sans, Inter), system-ui, sans-serif; letter-spacing: .04em; color: #69675A; }
+
+/* The sample on a phone (replay-fit.tsx): the whole table, scaled down to fit, on the table's paper. */
+.replay-fit { position: fixed; inset: 0; overflow: hidden; background: #ead9c4 url(/table/ot_background.webp) center/520px repeat; }
+.replay-fit iframe { position: absolute; left: 50%; top: 50%; border: 0; transform-origin: center; background: transparent; }
+.replay-fit-home { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top)); translate: -50% 0; z-index: 2; padding: 6px 12px;
+  border-radius: 99px; background: rgba(251, 250, 245, .85); color: #27261F; text-decoration: none;
+  font: 500 12px/1 var(--font-sans, Inter), system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }

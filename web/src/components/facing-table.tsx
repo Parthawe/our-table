@@ -20,6 +20,7 @@ import { SymbolPencil } from "./symbol-doodle";
 import { FinishExplore, type ExploreSymbol } from "./finish-explore";
 import { EXPLORE_REPLAY_LANGS, REPLAY_DRAFTS, REPLAY_EXPLORE_SYMBOLS } from "../lib/explore-texts";
 import { REPLAY_WORKS } from "../lib/replay-works";
+import { RemotePairing, useRemoteControl, type RemoteCommand } from "./remote-pairing";
 import { createReplayBackend, replayAskBack, replayCaptions, replayEarlierPlates, replayLangs, replayNames, replayNews, replayTexts } from "../lib/replay";
 import { SeatConsent } from "./seat-consent";
 import { CaptionCard, translateLive, useLiveCaptions } from "./caption-card";
@@ -102,6 +103,10 @@ const turnFor = (key: string) => key === "q1" ? "listening_b" as const : key ===
 export default function FacingTable({ replay = false, drive = false, idleSeconds = 180, stacked = false }: { replay?: boolean; drive?: boolean; idleSeconds?: number; stacked?: boolean }) {
   // The replay plays itself, unless it is driven by hand.
   const scripted = replay && !drive;
+  // /replay?controls shows the scene bar (for filming); visitors get the replay alone. /replay?frame is
+  // the replay inside a phone's scaled frame (replay-fit.tsx), which carries its own name and Home link.
+  const filming = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).has("controls"), () => false);
+  const framed = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).has("frame"), () => false);
   const [backend] = useState<TableBackend>(() => replay ? createReplayBackend() : liveBackend);
   const { capture, snapshot } = useSpeechCapture();
   const [status, setStatus] = useState<LiveStatus | null>(null);
@@ -1035,6 +1040,38 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     return () => { cancelled = true; setGlow({ A: false, B: false }); };
   }, [replay, drive, flow.index, flow.turn]);
 
+  // ---- The phone remote (/present and /replay) ------------------------------------------------------
+  // Press Q on the screen for a QR code; the phone's Next, Back and Pause arrive here. In the replay
+  // they move between scenes. Driven by hand, Next does the next step for whoever's turn it is (once
+  // their answer has played), types the demo's name at the naming, and keeps the plate in Explore.
+  const remoteCommand = useRef<(cmd: RemoteCommand) => void>(() => undefined);
+  useEffect(() => {
+    remoteCommand.current = (cmd) => {
+      if (scripted) {
+        const at = rewinding ? replayFrom.scene : replayScene;
+        if (cmd === "pause") setPaused((p) => !p);
+        else playFrom(Math.max(0, Math.min(REPLAY_SCENES.length - 1, at + (cmd === "next" ? 1 : -1))));
+        return;
+      }
+      if (!drive || cmd !== "next") return;
+      const current = flowRef.current;
+      const note = NOTES[current.index];
+      if (!note) return;
+      const both = () => { commitSlide("A"); window.setTimeout(() => commitSlide("B"), 700); };
+      if (note.key === "q5") {
+        if (!dish) return;
+        if (nameText(name).length) { both(); return; }
+        // The demo's name, typed on both keyboards as the pair would.
+        const keys: [Slot, string][] = [..."Pe'je ".split("").map((ch) => ["B", ch] as [Slot, string]), ..."Maggi".split("").map((ch) => ["A", ch] as [Slot, string])];
+        keys.forEach(([seat, ch], i) => window.setTimeout(() => onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }), 220 * i));
+        return;
+      }
+      if (current.turn) commitSlide(current.turn);
+      else both();
+    };
+  });
+  const remote = useRemoteControl(replay, (cmd) => remoteCommand.current(cmd));
+
   // ---- The table -----------------------------------------------------------------------------
   const typing = !!ask && ask.seats.some((seat) => !ask.done[seat]);
   // A hidden card lies on top of the pile (or by the edge once the plates have merged) until this
@@ -1204,9 +1241,10 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
       </div>
     </div>}
     {scripted && rewinding && <div className="replay-rewind" role="status">Going back to {REPLAY_SCENES[replayFrom.scene]}…</div>}
-    {scripted && <ReplayPlayer scenes={REPLAY_SCENES} current={rewinding ? replayFrom.scene : replayScene} paused={paused} done={replayDone}
+    {replay && <RemotePairing room={remote.room} shown={remote.shown} phone={remote.phone} />}
+    {scripted && filming && <ReplayPlayer scenes={REPLAY_SCENES} current={rewinding ? replayFrom.scene : replayScene} paused={paused} done={replayDone}
       onToggle={() => setPaused((p) => !p)} onScene={playFrom} />}
-    {scripted && <p className="facing-replay-label">Replay of a test encounter
+    {scripted && !framed && <p className="facing-replay-label">Replay of a test encounter
       {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
       <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
   </main>;
