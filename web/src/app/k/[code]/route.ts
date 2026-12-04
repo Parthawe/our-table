@@ -1,6 +1,8 @@
 import { HOSTED_KEEP_DAYS, codePattern, keepsakeImage, keepsakeName, keepsakePlateId } from "../../../server/keepsakes.ts";
 import { listPlates } from "../../../server/plates.ts";
 import { hostedLive } from "../../../server/public-mode.ts";
+import { onlineStore } from "../../../server/db.ts";
+import { keepsakeOnline } from "../../../server/online-store.ts";
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 // The name the pair gave the dish, if they named it and the plate is still on the table. The online
@@ -31,13 +33,16 @@ a:focus-visible{outline:3px solid #1f3d86;outline-offset:3px}`;
 
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  // Online with a database, the picture and name come from there and the link doesn't expire.
+  const online = onlineStore();
+  const kept = online ? await keepsakeOnline(code).catch(() => null) : null;
   // A removed or mistyped code gets the same page style and one line. Nothing from the request goes into it.
-  if (!codePattern.test(code) || !keepsakeImage(code)) return page(`${head("Said Over Dinner")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
-  const name = dishName(code);
+  if (!codePattern.test(code) || (online ? !kept : !keepsakeImage(code))) return page(`${head("Said Over Dinner")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
+  const name = online ? kept?.name ?? null : dishName(code);
   const title = name ? escape(name) : "Your dish from Said Over Dinner";
   return page(`${head(name ? `${escape(name)} · Said Over Dinner` : "Your dish · Said Over Dinner")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Said Over Dinner" width="480" height="480">
 <h1>${title}</h1>
-<p>${name ? "The dish the two of you made at Said Over Dinner. " : ""}Press and hold the dish to save it.${hostedLive() ? ` This link works for ${HOSTED_KEEP_DAYS} days at most.` : ""}</p>
+<p>${name ? "The dish the two of you made at Said Over Dinner. " : ""}Press and hold the dish to save it.${hostedLive() && !online ? ` This link works for ${HOSTED_KEEP_DAYS} days at most.` : ""}</p>
 <a href="/k/${code}/image" download="said-over-dinner-dish.png">Download</a></body></html>`);
 }
 

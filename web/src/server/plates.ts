@@ -154,12 +154,15 @@ function write(store: Store) {
   renameSync(temp, file);
 }
 
+// Hash only the normalized public snapshot, excluding generated identity and time.
+export function plateFingerprint(plate: SavedPlate) {
+  return createHash("sha256").update(JSON.stringify({ ...plate, id: undefined, saved_at: undefined })).digest("hex");
+}
+
 export function savePlate(input: unknown, now = new Date(), identity?: string): SavedPlate {
   const key = identity === undefined ? undefined : contributionId(identity);
   const plate = toSavedPlate(input, now);
-  // Hash only the normalized public snapshot, excluding generated identity and time.
-  const snapshot = { ...plate, id: undefined, saved_at: undefined };
-  const fingerprint = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
+  const fingerprint = plateFingerprint(plate);
   return lockedStore(() => {
     const store = load() as ContributionStore;
     validateContributions(store.contributions);

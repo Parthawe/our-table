@@ -187,7 +187,7 @@ export const replayEarlierPlates: SavedPlate[] = earlierSeeds.map((seed) => ({
 }));
 
 const replayStatus: LiveStatus = {
-  claude: true, moma: false, model: "replay", hosted: false,
+  claude: true, moma: false, model: "replay", hosted: false, saves: false,
   budget: { limit: 0, spent: 0, reserved: 0, remaining: 0 },
   speech: { configured: false, browser: false, budget: { limit: 0, spent: 0, reserved: 0, remaining: 0, rate_per_minute: 0 } },
 };
