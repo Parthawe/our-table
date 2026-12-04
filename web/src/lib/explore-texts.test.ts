@@ -36,3 +36,17 @@ test("the replay carries both languages for every symbol, the rim and each store
     assert.ok(links.why.split(" ").length <= 24, "the why-line is at most 24 words");
   }
 });
+
+test("the replay's chosen works each carry both links, a short why in both languages, and a MoMA image", async () => {
+  const { REPLAY_WORKS } = await import("./replay-works.ts");
+  const { momaDisplayImage } = await import("./moma-media.ts");
+  assert.equal(REPLAY_WORKS.length, 3);
+  for (const work of REPLAY_WORKS) {
+    const links = REPLAY_DRAFTS.works?.[work.objectNumber];
+    assert.ok(links?.linkA && links.linkB && links.why && links.mr?.why && links.mr.labelA && links.mr.labelB, work.objectNumber);
+    assert.ok(links.linkA.label.split(" ").length <= 9 && links.linkB.label.split(" ").length <= 9, `${work.objectNumber}: labels are at most 9 words`);
+    assert.ok(links.why.split(" ").length <= 24, `${work.objectNumber}: the why-line is at most 24 words`);
+    assert.ok(momaDisplayImage(work.thumbnail), `${work.objectNumber}: the frame accepts its image`);
+    assert.match(work.url, /^https:\/\/www\.moma\.org\/collection\/works\/\d+$/);
+  }
+});

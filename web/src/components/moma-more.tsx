@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { MomaWork } from "../lib/live-types";
-import { momaImage, momaPage, timeBased, workKind } from "../lib/moma-media";
+import { momaDisplayImage, momaPage, timeBased, workKind } from "../lib/moma-media";
 import { frames, tableArt } from "./facing-setting";
 import "./moma-more.css";
 
@@ -13,7 +13,7 @@ import "./moma-more.css";
 export function MomaMore({ works }: { works: MomaWork[] }) {
   const shown = works.flatMap((work) => {
     const url = momaPage(work.url);
-    return url ? [{ ...work, url, thumbnail: momaImage(work.thumbnail), kind: work.kind || workKind(work) }] : [];
+    return url ? [{ ...work, url, thumbnail: momaDisplayImage(work.thumbnail), kind: work.kind || workKind(work) }] : [];
   }).slice(0, 3);
   const [at, setAt] = useState(0);
   const [shapes, setShapes] = useState<Record<string, "landscape" | "portrait">>({});

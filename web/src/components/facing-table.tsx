@@ -19,6 +19,7 @@ import { sameWord } from "../lib/symbol-words";
 import { SymbolPencil } from "./symbol-doodle";
 import { FinishExplore, type ExploreSymbol } from "./finish-explore";
 import { EXPLORE_REPLAY_LANGS, REPLAY_DRAFTS, REPLAY_EXPLORE_SYMBOLS } from "../lib/explore-texts";
+import { REPLAY_WORKS } from "../lib/replay-works";
 import { createReplayBackend, replayAskBack, replayCaptions, replayEarlierPlates, replayLangs, replayNames, replayNews, replayTexts } from "../lib/replay";
 import { SeatConsent } from "./seat-consent";
 import { CaptionCard, translateLive, useLiveCaptions } from "./caption-card";
@@ -740,10 +741,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // The replay's plate is the one the stored lines were written for, so only it keeps them.
     const stored = () => storedWork((momaSnapshot as MomaSnapshot).works, terms, moods, { keepLines: replay });
     if (replay || !status?.moma) {
-      // The replay shows all the stored works, newest first (the board: the first works are art of our
-      // time); its stored lines were all written for its plate. Offline, the one stored work for the plate.
+      // The replay shows the three works Alfonssette and Parth chose (replay-works.ts), newest first (the
+      // board: the first works are art of our time). Offline, the one stored work for the plate.
       const year = (work: MomaWork) => Number(/\d{4}/.exec(work.date)?.[0] ?? 0);
-      const ordered = replay ? [...(momaSnapshot as MomaSnapshot).works].sort((a, b) => year(b) - year(a)) : [];
+      const ordered = replay ? [...REPLAY_WORKS].sort((a, b) => year(b) - year(a)) : [];
       const first = replay ? ordered[0] ?? stored() : stored();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
       setMoma(first);
