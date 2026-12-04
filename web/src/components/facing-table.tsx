@@ -145,7 +145,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [manners, setManners] = useState<Record<Slot, MannersCard | null>>({ A: null, B: null });
   const mannersRef = useRef(manners);
   const mannersLog = useRef(startManners());
-  const [lastKept, setLastKept] = useState<string | null>(null); // the plate the pair before left
+  const [lastKept, setLastKept] = useState<string | null>(null);
+  const [focusing, setFocusing] = useState(false); // another pair's plate is open at the centre // the plate the pair before left
   const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
   // One id per encounter, so a save retried after a lost answer can't leave a second plate.
   const contribution = useRef(newId("contribution"));
@@ -892,9 +893,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     plate.components.flatMap((item) => item.label.toLowerCase().split(/[^a-z]+/)).filter((word) => word.length > 2), []);
   const finishedCard = <div className="finished-card">
     <FinishExplore phase={keep.state === "saved" ? "plates" : "explore"} layout={side ? "side" : portrait ? "tall" : "stacked"}
-      dish={dish ?? null} painted={replay} name={nameText(name)} ingredients={words?.ingredients ?? dish?.components.map((item) => item.label).join(" · ") ?? ""}
+      dish={dish ?? null} name={nameText(name)} ingredients={words?.ingredients ?? dish?.components.map((item) => item.label).join(" · ") ?? ""}
       symbols={replay ? REPLAY_SYMBOLS : symbols.map(({ seat, word, d }) => ({ seat, word, d }))} texts={exploreTexts}
-      works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor}
+      works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor} keptId={keptId} onFocusChange={setFocusing}
       countdown={keep.state === "saved" && !clearing ? <>
         {keep.keepsake && <figure className="finished-keep">
           <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
@@ -906,7 +907,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
   </div>;
 
-  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
+  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${focusing ? " is-focusing" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
     {/* Storyboard 06: the cue line, once for each person. */}

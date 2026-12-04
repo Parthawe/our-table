@@ -247,14 +247,19 @@
 /* Once both keep, each edge says "Plates from the other pairs who sat here" (finish-explore) and the
    centre says what happens next, so the kept line steps aside. */
 .facing-table.is-finished .seat-finished-note:not(.is-retry) { display: none; }
-/* The finish draws its own dish on the final mat. */
-.facing-table.is-finished .shared-centre { opacity: 0; pointer-events: none; transition: opacity 600ms ease-out; }
+
 .is-tall:not(.is-side).is-finished .edge-note { left: auto; right: calc(64 * var(--u)); translate: none; }
 .is-tall:not(.is-side) .seat-finished-note { left: auto; right: calc(40 * var(--u)); translate: none; max-width: calc(250 * var(--u)); }
 
 /* ---- Finished (storyboard 10): the plate to the left with its name, the MoMA work framed to the right. ---- */
-.facing-table.is-finished .shared-plate { translate: calc(-50% - 290 * var(--u)) calc(-50% - 170 * var(--u)); width: calc(420 * var(--u)); }
-.finished-card { position: absolute; inset: 0; pointer-events: none; animation: fade-in 900ms ease-out 900ms both; }
+/* One plate the whole way through: from the reveal to the end it stays at the centre and only grows a
+   little to the board's 320 px on its 1440 × 900 stage (finish-explore scales that stage to the
+   screen). The finish draws no second copy; it lays the mat, symbols and columns around this one. */
+.facing-table.is-finished .shared-centre { z-index: 4; --stage: min(100vw / 1440, 100vh / 900); }
+.facing-table.is-tall:not(.is-side).is-finished .shared-centre { --stage: min(100vw / 900, 100vh / 1440); }
+.facing-table.is-finished .shared-plate { width: calc(320px * var(--stage)); translate: -50% -50%; }
+.facing-table.is-finished.is-focusing .shared-plate { opacity: 0; transition: opacity 250ms ease-out; }
+.finished-card { position: absolute; inset: 0; pointer-events: none; animation: fade-in 700ms ease-out 300ms both; }
 .finished-words { position: absolute; left: calc(50% - 290 * var(--u)); top: calc(50% + 58 * var(--u)); width: calc(560 * var(--u)); translate: -50% 0; text-align: center; }
 .finished-name {
   margin: 0; padding-bottom: calc(10 * var(--u)); background: var(--name-line) left bottom / 100% auto no-repeat;
@@ -343,16 +348,17 @@
 .earlier-card-foods .by-b { color: var(--b-dark); }
 .earlier-card-how { margin-top: calc(8 * var(--u)) !important; font-size: calc(18 * var(--u)); line-height: 1.4; color: #5d554a; }
 
-/* Clearing: the finished card and notes go, a kept plate shrinks into the first place in the ring
-   (bottom right) while the others move along; a plate nobody kept is simply cleared away. */
+/* Clearing: everything fades where it is, and the dish dissolves in place, a soft breath outward and
+   gone, instead of travelling anywhere. */
 .is-clearing .finished-card, .is-clearing .edge-note, .is-clearing .seat-finished-note { opacity: 0; transition: opacity 500ms ease-out; }
-/* A kept plate shrinks into the middle of the row of earlier plates. */
-.facing-table.is-clearing.is-keeping .shared-plate {
-  translate: -50% calc(-50% + 330 * var(--u)); width: calc(96 * var(--u));
-  transition: translate 1400ms cubic-bezier(.45, 0, .2, 1), width 1400ms cubic-bezier(.45, 0, .2, 1);
+.facing-table.is-clearing .shared-plate { animation: plate-dissolve 1400ms cubic-bezier(.4, 0, .6, 1) both; }
+@keyframes plate-dissolve {
+  0% { opacity: 1; scale: 1; filter: blur(0); }
+  35% { opacity: 1; scale: 1.02; filter: blur(0); }
+  100% { opacity: 0; scale: 1.07; filter: blur(10px); }
 }
-.facing-table.is-clearing:not(.is-keeping) .shared-plate { animation: plate-out 900ms ease-in both; }
-@keyframes plate-out { to { opacity: 0; scale: 0.92; } }
+@media (prefers-reduced-motion: reduce) { .facing-table.is-clearing .shared-plate { animation: fade-out 600ms ease-out both; } }
+@keyframes fade-out { to { opacity: 0; } }
 
 /* ---- Microphone permission (storyboard 01): a see-through overlay, one line facing each person. ---- */
 .mic-overlay {
@@ -519,7 +525,6 @@
    pointing at the shared plate. Measured in --u from the near edge: keyboard 14–262, bubble 300–420,
    seat plate 281–699 at 61–479 right of centre, shared plate 649+ (150–166 radius). The keyboard sits a
    little left so it clears the naming note at the right end of the edge. */
-.facing-table.is-tall.is-scene-naming .seat-plate, .facing-table.is-tall.is-finished .seat-plate { translate: calc(270 * var(--u)) calc(-98 * var(--u)); }
 .is-tall .name-keyboard { left: calc(50% - 30 * var(--u)); }
 .is-tall .seat-bubble { top: auto; bottom: calc(300 * var(--u)); left: calc(50% - 220 * var(--u)); transform-origin: calc(100% - 70 * var(--u)) 0; }
 .is-tall .seat-bubble::before { left: calc(100% - 70 * var(--u)); }
@@ -531,8 +536,6 @@
 .is-tall .mic-line { width: calc(900 * var(--u)); }
 
 /* Standing vertical, the finish stacks the plate above the framed work. */
-.facing-table.is-tall:not(.is-side).is-clearing.is-keeping .shared-plate { translate: -50% calc(-50% + 170 * var(--u)); width: calc(96 * var(--u)); }
-.facing-table.is-tall:not(.is-side).is-finished .shared-plate { translate: -50% calc(-50% - 330 * var(--u)); width: calc(480 * var(--u)); }
 .is-tall:not(.is-side) .finished-words { left: 50%; top: calc(50% - 70 * var(--u)); }
 .is-tall:not(.is-side) .finished-moma { left: 50%; top: calc(50% + 470 * var(--u)); width: calc(360 * var(--u)); }
 .is-tall:not(.is-side) .finished-moma.is-portrait { width: calc(300 * var(--u)); }

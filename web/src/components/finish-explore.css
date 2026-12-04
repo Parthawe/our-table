@@ -9,7 +9,7 @@
 
 /* Scene 11: the final mat, the dish and the symbols */
 .fx-mat { animation: fx-in 800ms ease-out both; }
-.fx-dish { position: absolute; width: 320px; height: 320px; animation: fx-in 1000ms ease-out both; }
+.fx-dish { position: absolute; width: 320px; height: 320px; }
 .fx-dish .piece-shared { display: block; width: 100%; height: 100%; }
 .fx-rim { position: absolute; inset: 0; border-radius: 50% !important; }
 .fx-centre { position: absolute; inset: 24%; border-radius: 50% !important; }
@@ -54,6 +54,8 @@
 .fx-lane-track { display: flex; flex-direction: column; align-items: center; animation: fx-lane-down calc(var(--n) * 5s) linear infinite; }
 .fx-lane-up .fx-lane-track { animation-name: fx-lane-up; }
 .fx-lane.is-paused .fx-lane-track, .fx-lane:hover .fx-lane-track { animation-play-state: paused; }
+.fx-lane.is-still { display: grid; align-content: center; }
+.fx-lane.is-still .fx-lane-track { animation: none; }
 @keyframes fx-lane-down { from { translate: 0 -50%; } to { translate: 0 0; } }
 @keyframes fx-lane-up { from { translate: 0 0; } to { translate: 0 -50%; } }
 .fx-lane-plate { display: grid !important; justify-items: center; gap: 6px; padding: 10px 0 !important; margin: 26px 0; }
