@@ -260,7 +260,7 @@
    centre says what happens next, so the kept line steps aside. */
 .facing-table.is-finished .seat-finished-note:not(.is-retry) { display: none; }
 
-.is-tall:not(.is-side).is-finished .edge-note { left: auto; right: calc(64 * var(--u)); translate: none; }
+.is-tall:not(.is-side).is-finished .edge-note { left: auto; right: calc(14 * var(--u)); bottom: calc(10 * var(--u)); translate: none; scale: 0.82; transform-origin: 100% 100%; }
 .is-tall:not(.is-side) .seat-finished-note { left: auto; right: calc(40 * var(--u)); translate: none; max-width: calc(250 * var(--u)); }
 
 /* ---- Finished (storyboard 10): the plate to the left with its name, the MoMA work framed to the right. ---- */

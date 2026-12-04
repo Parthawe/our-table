@@ -89,6 +89,8 @@
    card cover it and the plates pass over it. */
 .facing-table .finished-card:has(.fp) { z-index: 5; }
 .finished-card:has(.fp) .finished-credits { left: auto; right: 16px; translate: none; }
+/* Standing tall the replay's label holds the bottom-right corner, so the credits move to the left. */
+.is-tall:not(.is-side) .finished-card:has(.fp) .finished-credits { right: auto; left: 72px; }
 
 /* The keep step: the way out, under "Keep it" (one per seat, facing that seat). */
 .edge-decline {
