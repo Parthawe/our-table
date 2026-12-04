@@ -17,6 +17,7 @@ import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } fro
 import { sameWord } from "../lib/symbol-words";
 import { SymbolDoodle, SymbolPencil } from "./symbol-doodle";
 import { FinishExplore, type ExploreSymbol } from "./finish-explore";
+import { EXPLORE_REPLAY_LANGS, REPLAY_DRAFTS, REPLAY_EXPLORE_SYMBOLS } from "../lib/explore-texts";
 import { createReplayBackend, replayAskBack, replayCaptions, replayEarlierPlates, replayLangs, replayNames, replayNews, replayTexts } from "../lib/replay";
 import { SeatConsent } from "./seat-consent";
 import { CaptionCard, translateLive, useLiveCaptions } from "./caption-card";
@@ -1005,10 +1006,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // ---- The finish (build board scenes 11 and 12) ------------------------------------------------
   // Explore while the keep note waits; once both keep, the plates from the other pairs. In the replay
   // the conversation's symbols are the table's painted ones; at a live table, what Claude drew.
-  const REPLAY_SYMBOLS: ExploreSymbol[] = [
-    ...["chef-hat", "domino", "key", "microphone", "cocoa-pod"].map((art) => ({ seat: "A" as const, word: art.replace("-", " "), art: `ot_symbol_fonsi_${art}` })),
-    ...["school-bag", "lunchbox", "envelope", "train-ticket", "sketchbook"].map((art) => ({ seat: "B" as const, word: art.replace("-", " "), art: `ot_symbol_parth_${art}` })),
-  ];
+  // With the seat swap, Parth's painted symbols are Seat A's and Alfonssette's (`fonsi`) Seat B's, each
+  // with the line it stands for in both languages (lib/explore-texts.ts).
+  const REPLAY_SYMBOLS: ExploreSymbol[] = REPLAY_EXPLORE_SYMBOLS.map(({ art, seat, word, line }) => ({ seat, word: word.en, art, words: word, line }));
   const typedMealOf = (seat: Slot) => ask?.done[seat] ? nameText(ask.text[seat]) : "";
   const exploreTexts = {
     meal: { A: typedMealOf("A") || heardText(meals, "A"), B: typedMealOf("B") || heardText(meals, "B") },
@@ -1022,6 +1022,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       dish={dish ?? null} name={nameText(name)} ingredients={words?.ingredients ?? dish?.components.map((item) => item.label).join(" · ") ?? ""}
       symbols={replay ? REPLAY_SYMBOLS : symbols.map(({ seat, word, d }) => ({ seat, word, d }))} texts={exploreTexts}
       works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor} keptId={keptId} onFocusChange={setFocusing}
+      langs={replay ? EXPLORE_REPLAY_LANGS : { A: seats.A.lang, B: seats.B.lang }} translate={replay ? null : translateLive} drafts={replay ? REPLAY_DRAFTS : undefined}
       countdown={keep.state === "saved" && !clearing ? <>
         {keep.keepsake && <figure className="finished-keep">
           <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>

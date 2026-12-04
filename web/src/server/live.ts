@@ -120,7 +120,12 @@ Choose up to four works, closest link first. A work earns its place when it meet
 Use the whole collection. When the candidates include a film, video, sound work, performance or book, choose one if its link is as good as a picture's. Prefer works made in ${OUR_TIME_FROM} or later for the first two; an older work can follow when its link is stronger.
 
 For each work, write one sentence to the two people, at most 24 words, the way a friend hands over something they thought of you with. Name the specific detail and whose story it came from (the left seat's or the right seat's), then what the work is, with its year when given. For example, for a 1994 video named Sunday Kitchen and a story about a grandmother cooking every Sunday: "For the right seat's grandmother and her Sundays at the stove: a 1994 video called Sunday Kitchen."
-Ground everything about a work in its catalogue entry. Never describe what an image looks like, guess at the artist's intent, or say what a work means beyond its name and catalogue description. Never use the words title, metadata, ingredient, evokes, resonates or tying. Refer to the people as the left seat and the right seat. If no candidate meets the stories in a specific way, return fewer works or none.`;
+Ground everything about a work in its catalogue entry. Never describe what an image looks like, guess at the artist's intent, or say what a work means beyond its name and catalogue description. Never use the words title, metadata, ingredient, evokes, resonates or tying. Refer to the people as the left seat and the right seat. If no candidate meets the stories in a specific way, return fewer works or none.
+
+For each work also give what the table draws around it when someone opens it, grounded only in its catalogue entry and the two stories:
+- linkA, for the left seat's story, and linkB, for the right seat's: detailInWork is one detail the catalogue entry itself names (a word of the work's name, its medium, kind or year, or its description), never a guess at what the picture shows; detailInStory is the detail from that person's story it meets; label joins the two in at most 9 words, written about the person (her father, his mother, their aunt; their when you can't tell), never you or your. For example: "A lamp over the table, like her father's kitchen".
+- why: one sentence of at most 24 words to both people, sentimental and specific: why this work belongs with their two stories together. Never a literal object match such as "this also shows a fish".
+- mr: the work's name, labelA, labelB and why in natural everyday Marathi, written in Devanagari. Keep names of people, artists and brands as they are (Maggi stays Maggi).`;
 
 export const PICK_SYSTEM = `You are choosing works from the Museum of Modern Art's collection to give two people at the end of Said Over Dinner. Each told the other about a meal that reminds them of someone, and the table painted one shared dish from both meals. The candidates were found by words from that dish and those stories.
 ${PICK_RULES}
@@ -217,7 +222,8 @@ async function claudePicks(by: "food" | "mood", results: SearchResult[], input: 
       `<collection_candidates>\n${[...pool.values()].map(({ work }) => [work.objectNumber, work.title, work.artist, work.year ?? work.date, work.kind, work.medium, work.description].filter(Boolean).join(" | ")).join("\n")}\n</collection_candidates>`,
     ].filter(Boolean).join("\n"),
     schema: pickSchema,
-    maxTokens: 4000,
+    // Scene 11's links and their Marathi make each pick about three times longer than the sentence alone.
+    maxTokens: 6000,
     effort: "low",
   });
   return acceptPicks(raw, pool, input.components, by === "food" ? "claude" : "mood");
