@@ -1055,7 +1055,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           : symbolTrouble || captions.trouble;
       return line ? <p className="mic-error speech-trouble" role="status">{line}</p> : null;
     })()}
-    {hosted && !replay && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code.</p>}
+    {/* Hidden at the finish: the Explore columns and the plates use that edge. */}
+    {hosted && !replay && !finished && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code.</p>}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
       <h2>Said Over Dinner needs a big screen</h2>
       <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>
