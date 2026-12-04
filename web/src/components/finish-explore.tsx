@@ -63,6 +63,9 @@ export function FinishExplore(props: {
   translate?: Translate | null;
   drafts?: ExploreDrafts;
   shelf?: ShelfOurs;
+  // The replay's Explore plays on a loop, as in the film (Commercial Cut, shots 10–11), until someone
+  // moves to another scene. `paused` holds it with the replay's Pause.
+  demo?: { paused: boolean };
 }) {
   const { phase, layout, dish, name, ingredients, symbols, texts, works, plates, lastKept, rimHue, onFocusChange, countdown, shelf } = props;
   const [cards, setCards] = useState<Record<Slot, Card | null>>({ A: null, B: null });
@@ -83,6 +86,41 @@ export function FinishExplore(props: {
     const timer = window.setTimeout(() => { setCards({ A: null, B: null }); setFocus(null); }, 25_000);
     return () => window.clearTimeout(timer);
   }, [cards, focus]);
+
+  // The loop: she taps the cocoa pod and he the lunchbox; then each opens the first MoMA work, with its
+  // arrows into both stories; each swipes to the next; the cards close; again.
+  const demoPaused = props.demo?.paused ?? false;
+  const demoOn = !!props.demo && phase === "explore";
+  const pausedRef = useRef(demoPaused);
+  useEffect(() => { pausedRef.current = demoPaused; }, [demoPaused]);
+  useEffect(() => {
+    if (!demoOn) return;
+    const placed = (["A", "B"] as Slot[]).flatMap((seat) => symbols.filter((symbol) => symbol.seat === seat).slice(0, 5));
+    const at = (word: string, seat: Slot) => {
+      const i = placed.findIndex((symbol) => symbol.word === word);
+      return i >= 0 ? i : placed.findIndex((symbol) => symbol.seat === seat);
+    };
+    const set = (seat: Slot, card: Card | null) => () => setCards((current) => ({ ...current, [seat]: card }));
+    const steps: [number, () => void][] = [
+      [2000, () => setCards({ A: null, B: null })],
+      [1600, set("B", { kind: "symbol", index: at("cocoa pod", "B") })],
+      [5500, set("A", { kind: "symbol", index: at("lunchbox", "A") })],
+      [1400, set("B", { kind: "work", index: 0 })],
+      [9000, set("A", { kind: "work", index: 0 })],
+      ...(works.length > 1 ? [[1200, set("B", { kind: "work", index: 1 })], [7000, set("A", { kind: "work", index: 1 })]] as [number, () => void][] : []),
+    ];
+    let step = 0, left = 0;
+    const timer = window.setInterval(() => {
+      if (pausedRef.current) return;
+      left -= 100;
+      if (left > 0) return;
+      const [hold, run] = steps[step];
+      run();
+      left = hold;
+      step = (step + 1) % steps.length;
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [demoOn, symbols, works.length]);
 
   const tall = layout === "tall";
   const scale = tall ? Math.min(viewport.w / H, viewport.h / W) : Math.min(viewport.w / W, viewport.h / H);

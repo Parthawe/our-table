@@ -861,11 +861,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (paused) synth?.pause(); else synth?.resume();
   }, [paused]);
   const [replayScene, setReplayScene] = useState(0);
+  // The key the replay's finger is on, shown pressed on that seat's keyboard.
+  const [pressedKey, setPressedKey] = useState<{ seat: Slot; key: string } | null>(null);
   const [replayFrom, setReplayFrom] = useState({ scene: 0, take: 0 });
   const rewinding = replay && replayScene < replayFrom.scene;
   const playFrom = useCallback((scene: number) => {
     reset();
     setPaused(false);
+    setPressedKey(null);
     setReplayScene(0);
     setReplayFrom((current) => ({ scene, take: current.take + 1 }));
   }, [reset]);
@@ -927,7 +930,21 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     };
     const bothSlide = async () => { act().commitSlide("A"); await wait(800); act().commitSlide("B"); await wait(900); };
     const pass = async (seat: Slot) => { act().commitSlide(seat); await wait(900); }; // a turn handed on
-    const typeWord = async (seat: Slot, text: string) => { for (const ch of text) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await hold(130); } };
+    // Typing like a person: the finger lands on the key (shown pressed), the letter appears, and the next
+    // key comes after an uneven moment, longer before a capital or after a space.
+    const typeWord = async (seat: Slot, text: string) => {
+      const beats = [420, 330, 510, 380, 450, 300, 560, 400];
+      for (const [i, ch] of [...text].entries()) {
+        const key = ch === " " ? "space" : ch;
+        if (fast()) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await hold(30); continue; }
+        setPressedKey({ seat, key });
+        await wait(140);
+        act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch });
+        await wait(110);
+        setPressedKey(null);
+        await wait(beats[i % beats.length] + (ch === " " || /[A-Z']/.test(text[i + 1] ?? "") ? 350 : 0));
+      }
+    };
     (async () => {
       mark(0); await wait(4800); await bothSlide(); // the instruction note: one turn of the drawn finger first
       // Each question in the film's order (Commercial Cut): Alfonssette (B) first, then Parth (A).
@@ -944,8 +961,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       mark(7); await speak("B", 7000, { kind: "listening", text: replayTexts.listening_b }); await pass("B");
       mark(8); await speak("A", 6000, { kind: "listening", text: replayTexts.listening_a }); await pass("A"); // Q4
       mark(9); await until(() => act().scene === "naming"); await wait(2600); // board 09: the dish paints in, then the keyboards come
-      await typeWord("B", "Pe'je "); await typeWord("A", "Maggi"); await wait(900); await bothSlide(); // Q5: the board's name for the demo dish
-      mark(10); await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
+      await typeWord("B", "Pe'je "); await wait(700); await typeWord("A", "Maggi"); await wait(1400); await bothSlide(); // Q5: the board's name for the demo dish
+      // Explore plays its taps on a loop (FinishExplore's demo) until someone moves on to the plates.
+      mark(10); if (fast()) await wait(8000); else await until(() => false);
+      await bothSlide(); // keep
       mark(11); await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
     return () => { cancelled = true; };
@@ -1029,7 +1048,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
         {replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy keeps only a picture of the dish and its name, for seven days." : "Kept on the table."}</p>}
       {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
-      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={replay ? ignoreKey : onKey}
+      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={replay ? ignoreKey : onKey} pressed={replay && pressedKey?.seat === seat ? pressedKey.key : null}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
   };
@@ -1056,6 +1075,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const finishedCard = <div className="finished-card">
     <FinishExplore phase={keep.state === "saved" ? "plates" : "explore"} layout={side ? "side" : portrait ? "tall" : "stacked"}
       dish={dish ?? null} name={nameText(name)} ingredients={words?.ingredients ?? dish?.components.map((item) => item.label).join(" · ") ?? ""}
+      demo={replay ? { paused } : undefined}
       symbols={replay ? REPLAY_SYMBOLS : symbols.map(({ seat, word, d }) => ({ seat, word, d }))} texts={exploreTexts}
       works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor} keptId={keptId} onFocusChange={setFocusing}
       langs={replay ? EXPLORE_REPLAY_LANGS : { A: seats.A.lang, B: seats.B.lang }} translate={replay ? null : translateLive} drafts={replay ? REPLAY_DRAFTS : undefined}
