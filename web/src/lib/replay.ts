@@ -19,7 +19,8 @@ export const replayLabel = "Replay of a test encounter";
 export const replayNames: Record<Slot, string> = { A: "Parth", B: "Alfonssette" };
 export const replayTexts = {
   meal_a: "Vegetable Maggi. My mom hid peas and carrots in it so I'd eat something healthy.",
-  meal_b: "My dad's fried fish, in tomato and coconut. His dream was to be a chef.",
+  // The demo's on-camera lines, word for word (Alfonssette, December 4).
+  meal_b: "Definitely my dad's fried fish, in tomato and coconut. His dream was to be a chef.",
   listening_a: "That her dad gives his family the dream he never got. I want to be that kind of person.",
   listening_b: "That his mom looked after him without ever saying it. Mine does that too. I never noticed.",
 } as const;
@@ -30,7 +31,8 @@ export const replayAskBack = {
 } as const;
 // Q3, the good news (board scene 06, seats swapped).
 export const replayNews = {
-  A: "Getting picked for this sprint. I didn't expect to make something this personal with someone I'd just met.",
+  // Parth says it in Marathi on camera: "मी नुकतंच घरी जायचं तिकीट काढलं. आईला अजून माहीत नाही." (draft)
+  A: "I just booked a ticket home. My mom doesn't know yet.",
   B: "I just moved into my own apartment. The first thing I cooked there was my dad's fish.",
 } as const;
 
@@ -45,7 +47,7 @@ export const replayCaptions: { note: "q2" | "q3" | "q4"; speaker: Slot; at: numb
   { note: "q2", speaker: "A", at: 500, text: replayTexts.meal_a },
   { note: "q2", speaker: "B", at: 0, part: "ask", text: "तू घरी जातोस तेव्हा तुझी आई अजूनही ती बनवते का?" }, // draft
   { note: "q2", speaker: "A", at: 0, part: "answer", text: replayAskBack.answer },
-  { note: "q2", speaker: "B", at: 500, text: "माझ्या बाबांचा तळलेला मासा, टोमॅटो आणि नारळाच्या रश्श्यात. त्यांचं स्वप्न शेफ होण्याचं होतं." }, // board draft
+  { note: "q2", speaker: "B", at: 500, text: "नक्कीच माझ्या बाबांचा तळलेला मासा, टोमॅटो आणि नारळाच्या रस्स्यात. त्यांचं स्वप्न शेफ होण्याचं होतं." }, // draft from the board's, "Definitely" added
   { note: "q3", speaker: "A", at: 400, text: replayNews.A },
   { note: "q3", speaker: "B", at: 400, text: "मी नुकतीच माझ्या स्वतःच्या घरात राहायला आले. तिथे मी पहिल्यांदा बाबांचा मासा बनवला." }, // board draft
   { note: "q4", speaker: "A", at: 400, text: replayTexts.listening_a },

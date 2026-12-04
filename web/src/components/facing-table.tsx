@@ -892,7 +892,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       await speak("A", 6000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
       await speak("B", 7000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
       await until(() => act().scene === "naming"); await wait(2600); // board 09: the dish paints in, then the keyboards come
-      await typeWord("A", "Pe'je "); await typeWord("B", "Maggi"); await wait(900); await bothSlide(); // Q5: the board's name for the demo dish
+      await typeWord("B", "Pe'je "); await typeWord("A", "Maggi"); await wait(900); await bothSlide(); // Q5: the board's name for the demo dish
       await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
       await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
