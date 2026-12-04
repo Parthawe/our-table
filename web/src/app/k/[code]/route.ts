@@ -1,11 +1,15 @@
-import { codePattern, keepsakeImage, keepsakePlateId } from "../../../server/keepsakes.ts";
+import { HOSTED_KEEP_DAYS, codePattern, keepsakeImage, keepsakeName, keepsakePlateId } from "../../../server/keepsakes.ts";
 import { listPlates } from "../../../server/plates.ts";
+import { hostedLive } from "../../../server/public-mode.ts";
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-// The name the pair gave the dish, if they named it and the plate is still on the table.
+// The name the pair gave the dish, if they named it and the plate is still on the table. The online
+// copy keeps the name with the picture and never reads a plate store.
 function dishName(code: string) {
+  const kept = keepsakeName(code);
+  if (kept) return kept;
   const plateId = keepsakePlateId(code);
-  if (!plateId) return null;
+  if (!plateId || hostedLive()) return null;
   try { return listPlates().find((plate) => plate.id === plateId)?.name ?? null; } catch { return null; }
 }
 
@@ -30,7 +34,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const title = name ? escape(name) : "Your dish from Said Over Dinner";
   return page(`${head(name ? `${escape(name)} · Said Over Dinner` : "Your dish · Said Over Dinner")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Said Over Dinner" width="480" height="480">
 <h1>${title}</h1>
-<p>${name ? "The dish the two of you made at Said Over Dinner. " : ""}Press and hold the dish to save it.</p>
+<p>${name ? "The dish the two of you made at Said Over Dinner. " : ""}Press and hold the dish to save it.${hostedLive() ? ` This link works for ${HOSTED_KEEP_DAYS} days at most.` : ""}</p>
 <a href="/k/${code}/image" download="said-over-dinner-dish.png">Download</a></body></html>`);
 }
 

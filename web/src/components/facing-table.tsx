@@ -723,6 +723,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       // eslint-disable-next-line react-hooks/set-state-in-effect -- kept on this screen only
       setEarlier((current) => [local, ...current]);
       setKeep({ state: "saved", keepsake: null, plateId: local.id });
+      // The phone link: the host keeps only the dish's picture and its name, for seven days.
+      const svg = sharedSvg.current?.querySelector("svg");
+      if (svg) dishPng(svg, 768).then((png) => backend.keep({ plateId: local.id, png, ...(nameText(name) ? { name: nameText(name) } : {}) }))
+        .then((keepsake) => { if (token === run.current && keepsake) setKeep((current) => current.plateId === local.id ? { ...current, keepsake } : current); })
+        .catch(() => undefined);
       return;
     }
     setKeep({ state: "saving" });
@@ -906,17 +911,19 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
       {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
       {naming && note && !typing && (scene === "naming" || finished) && <div className="edge-note">
-        <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate for the next pair? Swipe it right." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
+        <NotePile slot={seat} angle={seatAngle(seat)} note={note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
         {/* The naming has its own Done key on the keyboard, so only the keep note gets a button. */}
         {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={!canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
+        {/* Board 12: if either person declines, nothing is stored and the table goes back to the start. */}
+        {!slidHere && note.key === "keep" && <button type="button" className="edge-decline" onClick={() => clearTable()}>Not this time</button>}
       </div>}
       {/* What became of the plate, once for each person, at their own edge and facing them. The two
           copies say the same thing, so a screen reader hears it once. */}
       {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
-        {replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy saves nothing." : "Kept on the table."}</p>}
+        {replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy keeps only a picture of the dish and its name, for seven days." : "Kept on the table."}</p>}
       {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
@@ -948,14 +955,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       dish={dish ?? null} name={nameText(name)} ingredients={words?.ingredients ?? dish?.components.map((item) => item.label).join(" · ") ?? ""}
       symbols={replay ? REPLAY_SYMBOLS : symbols.map(({ seat, word, d }) => ({ seat, word, d }))} texts={exploreTexts}
       works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor} keptId={keptId} onFocusChange={setFocusing}
-      countdown={keep.state === "saved" && !clearing ? <>
-        {keep.keepsake && <figure className="finished-keep">
-          <svg viewBox={`-2 -2 ${keep.keepsake.qr.size + 4} ${keep.keepsake.qr.size + 4}`} role="img" aria-label="QR code to keep the dish on your phone"><rect x="-2" y="-2" width="100%" height="100%" fill="#fff" /><path d={keep.keepsake.qr.d} fill="#1d1d1b" /></svg>
-          <figcaption>Scan to keep the dish</figcaption>
-        </figure>}
-        {/* What happens next, so the end isn't a mystery: the plate joins the table and it is set again. */}
-        <ClearCountdown key={keep.plateId} seconds={replay ? 10 : 20} />
-      </> : null} />
+      // What happens next, so the end isn't a mystery: the plate joins the table and it is set again.
+      countdown={keep.state === "saved" && !clearing ? <ClearCountdown key={keep.plateId} seconds={replay ? 10 : 20} /> : null}
+      // Scene 12: the shared plate takes its place in the row; the phone link shows once both kept it.
+      shelf={{ painted: replay, replay, who: replay ? "Alfonssette & Parth" : "A pair at this table", keepsake: keep.state === "saved" ? keep.keepsake : null, sharedPlate: sharedSvg }} />
     <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
   </div>;
 
@@ -998,7 +1001,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           : symbolTrouble || captions.trouble;
       return line ? <p className="mic-error speech-trouble" role="status">{line}</p> : null;
     })()}
-    {hosted && !replay && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing.</p>}
+    {hosted && !replay && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code.</p>}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
       <h2>Said Over Dinner needs a big screen</h2>
       <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>

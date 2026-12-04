@@ -3,8 +3,9 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { MomaWork, PlateShape, SavedPlate, Slot } from "../lib/live-types";
 import { momaImage, workKind } from "../lib/moma-media";
-import { SharedPlateArt, tableArt } from "./facing-setting";
+import { tableArt } from "./facing-setting";
 import { SymbolDoodle } from "./symbol-doodle";
+import { FinishPlates, type ShelfOurs } from "./finish-plates";
 import "./finish-explore.css";
 
 // The end of the encounter, from the team's build board (scenes 11 and 12), laid out on the board's own
@@ -17,9 +18,8 @@ import "./finish-explore.css";
 // artworks lying in their frames. Tap the dish, its rim, a symbol or an artwork for its card, which
 // opens on the side of whoever tapped, facing them. Tap anywhere else to close it.
 //
-// Scene 12, after both keep the plate: the plates from the other pairs, in two columns at the left and
-// right edges, one drifting down and the other up. Tap one to see it at the centre with its artwork
-// and its story around it.
+// Scene 12, after both keep the plate: the plates from the other pairs, read from one side, under a
+// wooden banner (finish-plates.tsx).
 
 export type ExploreSymbol = { seat: Slot; word: string; d?: string; art?: string };
 export type ExploreTexts = { meal: Record<Slot, string>; news: Record<Slot, string>; kept: Record<Slot, string> };
@@ -71,13 +71,6 @@ function Framed({ work, width, tilt = 0 }: { work: MomaWork; width: number; tilt
   </div>;
 }
 
-function PlateImage({ plate, size, rimHue }: { plate: { name?: string; shapes: PlateShape[] }; size: number; rimHue: number }) {
-  const painted = paintedPlate(plate.name);
-  // eslint-disable-next-line @next/next/no-img-element -- the painted sample plates
-  if (painted) return <img className="fx-plate" src={tableArt(painted)} alt="" style={{ width: size, height: size }} draggable={false} />;
-  return <div className="fx-plate" style={{ width: size, height: size }}><SharedPlateArt food={plate.shapes} rimHue={rimHue} /></div>;
-}
-
 const lineWith = (text: string, word: string) => {
   const sentences = text.split(/(?<=[.!?])\s+/);
   const stem = word.toLowerCase().replace(/(es|s)$/, "");
@@ -100,8 +93,9 @@ export function FinishExplore(props: {
   keptId?: string;
   onFocusChange?: (focusing: boolean) => void;
   countdown?: React.ReactNode;
+  shelf?: ShelfOurs;
 }) {
-  const { phase, layout, dish, name, ingredients, symbols, texts, works, plates, lastKept, rimHue, storedWorkFor, keptId, onFocusChange, countdown } = props;
+  const { phase, layout, dish, name, ingredients, symbols, texts, works, plates, lastKept, rimHue, onFocusChange, countdown, shelf } = props;
   const [cards, setCards] = useState<Record<Slot, Card | null>>({ A: null, B: null });
   const [focus, setFocus] = useState<{ plate: SavedPlate; seat: Slot } | null>(null);
   const [viewport, setViewport] = useState({ w: 1440, h: 900 });
@@ -214,67 +208,15 @@ export function FinishExplore(props: {
     })}
   </>;
 
-  // ---- Scene 12 -------------------------------------------------------------------------------
-  const lanes: SavedPlate[][] = [[], []];
-  // This pair's own plate stays at the centre and never also appears in a column.
-  plates.filter((plate) => plate.id !== keptId).forEach((plate, i) => lanes[i % 2].push(plate));
-  // A short column stands still; a long one drifts, its plates following themselves round once.
-  const LANE_STEP = 268, drifts = (lane: SavedPlate[]) => lane.length * LANE_STEP > H + 120;
-  const focusWork = focus ? (focus.plate.moma ? { ...focus.plate.moma, term: "", match: "claude" as const, linked_component_id: "", url: "", creditLine: "", onView: false } as MomaWork : storedWorkFor(focus.plate)) : null;
-  const platesScene = <>
-    {SEATS.map((seat, laneIndex) => {
-      const lane = lanes[laneIndex];
-      if (!lane.length) return null;
-      const moving = drifts(lane);
-      const x = seat === "A" ? 250 : 1190;
-      return <div key={seat} className={`fx-lane fx-lane-${laneIndex ? "up" : "down"}${focus ? " is-paused" : ""}${moving ? "" : " is-still"}`} style={{ left: x - 130, width: 260, "--n": lane.length } as CSSProperties}>
-        <div className="fx-lane-track">
-          {(moving ? [...lane, ...lane] : lane).map((plate, i) => <button key={`${plate.id}-${i}`} type="button" className={`fx-lane-plate${plate.id === lastKept ? " is-new" : ""}`}
-            aria-label={`${plate.name ?? "An earlier dish"}: open it`} aria-hidden={i >= lane.length ? true : undefined} tabIndex={i >= lane.length ? -1 : undefined}
-            style={{ rotate: `${face(seat)}deg` }} onClick={(event) => { event.stopPropagation(); setFocus({ plate, seat: tapper(event) }); }}>
-            <PlateImage plate={plate} size={170} rimHue={rimHue(plate.id)} />
-            <span>{plate.name ?? "An earlier dish"}</span>
-          </button>)}
-        </div>
-      </div>;
-    })}
-    {SEATS.map((seat) => <Faced key={`line-${seat}`} seat={seat} cx={seat === "A" ? 60 : 1380} cy={CY} w={520} h={44} className="fx-edge">
-      <span style={{ color: seatColour(seat) }}>Plates from the other pairs who sat here</span>
-    </Faced>)}
-    {/* Our plate is the table's shared plate, still at the centre where it was; its name sits under it. */}
-    {dish && !focus && <div className="fx-ours">
-      {/* Upright for whoever looks at the screen: when the stage stands tall, this turns back. */}
-      <Faced seat={null} cx={tall ? CX + 250 : CX} cy={tall ? CY : CY + 225} w={520} h={110} className="fx-ours-words" style={{ rotate: tall ? "-90deg" : "0deg" }}>
-        <p className="fx-ours-name">{name || "Your dish"}</p>
-        {countdown}
-      </Faced>
-    </div>}
-    {focus && <Faced seat={focus.seat} cx={CX} cy={CY} w={860} h={620} className="fx-focus">
-      <div role="dialog" aria-label={focus.plate.name ?? "An earlier dish"} onClick={(event) => event.stopPropagation()}>
-        <p className="fx-focus-name">{focus.plate.name ?? "An earlier dish"}</p>
-        <div className="fx-focus-row">
-          <div className="fx-focus-story" style={{ color: RED }}>
-            <small>{focus.plate.components.filter((c) => c.source_slot === "A").map((c) => c.label).join(", ")}</small>
-            <p>{focus.plate.origins.find((o) => o.slot === "A")?.summary}</p>
-          </div>
-          <PlateImage plate={focus.plate} size={330} rimHue={rimHue(focus.plate.id)} />
-          <div className="fx-focus-story" style={{ color: BLUE }}>
-            <small>{focus.plate.components.filter((c) => c.source_slot === "B").map((c) => c.label).join(", ")}</small>
-            <p>{focus.plate.origins.find((o) => o.slot === "B")?.summary}</p>
-          </div>
-        </div>
-        <div className="fx-focus-foot">
-          {focus.plate.combination_explanation && <p className="fx-quiet">{focus.plate.combination_explanation}</p>}
-          {focusWork && <div className="fx-focus-work"><Framed work={focusWork} width={96} tilt={-2} /><p><b>{focusWork.title}</b>{focusWork.artist ? `, ${focusWork.artist}` : ""}{focusWork.date ? `, ${focusWork.date}` : ""}<br /><span className="fx-quiet">{focusWork.connection}</span></p></div>}
-        </div>
-        <button type="button" className="fx-close" onClick={() => setFocus(null)}>Close</button>
-      </div>
-    </Faced>}
-  </>;
+  // ---- Scene 12 (finish-plates.tsx): read from one side, so it has its own upright stage. --------
+  if (phase === "plates") return <div className="finish-explore" onClick={closeAll}>
+    <FinishPlates plates={plates} tall={tall} viewport={viewport} dish={dish} name={name} symbols={symbols} texts={texts}
+      rimHue={rimHue} lastKept={lastKept} shelf={shelf ?? { painted: false, who: "A pair at this table", replay: false }} countdown={countdown} />
+  </div>;
 
   return <div className="finish-explore" onClick={closeAll}>
     <div className={`fx-stage${tall ? " is-tall" : ""}`} style={{ width: W, height: H, scale: String(scale), rotate: tall ? "90deg" : "0deg" } as CSSProperties}>
-      {phase === "explore" ? explore : platesScene}
+      {explore}
     </div>
   </div>;
 }

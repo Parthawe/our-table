@@ -10,6 +10,12 @@ import { withFileLock } from "./file-lock.ts";
 // as an image and shows a QR code. Scanning it on a phone on the same Wi-Fi opens /k/<code>, where the
 // image can be kept. The image is only the painted dish: no words, names or answers. Each code is a
 // random 128-bit value, so a link can't be guessed. Everything stays on this computer.
+//
+// The online copy (hosted) keeps no plates, so there a keepsake is only the dish's picture and the name
+// the pair gave it: no words, answers or transcript. It is removed after HOSTED_KEEP_DAYS, and at most
+// HOSTED_MAX are kept (the oldest go first). The host's disk is not permanent: Render's free web service
+// has no persistent disk, so a redeploy, a restart or the instance sleeping when idle removes keepsakes
+// sooner. The phone page then says the dish is no longer kept.
 
 const dir = () => process.env.OUR_TABLE_KEEP_DIR || path.join(process.cwd(), ".data", "keepsakes");
 const indexFile = () => path.join(dir(), "index.json");
@@ -17,7 +23,13 @@ const MAX_PNG_BYTES = 4 * 1024 * 1024;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 export const codePattern = /^[0-9a-f]{32}$/;
 
-type Entry = { code: string; plate_id: string; saved_at: string };
+export const HOSTED_KEEP_DAYS = 7;
+export const HOSTED_MAX = 150;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// plate_id is "" for a hosted keepsake, which carries its own name and an expiry instead.
+type Entry = { code: string; plate_id: string; saved_at: string; name?: string; expires_at?: string };
+const expired = (entry: Entry, now: number) => !!entry.expires_at && Date.parse(entry.expires_at) <= now;
 
 function readIndex(): Entry[] {
   if (!existsSync(indexFile())) return [];
@@ -41,12 +53,17 @@ function lockedIndex<T>(work: () => T): T {
 }
 
 // Saves a PNG for a plate that exists. Returns the code for its link.
-export function saveKeepsake(plateId: unknown, pngBase64: unknown, plateExists: (id: string) => boolean): string {
-  if (typeof plateId !== "string" || !/^plate-[0-9a-f-]{36}$/.test(plateId)) throw new LiveError("That plate id isn't valid.", 400);
-  if (!plateExists(plateId)) throw new LiveError("That plate isn't on the table.", 404);
+function pngOf(pngBase64: unknown) {
   if (typeof pngBase64 !== "string" || pngBase64.length > Math.ceil(MAX_PNG_BYTES * 4 / 3) + 4) throw new LiveError("The dish image is missing or too large.", 400);
   const png = Buffer.from(pngBase64, "base64");
   if (png.length < 64 || png.length > MAX_PNG_BYTES || !png.subarray(0, 8).equals(PNG_MAGIC)) throw new LiveError("The dish image isn't a PNG.", 400);
+  return png;
+}
+
+export function saveKeepsake(plateId: unknown, pngBase64: unknown, plateExists: (id: string) => boolean): string {
+  if (typeof plateId !== "string" || !/^plate-[0-9a-f-]{36}$/.test(plateId)) throw new LiveError("That plate id isn't valid.", 400);
+  if (!plateExists(plateId)) throw new LiveError("That plate isn't on the table.", 404);
+  const png = pngOf(pngBase64);
   mkdirSync(dir(), { recursive: true });
   const code = randomBytes(16).toString("hex");
   writeFileSync(path.join(dir(), `${code}.png`), png);
@@ -60,16 +77,57 @@ export function saveKeepsake(plateId: unknown, pngBase64: unknown, plateExists: 
   return code;
 }
 
-// Which plate a keepsake belongs to, so its page can show the dish's name.
-export function keepsakePlateId(code: string): string | null {
-  if (!codePattern.test(code)) return null;
-  try { return readIndex().find((entry) => entry.code === code)?.plate_id ?? null; } catch { return null; }
+// The online copy's keepsake: the dish's picture and its name only, for HOSTED_KEEP_DAYS. Each save
+// first removes the expired ones, and the oldest past HOSTED_MAX.
+export function saveHostedKeepsake(name: unknown, pngBase64: unknown, now = Date.now()): string {
+  const png = pngOf(pngBase64);
+  // Control characters are stripped from the name.
+  const label = typeof name === "string" ? name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 60) : "";
+  mkdirSync(dir(), { recursive: true });
+  const code = randomBytes(16).toString("hex");
+  writeFileSync(path.join(dir(), `${code}.png`), png);
+  try {
+    lockedIndex(() => {
+      const all = readIndex();
+      const entry: Entry = { code, plate_id: "", saved_at: new Date(now).toISOString(), ...(label ? { name: label } : {}), expires_at: new Date(now + HOSTED_KEEP_DAYS * DAY_MS).toISOString() };
+      const live = [...all.filter((item) => !expired(item, now)), entry];
+      const kept = live.slice(Math.max(0, live.length - HOSTED_MAX));
+      const staying = new Set(kept.map((item) => item.code));
+      for (const item of all) if (!staying.has(item.code)) rmSync(path.join(dir(), `${item.code}.png`), { force: true });
+      writeIndex(kept);
+    });
+  } catch (error) {
+    rmSync(path.join(dir(), `${code}.png`), { force: true });
+    throw error;
+  }
+  return code;
 }
 
-export function keepsakeImage(code: string): Buffer | null {
+function entryFor(code: string, now = Date.now()): Entry | null {
+  if (!codePattern.test(code)) return null;
+  try {
+    const entry = readIndex().find((item) => item.code === code);
+    return entry && !expired(entry, now) ? entry : null;
+  } catch { return null; }
+}
+
+// Which plate a keepsake belongs to, so its page can show the dish's name ("" for a hosted keepsake).
+export function keepsakePlateId(code: string): string | null {
+  return entryFor(code)?.plate_id ?? null;
+}
+
+// The name kept with a hosted keepsake.
+export function keepsakeName(code: string, now = Date.now()): string | null {
+  return entryFor(code, now)?.name ?? null;
+}
+
+export function keepsakeImage(code: string, now = Date.now()): Buffer | null {
   if (!codePattern.test(code)) return null;
   const file = path.join(dir(), `${code}.png`);
-  return existsSync(file) ? readFileSync(file) : null;
+  if (!existsSync(file)) return null;
+  // A hosted keepsake past its seven days is gone, even before the next save removes its file.
+  try { if (readIndex().some((item) => item.code === code && expired(item, now))) return null; } catch { return null; }
+  return readFileSync(file);
 }
 
 // When a plate is removed from the table, its keepsake images and links go too.

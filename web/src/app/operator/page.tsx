@@ -26,7 +26,7 @@ export default async function OperatorPage() {
       <div><dt>Keepsake QR codes</dt><dd>{origin ? <>
         Phones are sent to <code>{origin}/k/…</code>{overridden ? " (set by OUR_TABLE_KEEP_ORIGIN)" : ""}. To check it, save a plate and scan its QR code with a phone on the venue Wi-Fi.
         {others.length ? <> This computer also has {others.map((address, index) => <span key={address}>{index ? ", " : ""}<code>{address}</code></span>)}. If the venue Wi-Fi uses one of those, set <code>OUR_TABLE_KEEP_ORIGIN=http://&lt;address&gt;:3100</code> in <code>web/.env.local</code> and restart.</> : null}
-      </> : "This hosted copy keeps no plates, so it shows no QR codes."}</dd></div>
+      </> : "This hosted copy keeps no plates. When a pair keeps theirs, it stores only the dish's picture and name, for seven days at most, and shows a QR code to this site's /k/… page. The host's disk is temporary, so a redeploy or restart removes them sooner."}</dd></div>
     </dl>
     <SavedPlatesAdmin />
     <MannersLog />
