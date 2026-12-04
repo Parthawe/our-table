@@ -721,6 +721,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dish, q4Settled, backend]);
 
+  // What each said beyond the meal (the good news, what stayed with them), for the MoMA search.
+  const saidRef = useRef<{ slot: Slot; text: string }[]>([]);
+  useEffect(() => { saidRef.current = (["A", "B"] as Slot[]).flatMap((slot) => [heardText(news, slot), heardText(listens, slot)].filter(Boolean).map((text) => ({ slot, text }))); });
   // The MoMA work for the finished card: live search, or the dated snapshot offline. There is always one:
   // if the search fails or finds nothing, a stored work chosen by the stories' mood stands in.
   useEffect(() => {
@@ -744,7 +747,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
     fetch("/api/live/moma", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ requestId: newId("moma"), searches, moods, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation, origins: dish.origins }),
+      body: JSON.stringify({ requestId: newId("moma"), searches, moods, components: dish.components.map(({ id, label }) => ({ id, label })), combination: dish.combination_explanation, origins: dish.origins, said: saidRef.current }),
     }).then((response) => response.ok ? response.json() : null)
       .then((data: { works?: MomaWork[] } | null) => { if (token === run.current) { setMoma(data?.works?.[0] ?? stored()); setMomaMore(data?.works?.slice(1, 4) ?? []); } })
       .catch(() => { if (token === run.current) setMoma(stored()); });

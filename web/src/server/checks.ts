@@ -135,11 +135,11 @@ export function cleanComposition(raw: RawComposition, mealA: string, mealB: stri
 
 // The feeling words search MoMA when no food on the plate links to a work: lowercase, one to three
 // words each, no repeats, at most three. Anything else (digits, symbols, long phrases) is dropped.
-export function cleanMood(mood: unknown): string[] {
+export function cleanMood(mood: unknown, max = 3): string[] {
   if (!Array.isArray(mood)) return [];
   return mood.flatMap((word) => typeof word === "string" ? [word.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!,;]+$/, "")] : [])
     .filter((word, index, all) => /^[a-z][a-z' -]{1,24}$/.test(word) && word.split(" ").length <= 3 && all.indexOf(word) === index)
-    .slice(0, 3);
+    .slice(0, max);
 }
 
 // ---------- Story layer ----------
