@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import "./facing-table.css";
@@ -65,6 +66,8 @@ const CUE_FALLBACK = "You both shared a meal.";
 const RIM_HUES = [0, 35, 70, 105, 150, 185, 215, 250, 285, 320];
 const SAMPLE_RIMS = new Map(replayEarlierPlates.map((plate, i) => [plate.id, RIM_HUES[i % RIM_HUES.length]]));
 // The replay's scenes, for its Pause and Replay scene buttons. Seat A is Parth, Seat B Alfonssette.
+const noSubscribe = () => () => undefined;
+const ignoreKey = () => undefined; // the replay's keyboards are typed by the replay only
 // Alfonssette answers first, as in the film (Commercial Cut).
 const REPLAY_SCENES = ["Start", "Q1", "Q2 · Alfonssette", "Q2 · Parth", "Q2 · Asking back", "Q3 · Alfonssette", "Q3 · Parth",
   "Q4 · Alfonssette", "Q4 · Parth", "Naming", "Explore", "Plates"];
@@ -443,10 +446,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     flowRef.current = next; setFlow(next); enter(next.index, run.current);
   }, [enter, reset, clearTable]);
   useEffect(() => {
+    if (replay) return; // the replay's own keys move between scenes
     const onKey = (event: KeyboardEvent) => { if (event.key === "PageDown" || event.key === "ArrowRight") { event.preventDefault(); hiddenKey(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hiddenKey]);
+  }, [hiddenKey, replay]);
 
   // ---- Microphone, glow and who said what -------------------------------------------------------
   const allowMic = async () => {
@@ -859,14 +863,18 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [replayScene, setReplayScene] = useState(0);
   const [replayFrom, setReplayFrom] = useState({ scene: 0, take: 0 });
   const rewinding = replay && replayScene < replayFrom.scene;
-  const replaySceneRef = useRef(0);
-  useEffect(() => { replaySceneRef.current = replayScene; }, [replayScene]);
   const playFrom = useCallback((scene: number) => {
     reset();
     setPaused(false);
     setReplayScene(0);
     setReplayFrom((current) => ({ scene, take: current.take + 1 }));
   }, [reset]);
+  // Like a video on loop: a few seconds after the plates, the replay starts again.
+  useEffect(() => {
+    if (!replay || !replayDone || paused) return;
+    const timer = window.setTimeout(() => playFrom(0), 4000);
+    return () => window.clearTimeout(timer);
+  }, [replay, replayDone, paused, playFrom]);
   useEffect(() => {
     if (!replay || replayDone) return;
     let cancelled = false;
@@ -971,7 +979,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {/* On a spoken question the glow shows whose turn it is: only the glowing plate talks. */}
       <SeatStage slot={seat} glowing={flow.turn && !naming ? answering || askingBack || (speaking === seat && !flow.slid[seat]) : glow[seat]}>
         {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
-          slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
+          slid={slidHere} waiting={waiting} canSlide={!replay && !manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && !manners[seat] && (answering ? <p className="seat-waiting seat-turn is-yours">Your turn<span className="turn-tip">Answer their question.</span></p>
           : askingBack ? <p className="seat-waiting seat-turn is-yours">Your turn</p>
           : waiting ? <p className="seat-waiting">Waiting for the other</p>
@@ -1008,11 +1016,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           only the keyboard (its Done key does what sliding the naming note did). */}
       {naming && note && !typing && finished && <div className="edge-note">
         <NotePile slot={seat} angle={seatAngle(seat)} note={note} next={null} pile={false} slid={slidHere} waiting={waiting}
-          canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
+          canSlide={!replay && canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
         {/* The naming has its own Done key on the keyboard, so only the keep note gets a button. */}
-        {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={!canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
+        {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={replay || !canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
         {/* Board 12: if either person declines, nothing is stored and the table goes back to the start. */}
         {!slidHere && note.key === "keep" && <button type="button" className="edge-decline" onClick={() => clearTable()}>Not this time</button>}
       </div>}
@@ -1021,7 +1029,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
         {replay ? "Both chose to keep it." : hosted ? "Left on this table. The online copy keeps only a picture of the dish and its name, for seven days." : "Kept on the table."}</p>}
       {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
-      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={onKey}
+      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={replay ? ignoreKey : onKey}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
   };
@@ -1109,10 +1117,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       </div>
     </div>}
     {replay && rewinding && <div className="replay-rewind" role="status">Going back to {REPLAY_SCENES[replayFrom.scene]}…</div>}
-    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone ? <> · <button type="button" onClick={() => playFrom(0)}>Watch again</button></> : <>
-      {" · "}{REPLAY_SCENES[rewinding ? replayFrom.scene : replayScene]}
-      {" · "}<button type="button" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>{paused ? "Play" : "Pause"}</button>
-      {" · "}<button type="button" onClick={() => playFrom(replaySceneRef.current)} disabled={rewinding}>Replay scene</button></>}
+    {replay && <ReplayPlayer scenes={REPLAY_SCENES} current={rewinding ? replayFrom.scene : replayScene} paused={paused} done={replayDone}
+      onToggle={() => setPaused((p) => !p)} onScene={playFrom} />}
+    {replay && <p className="facing-replay-label">Replay of a test encounter
       {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
       <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
   </main>;
@@ -1129,6 +1136,47 @@ function GlowMark() {
 
 // The finish says what happens next: in a few seconds the plate joins the earlier ones and the table is
 // set for the next pair. Mounted when the plate is kept, alongside the timer that clears the table.
+// The replay's controls, like a video player's: play or pause, the previous and next scene, and every
+// scene by name. Space plays or pauses; the arrow keys move a scene back or on. The bar fades while
+// the mouse is still, so it stays out of a shot.
+function ReplayPlayer({ scenes, current, paused, done, onToggle, onScene }: {
+  scenes: string[]; current: number; paused: boolean; done: boolean; onToggle: () => void; onScene: (scene: number) => void;
+}) {
+  const [shown, setShown] = useState(true);
+  const live = useRef({ current, onToggle, onScene });
+  useEffect(() => { live.current = { current, onToggle, onScene }; });
+  useEffect(() => {
+    let timer = 0;
+    const wake = () => { setShown(true); window.clearTimeout(timer); timer = window.setTimeout(() => setShown(false), 2500); };
+    const onKey = (event: KeyboardEvent) => {
+      const { current: at, onToggle: toggle, onScene: go } = live.current;
+      if (event.key === " ") { event.preventDefault(); toggle(); }
+      else if (event.key === "ArrowLeft") { event.preventDefault(); go(Math.max(0, at - 1)); }
+      else if (event.key === "ArrowRight" || event.key === "PageDown") { event.preventDefault(); go(Math.min(scenes.length - 1, at + 1)); }
+      else if (event.key === "r" || event.key === "R") go(at);
+      else return;
+      wake();
+    };
+    wake();
+    window.addEventListener("pointermove", wake);
+    window.addEventListener("pointerdown", wake);
+    window.addEventListener("keydown", onKey);
+    return () => { window.clearTimeout(timer); window.removeEventListener("pointermove", wake); window.removeEventListener("pointerdown", wake); window.removeEventListener("keydown", onKey); };
+  }, [scenes.length]);
+  // On the page itself, not inside the table, which is turned sideways on a wide screen.
+  const host = useSyncExternalStore(noSubscribe, () => document.body, () => null);
+  if (!host) return null;
+  return createPortal(<nav className={`replay-player${shown || paused ? " is-shown" : ""}`} aria-label="Replay controls">
+    <button type="button" onClick={() => onScene(Math.max(0, current - 1))} aria-label="Previous scene">‹</button>
+    <button type="button" className="replay-play" onClick={onToggle} aria-label={paused ? "Play" : "Pause"}>{paused ? "Play" : "Pause"}</button>
+    <button type="button" onClick={() => onScene(Math.min(scenes.length - 1, current + 1))} aria-label="Next scene">›</button>
+    <ol className="replay-scenes">
+      {scenes.map((name, i) => <li key={name}><button type="button" className={i === current && !done ? "is-current" : i < current || done ? "is-past" : undefined}
+        aria-current={i === current ? "step" : undefined} onClick={() => onScene(i)}>{name}</button></li>)}
+    </ol>
+  </nav>, host);
+}
+
 function ClearCountdown({ seconds, paused = false }: { seconds: number; paused?: boolean }) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
