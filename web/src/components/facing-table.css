@@ -252,7 +252,10 @@
    vertical, the framed work's caption reaches the bottom edge, so there it stays to the right. */
 /* At the finish each person's column runs along their edge (finish-explore), so the keep note waits at
    the far end of that edge: the bottom of the screen for A, the top for B, facing them. */
-.facing-table.is-finished .edge-note { right: calc(120 * var(--u)); bottom: calc(60 * var(--u)); left: auto; translate: none; } /* clear of the corner, the arrow and both buttons on screen */
+.facing-table.is-finished .edge-note { right: calc(28 * var(--u)); bottom: calc(22 * var(--u)); left: auto; translate: none; pointer-events: auto; } /* in the free corner past the column, fully on screen */
+/* At the finish the seat halves are empty but for the keep note: they sit above the finish so the note is
+   never under an artwork, and let every other tap through to the finish below. */
+.facing-table.is-finished .facing-half { z-index: 6; pointer-events: none; }
 /* Once both keep, each edge says "Plates from the other pairs who sat here" (finish-explore) and the
    centre says what happens next, so the kept line steps aside. */
 .facing-table.is-finished .seat-finished-note:not(.is-retry) { display: none; }

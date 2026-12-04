@@ -26,7 +26,7 @@ export const NOTES: readonly Note[] = [
   { key: "q4", text: "One detail from their story that stayed with you, and why?", spoken: true, record: "listening" },
   { key: "q5", text: "What would you name this dish? Name it together, then press Done.", spoken: false, record: null },
   // Short enough to fit the small note at the table's edge without the paper stretching.
-  { key: "keep", text: "Keep this plate here and on your phone? Swipe it right.", spoken: false, record: null },
+  { key: "keep", text: "Keep this plate? Swipe it right.", spoken: false, record: null },
 ];
 export const noteIndex = (key: NoteKey) => NOTES.findIndex((note) => note.key === key);
 
