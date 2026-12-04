@@ -1,0 +1,62 @@
+/* Live captions both ways and the per-seat consent cards (the team's build board, December 3). Sized in
+   the table's own unit, --u. Latin text is Caveat; Devanagari falls through to Kalam, a handwritten
+   Devanagari face, since Caveat has no Devanagari letters. */
+.seat-consent, .caption-card { --hand: var(--font-caveat), var(--font-devanagari), cursive; }
+
+/* ---- Consent: one card per seat, each in a half turned to face its person ---- */
+.seat-consent { position: absolute; inset: 0; z-index: 10; background: rgba(250, 247, 240, 0.72); backdrop-filter: blur(2px); }
+.consent-half { position: absolute; left: 0; width: 100%; height: 50%; display: grid; place-items: center; }
+.consent-half.for-a { top: 0; rotate: 180deg; --seat: var(--a-dark); --seat-note: var(--a-note); }
+.consent-half.for-b { top: 50%; --seat: var(--b-dark); --seat-note: var(--b-note); }
+.consent-card {
+  display: grid; gap: calc(16 * var(--u)); width: calc(620 * var(--u)); max-width: calc(100% - 40 * var(--u));
+  padding: calc(24 * var(--u)) calc(30 * var(--u)) calc(22 * var(--u)); translate: 0 calc(40 * var(--u)); rotate: -0.8deg;
+  background: #fffaf1; border: calc(2 * var(--u)) solid #2b241d; border-radius: calc(8 * var(--u));
+  box-shadow: 0 calc(6 * var(--u)) calc(22 * var(--u)) rgba(60, 45, 30, 0.16);
+  font-family: var(--hand); color: #2b241d; text-align: center;
+}
+.consent-question { margin: 0; font-size: calc(30 * var(--u)); line-height: 1.15; }
+.consent-langs { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10 * var(--u)); margin: 0; padding: 0; border: 0; min-width: 0; }
+.consent-langs legend { width: 100%; margin-bottom: calc(8 * var(--u)); padding: 0; font-size: calc(20 * var(--u)); line-height: 1.2; color: #5d554a; }
+.consent-lang {
+  position: relative; display: inline-flex; align-items: baseline; gap: calc(6 * var(--u)); min-height: calc(52 * var(--u)); padding: calc(8 * var(--u)) calc(20 * var(--u));
+  border: calc(2 * var(--u)) solid #b9ad9c; border-radius: 99px; background: #fffdf8; cursor: pointer;
+}
+.consent-lang input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.consent-lang.is-on { border-color: var(--seat); background: var(--seat-note); }
+.consent-lang:has(input:focus-visible) { outline: calc(3 * var(--u)) solid var(--seat); outline-offset: calc(2 * var(--u)); }
+.lang-own { font-size: calc(28 * var(--u)); line-height: 1.1; }
+.lang-english { font-size: calc(19 * var(--u)); color: #6d655a; }
+.consent-langs:disabled .consent-lang { cursor: default; }
+.consent-langs:disabled .consent-lang:not(.is-on) { opacity: 0.45; }
+.consent-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(12 * var(--u)) calc(22 * var(--u)); }
+.consent-allow {
+  min-height: calc(56 * var(--u)); padding: 0 calc(38 * var(--u)); border: 0; border-radius: 99px; background: var(--seat); color: #fff;
+  font: 600 calc(28 * var(--u)) / 1 var(--hand);
+}
+.consent-skip { min-height: calc(48 * var(--u)); padding: 0 calc(8 * var(--u)); border: 0; background: none; color: #5b5348; font: calc(23 * var(--u)) / 1 var(--hand); text-decoration: underline; }
+.consent-waiting { margin: 0; min-height: calc(56 * var(--u)); display: grid; place-items: center; font-size: calc(25 * var(--u)); font-weight: 600; color: var(--seat); }
+
+/* Staff's microphone check keeps the earlier centred overlay (facing-table.css .mic-overlay). */
+
+/* ---- Captions: a small paper card at the listener's near edge, facing them ---- */
+.caption-card {
+  position: absolute; left: 50%; bottom: calc(18 * var(--u)); z-index: 4; width: calc(640 * var(--u)); max-width: calc(100% - 40 * var(--u));
+  translate: -50% 0; rotate: -0.6deg; padding: calc(10 * var(--u)) calc(22 * var(--u)) calc(12 * var(--u));
+  background: #fffaf1; border: calc(2 * var(--u)) solid #2b241d; border-radius: calc(6 * var(--u));
+  box-shadow: 0 calc(4 * var(--u)) calc(16 * var(--u)) rgba(60, 45, 30, 0.14);
+  font-family: var(--hand); color: #2b241d; text-align: left; pointer-events: none;
+  transition: opacity 700ms ease-out; animation: caption-in 300ms ease-out both;
+}
+.caption-card.is-faded { opacity: 0; }
+@keyframes caption-in { from { opacity: 0; translate: -50% calc(8 * var(--u)); } }
+.caption-label { margin: 0 0 calc(2 * var(--u)); font-size: calc(18 * var(--u)); font-weight: 700; letter-spacing: 0.02em; }
+.caption-card.from-a .caption-label { color: var(--a-dark); }
+.caption-card.from-b .caption-label { color: var(--b-dark); }
+.caption-line { margin: 0; font-size: calc(29 * var(--u)); line-height: 1.18; }
+.caption-line[lang="mr"] { font-size: calc(26 * var(--u)); line-height: 1.4; }
+/* The earlier of the two lines steps back. */
+.caption-line:not(:last-child) { color: #8a7f70; font-size: calc(23 * var(--u)); }
+.caption-line[lang="mr"]:not(:last-child) { font-size: calc(21 * var(--u)); }
+
+@media (prefers-reduced-motion: reduce) { .caption-card { animation: none; transition: none; } }

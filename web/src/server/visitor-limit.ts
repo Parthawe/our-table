@@ -8,10 +8,21 @@ import { LiveError } from "./errors.ts";
 
 export const PER_VISITOR = 60; // paid requests per visitor per hour
 export const PER_SITE = 240; // paid requests per hour from everyone together
+// Live captions make one small call per finished phrase, so a conversation makes far more of them
+// than of anything else. They count in their own bucket, so they can't use up the dish's allowance.
+export const CAPTIONS_PER_VISITOR = 240;
+export const CAPTIONS_PER_SITE = 960;
 const WINDOW_MS = 60 * 60 * 1000;
 
-const seen = new Map<string, number[]>();
-let everyone: number[] = [];
+export type LimitBucket = "paid" | "captions";
+const caps: Record<LimitBucket, { visitor: number; site: number }> = {
+  paid: { visitor: PER_VISITOR, site: PER_SITE },
+  captions: { visitor: CAPTIONS_PER_VISITOR, site: CAPTIONS_PER_SITE },
+};
+const buckets: Record<LimitBucket, { seen: Map<string, number[]>; everyone: number[] }> = {
+  paid: { seen: new Map(), everyone: [] },
+  captions: { seen: new Map(), everyone: [] },
+};
 
 // The visitor's address. Render sits behind Cloudflare, which sets CF-Connecting-IP itself (a client
 // can't supply it); X-Forwarded-For's first entry is the fallback.
@@ -21,17 +32,19 @@ export function visitorOf(request: Request) {
     || "unknown";
 }
 
-export function limitVisitor(request: Request, now = Date.now()) {
+export function limitVisitor(request: Request, now = Date.now(), bucket: LimitBucket = "paid") {
   const since = now - WINDOW_MS;
-  everyone = everyone.filter((at) => at > since);
-  if (everyone.length >= PER_SITE) throw new LiveError("The table is very busy right now. Try again in a little while.", 429);
+  const { seen } = buckets[bucket];
+  const cap = caps[bucket];
+  const everyone = buckets[bucket].everyone = buckets[bucket].everyone.filter((at) => at > since);
+  if (everyone.length >= cap.site) throw new LiveError("The table is very busy right now. Try again in a little while.", 429);
   const visitor = visitorOf(request);
   const times = (seen.get(visitor) ?? []).filter((at) => at > since);
-  if (times.length >= PER_VISITOR) throw new LiveError("You've used this table a lot in the last hour. Try again later.", 429);
+  if (times.length >= cap.visitor) throw new LiveError("You've used this table a lot in the last hour. Try again later.", 429);
   times.push(now); everyone.push(now);
   seen.set(visitor, times);
   // Forget visitors with nothing in the window, so the map can't grow without end.
   if (seen.size > 5000) for (const [key, list] of seen) if (!list.some((at) => at > since)) seen.delete(key);
 }
 
-export function resetVisitorLimits() { seen.clear(); everyone = []; }
+export function resetVisitorLimits() { for (const item of Object.values(buckets)) { item.seen.clear(); item.everyone = []; } }

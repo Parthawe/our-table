@@ -4,6 +4,7 @@ import type { CollectionSearch, Composition, MomaWork, PlateShape, Slot, StoryLa
 import type { MomaCandidate } from "./moma.ts";
 import { drawElements, foodColourKeys, foodFormKeys } from "./food-art.ts";
 import { moodLine } from "../lib/moma-stored.ts";
+import { kindGroup } from "../lib/moma-media.ts";
 
 // Pure checks applied to Claude's structured output. No network, no ledger:
 // everything here can be tested offline.
@@ -208,12 +209,24 @@ export const pickSchema = z.object({
   picks: z.array(z.object({
     object_number: z.string(),
     linked_component_id: z.string(),
-    connection: z.string().describe("One warm sentence of at most 16 words, to the two people, naming what this work shares with their plate (a food, colour, place, plant, animal or act) and what the work is, using only the listed metadata. Never say title, metadata or ingredient."),
-  })).describe("Up to 3 works; fewer is better than a weak link"),
+    connection: z.string().describe("One sentence of at most 24 words, to the two people: the specific detail from one person's story (the left seat's or the right seat's) and what the work is, with its year when given, using only the listed catalogue entry. Never say title, metadata or ingredient."),
+  })).describe("Up to 4 works, closest link first; fewer is better than a weak link"),
 });
 export type RawPicks = z.infer<typeof pickSchema>;
 
 export type SearchResult = { search: CollectionSearch; works: MomaCandidate[] };
+
+// At most four works reach the finish: the main frame and up to three more to swipe through.
+export const FINISH_WORKS = 4;
+
+// What the browser gets of a catalogue entry: everything but the description, which only Claude reads.
+export function publicWork(work: MomaCandidate): Omit<MomaWork, "connection" | "linked_component_id" | "term" | "match"> {
+  return {
+    objectNumber: work.objectNumber, title: work.title, artist: work.artist, date: work.date, medium: work.medium,
+    classification: work.classification, creditLine: work.creditLine, onView: work.onView, thumbnail: work.thumbnail, url: work.url,
+    kind: work.kind, year: work.year,
+  };
+}
 
 export function cleanSearches(searches: CollectionSearch[], components: { id: string }[]): CollectionSearch[] {
   const ids = new Set(components.map((item) => item.id));
@@ -246,12 +259,12 @@ export function titlePicks(results: SearchResult[], components: { id: string; la
         seen.add(choice.objectNumber);
         kinds.set(choice.classification, (kinds.get(choice.classification) ?? 0) + 1);
         if (by !== "food") {
-          picked.push({ ...choice, term: search.term, match: "mood", linked_component_id: "", connection: moodLine(by === "mood" ? search.term : "", choice) });
+          picked.push({ ...publicWork(choice), term: search.term, match: "mood", linked_component_id: "", connection: moodLine(by === "mood" ? search.term : "", choice) });
           break;
         }
         const label = components.find((item) => item.id === search.component_id)?.label;
         picked.push({
-          ...choice, term: search.term, match: "title", linked_component_id: search.component_id,
+          ...publicWork(choice), term: search.term, match: "title", linked_component_id: search.component_id,
           connection: `Its title contains “${search.term}”${label ? `, which links it to the ${label.toLowerCase()} on your plate` : ""}.`,
         });
         break;
@@ -263,20 +276,39 @@ export function titlePicks(results: SearchResult[], components: { id: string; la
 
 export type PickPool = Map<string, { work: MomaCandidate; term: string }>;
 
-export function pickPool(results: SearchResult[]): PickPool {
+// Up to eight candidates per search, taken in turn from each kind of work (pictures, moving pictures,
+// sound, books) so a film or a book found by the search reaches Claude even when prints outnumber it.
+// Within a kind the search's own ranking holds.
+export function pickPool(results: SearchResult[], perSearch = 8): PickPool {
   const pool: PickPool = new Map();
-  for (const { search, works } of results) for (const work of works.slice(0, 6)) if (!pool.has(work.objectNumber)) pool.set(work.objectNumber, { work, term: search.term });
+  for (const { search, works } of results) {
+    const groups = new Map<string, MomaCandidate[]>();
+    for (const work of works) {
+      if (pool.has(work.objectNumber)) continue;
+      const group = kindGroup(work.kind);
+      groups.set(group, [...(groups.get(group) ?? []), work]);
+    }
+    const queues = [...groups.values()];
+    for (let taken = 0, round = 0; taken < perSearch && queues.some((queue) => round < queue.length); round += 1) {
+      for (const queue of queues) {
+        const work = queue[round];
+        if (!work || taken >= perSearch) continue;
+        pool.set(work.objectNumber, { work, term: search.term });
+        taken += 1;
+      }
+    }
+  }
   return pool;
 }
 
-// Only works Claude was actually shown survive, once each, at most three.
+// Only works Claude was actually shown survive, once each, at most four.
 // Mood picks link by feeling, so they never point at one food.
 export function acceptPicks(raw: RawPicks, pool: PickPool, components: { id: string }[], match: "claude" | "mood" = "claude"): MomaWork[] {
   const ids = new Set(components.map((item) => item.id));
   return raw.picks.flatMap((pick) => {
     const entry = pool.get(pick.object_number);
-    return entry ? [{ ...entry.work, term: entry.term, match, linked_component_id: match === "claude" && ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
-  }).filter((work, index, all) => all.findIndex((other) => other.objectNumber === work.objectNumber) === index).slice(0, 3);
+    return entry ? [{ ...publicWork(entry.work), term: entry.term, match, linked_component_id: match === "claude" && ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
+  }).filter((work, index, all) => all.findIndex((other) => other.objectNumber === work.objectNumber) === index).slice(0, FINISH_WORKS);
 }
 
 const clamp = (value: number, min: number, max: number) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;

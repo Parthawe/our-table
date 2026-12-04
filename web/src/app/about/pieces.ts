@@ -1,4 +1,5 @@
 import { NOTES, type NoteKey } from "../../lib/facing-flow";
+import { noteInk } from "../../lib/note-ink";
 
 // Every drawing the /about page shows, in the order the viewer steps through them. Sizes are the
 // files' own pixels (web/public/table), so each piece keeps its shape before it loads.
@@ -17,7 +18,7 @@ export type Piece = {
   title: string;
   line: string;
   // Post-its carry their question, written on the paper as on the table.
-  note?: { text: string; light: boolean };
+  note?: { text: string; ink: string };
 };
 
 const seatName = (slot: Slot) => `Seat ${slot}`;
@@ -59,8 +60,6 @@ const noteSize: Record<Slot, Record<Exclude<NoteKey, "keep">, [number, number]>>
   A: { intro: [277, 247], q1: [267, 223], q2: [266, 216], q3: [294, 255], q4: [284, 257], q5: [269, 280] },
   B: { intro: [229, 221], q1: [257, 247], q2: [224, 223], q3: [252, 247], q4: [241, 225], q5: [228, 223] },
 };
-// The darkest papers take light writing, as on the table.
-const lightInk = new Set(["B:q1", "B:q3"]);
 const noteKeys = ["intro", "q1", "q2", "q3", "q4", "q5"] as const;
 const noteTitle = (key: Exclude<NoteKey, "keep">) => (key === "intro" ? "first note" : `note ${key.slice(1)}`);
 
@@ -70,7 +69,7 @@ const notePieces = (slot: Slot): Piece[] => noteKeys.map((key) => {
   return {
     id: `note-${slot.toLowerCase()}-${key}`, file: `ot_note_seat${slot}_${noteFile[key]}`, w, h,
     title: `${seatName(slot)}'s ${noteTitle(key)}`, line: "Each question is its own post-it, in its own shape.",
-    note: { text, light: lightInk.has(`${slot}:${key}`) },
+    note: { text, ink: noteInk(slot, key) }, // the same writing colour as on the table
   };
 });
 

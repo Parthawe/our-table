@@ -1,23 +1,17 @@
 import type { MomaWork } from "./live-types.ts";
+import { workKind } from "./moma-media.ts";
 
 // The finish always shows a MoMA work in the drawn frame. When the live search finds nothing, or
 // MoMA can't be reached, one of the works stored in fixtures/public/moma-snapshot.json stands in.
 // Used by the server (findCollectionWorks) and the table itself (offline, or when the route fails).
 
 // What kind of work it is, in the word a visitor would use, from the catalogue entry only.
-const KINDS: Record<string, string> = {
-  photograph: "photograph", print: "print", drawing: "drawing", painting: "painting", sculpture: "sculpture",
-  film: "film", poster: "poster", video: "video", "illustrated book": "book", collage: "collage",
-};
-export function workKind(work: { classification: string; medium: string }): string {
-  if (/\bdrawing\b/i.test(work.medium)) return "drawing";
-  return KINDS[work.classification.trim().toLowerCase()] ?? "work";
-}
+export { workKind } from "./moma-media.ts";
 
 // The line under a work linked by feeling. It names the feeling and the work, nothing about what the
 // work shows: "For two stories of the sea, a photograph called Mouth of a Fish."
-export function moodLine(mood: string, work: { title: string; classification: string; medium: string }): string {
-  const named = `a ${workKind(work)} called ${work.title}`;
+export function moodLine(mood: string, work: { title: string; classification: string; medium: string; kind?: string }): string {
+  const named = `a ${work.kind || workKind(work)} called ${work.title}`;
   return mood ? `For two stories of ${mood}, ${named}.` : `Set beside your two stories, ${named}.`;
 }
 

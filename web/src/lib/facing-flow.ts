@@ -25,7 +25,8 @@ export const NOTES: readonly Note[] = [
   { key: "q3", text: "Something good that happened to you recently, big or small?", spoken: true, record: "news" },
   { key: "q4", text: "One detail from their story that stayed with you, and why?", spoken: true, record: "listening" },
   { key: "q5", text: "What would you name this dish? Name it together, then press Done.", spoken: false, record: null },
-  { key: "keep", text: "Keep this plate? Swipe this note to the right to leave it on the table and take it on your phone.", spoken: false, record: null },
+  // Short enough to fit the small note at the table's edge without the paper stretching.
+  { key: "keep", text: "Keep this plate here and on your phone? Swipe it right.", spoken: false, record: null },
 ];
 export const noteIndex = (key: NoteKey) => NOTES.findIndex((note) => note.key === key);
 
@@ -40,7 +41,7 @@ export const startFlow = (index = 0): FlowState => ({ index, slid: { A: false, B
 export type SlideContext = {
   micOn: boolean; // the safety net only applies while the microphone can hear
   patient?: boolean; // the turn has gone on long enough that the net lets go (the microphone may not hear them)
-  nameReady: boolean; // the naming note slides once the shared name has letters
+  nameReady: boolean; // the naming note slides once the shared name has letters, typed by both seats
   gate?: (note: Note) => boolean; // anything else that must be true (the dish being ready, say)
 };
 

@@ -20,9 +20,10 @@ const FLICK = 0.4; // px per ms
 // A fixed small tilt per note, so the pile looks laid by hand and stays the same on every render.
 const tilt: Record<string, number> = { intro: 0, q1: -5, q2: 3, q3: -3, q4: 4, q5: -4, keep: 3 };
 
+// Each paper carries its own writing colour (--ink), chosen to pass WCAG AA on it.
 const paper = (slot: Slot, note: Note) => {
   const art = noteArt(slot, note.key);
-  return { style: { "--paper": `url("${art.src}")`, "--aspect": art.aspect } as React.CSSProperties, light: art.light };
+  return { style: { "--paper": `url("${art.src}")`, "--aspect": art.aspect, "--ink": art.ink } as React.CSSProperties };
 };
 
 export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlide, onSlide, flyTo, angle }: {
@@ -42,7 +43,7 @@ export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlid
   const under = pile && at >= 0 ? NOTES.slice(at + 1, noteIndex("q5") + 1).slice(slid ? 1 : 0, (slid ? 1 : 0) + 2).reverse() : [];
   return <div className={`note-pile${waiting ? " is-waiting" : ""}`}>
     {under.map((item) => <div key={item.key} className="note-under" aria-hidden="true" style={{ ...paper(slot, item).style, rotate: `${tilt[item.key]}deg` }} />)}
-    {next && slid && <div className={`post-it is-next${paper(slot, next).light ? " is-light" : ""}`} aria-hidden="true" style={{ ...paper(slot, next).style, rotate: `${tilt[next.key]}deg` }}><p>{next.text}</p></div>}
+    {next && slid && <div className="post-it is-next" aria-hidden="true" style={{ ...paper(slot, next).style, rotate: `${tilt[next.key]}deg` }}><p>{next.text}</p></div>}
     {/* Keyed by note, so each new note starts in place. */}
     {note && <TopNote key={note.key} slot={slot} note={note} slid={slid} canSlide={canSlide} onSlide={onSlide} flyTo={flyTo} angle={angle ?? (slot === "A" ? 180 : 0)} />}
   </div>;
@@ -111,10 +112,10 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo, angle }: {
   // the right, again and again, until this person touches it themselves. It is drawn inside the note,
   // so it turns with the seat and "right" is always the reader's right.
   const hint = note.key === "intro" && canSlide && !slid && !holding;
-  const { style: paperStyle, light } = paper(slot, note);
+  const { style: paperStyle } = paper(slot, note);
   return <div role="button" tabIndex={0}
     aria-label={canSlide ? `${note.text} Swipe it to the right or tap it when you're ready.` : note.text}
-    className={`post-it${note.key === "intro" ? " is-intro" : ""}${hint ? " is-demo" : ""}${light ? " is-light" : ""}${drag ? " is-dragging" : ""}${away ? " is-gone" : ""}${nudge ? ` nudge-${nudge % 2}` : ""}`}
+    className={`post-it${note.key === "intro" ? " is-intro" : ""}${hint ? " is-demo" : ""}${drag ? " is-dragging" : ""}${away ? " is-gone" : ""}${nudge ? ` nudge-${nudge % 2}` : ""}`}
     style={{ ...paperStyle, ...(away ? { translate: `${away[0]}px ${away[1]}px`, rotate: `${away[0] > 0 ? 14 : -14}deg` } : drag ? { translate: `${drag.x}px ${drag.y}px`, rotate: `${drag.x / 30}deg` } : {}) }}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { pointer.current = null; setHolding(false); setDrag(null); }}
     onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && canSlide && !slid) { event.preventDefault(); onSlide(slot); } }}>

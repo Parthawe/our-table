@@ -50,6 +50,13 @@ const snapshotInput = z.object({
     explanation: z.string().max(400),
   })).max(4),
   motifs: z.array(z.object({ key: z.enum(motifKeys), near_component_id: z.string().max(40), source_slot: slot, reason: z.string().max(120) })).max(3),
+  // The MoMA work shown when the plate was kept. Its image may only come from MoMA's own API host.
+  moma: z.object({
+    objectNumber: short(60), title: short(300), artist: z.string().trim().max(200), date: z.string().trim().max(80),
+    classification: z.string().trim().max(80), medium: z.string().trim().max(300),
+    thumbnail: z.string().max(400).regex(/^https:\/\/api\.moma\.org\/[^?#\s]+$/).nullable(),
+    connection: z.string().trim().max(220),
+  }).strict().optional(),
 });
 
 export type PlateSnapshotInput = z.input<typeof snapshotInput>;
@@ -85,6 +92,7 @@ export function toSavedPlate(input: unknown, now = new Date()): SavedPlate {
       explanation: trace.explanation.trim(),
     })).filter((trace) => trace.text || trace.explanation),
     motifs: plate.motifs.map((motif) => ({ ...motif, near_component_id: ids.has(motif.near_component_id) ? motif.near_component_id : "" })),
+    ...(plate.moma ? { moma: plate.moma } : {}),
   };
 }
 

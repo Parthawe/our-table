@@ -8,7 +8,7 @@ import { art, pieceById, pieceIndex, PIECES, type Piece as PieceData } from "./p
 
 const OpenPiece = createContext<(id: string) => void>(() => {});
 
-const NoteWriting = ({ piece }: { piece: PieceData }) => piece.note ? <span className={piece.note.light ? "about-note-text is-light" : "about-note-text"}>{piece.note.text}</span> : null;
+const NoteWriting = ({ piece }: { piece: PieceData }) => piece.note ? <span className="about-note-text" style={{ color: piece.note.ink }}>{piece.note.text}</span> : null;
 
 export function PieceViewer({ children }: { children: React.ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);

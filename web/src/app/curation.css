@@ -35,7 +35,6 @@ main:has(> .home), main:has(> .quiet-page) { padding-block: 0; min-height: 0; }
   position: absolute; left: 50%; top: 50%; width: 46%; translate: -50% -50%; display: grid; place-items: center; padding: 10% 9% 12%;
   background: center / 100% 100% no-repeat; font-family: var(--font-caveat), cursive; font-size: clamp(13px, 1.9vh, 20px); line-height: 1.05; text-align: center; color: #33281f;
 }
-.home-note.is-light { color: #fffaf0; }
 .home-note-a { rotate: 5deg; }
 .home-note-b { rotate: -4deg; }
 .home-setting-plate { position: absolute; left: 50%; bottom: 0; height: 74%; aspect-ratio: 1; translate: -50% 0; }
