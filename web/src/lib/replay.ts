@@ -14,7 +14,8 @@ export const replayLabel = "Replay of a test encounter";
 
 // The demo lines from the build board's instructions (§4), with the seats swapped as Parth asked on
 // December 3: seat A (left, warm) is Parth, who speaks and reads Marathi; seat B (right, cool) is
-// Alfonssette, who speaks and reads English. A tells the meal first, B asks back, then B tells hers.
+// Alfonssette, who speaks and reads English. As in the film (Commercial Cut), B tells her meal first,
+// then A tells his, and B asks him one question back.
 // The stored texts are in English, the language the dish and the cards are written from.
 export const replayNames: Record<Slot, string> = { A: "Parth", B: "Alfonssette" };
 export const replayTexts = {

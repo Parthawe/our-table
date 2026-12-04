@@ -65,8 +65,9 @@ const CUE_FALLBACK = "You both shared a meal.";
 const RIM_HUES = [0, 35, 70, 105, 150, 185, 215, 250, 285, 320];
 const SAMPLE_RIMS = new Map(replayEarlierPlates.map((plate, i) => [plate.id, RIM_HUES[i % RIM_HUES.length]]));
 // The replay's scenes, for its Pause and Replay scene buttons. Seat A is Parth, Seat B Alfonssette.
-const REPLAY_SCENES = ["Start", "Q1", "Q2 · Parth", "Q2 · Asking back", "Q2 · Alfonssette", "Q3 · Parth", "Q3 · Alfonssette",
-  "Q4 · Parth", "Q4 · Alfonssette", "Naming", "Explore", "Plates"];
+// Alfonssette answers first, as in the film (Commercial Cut).
+const REPLAY_SCENES = ["Start", "Q1", "Q2 · Alfonssette", "Q2 · Parth", "Q2 · Asking back", "Q3 · Alfonssette", "Q3 · Parth",
+  "Q4 · Alfonssette", "Q4 · Parth", "Naming", "Explore", "Plates"];
 const rimHue = (id: string) => SAMPLE_RIMS.get(id) ?? RIM_HUES[[...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7) % RIM_HUES.length];
 
 // The table's arrangement follows the screen. The server renders the stacked table; the browser
@@ -96,7 +97,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // True while the input sends no sound at all (unplugged, released after a failure).
   const [deaf, setDeaf] = useState(false);
   const [micError, setMicError] = useState("");
-  const [flow, setFlow] = useState<FlowState>(startFlow);
+  // The replay follows the film (Commercial Cut): Alfonssette (B) answers first on every question.
+  const [flow, setFlow] = useState<FlowState>(() => startFlow(0, replay ? "B" : "A"));
   const [glow, setGlow] = useState<Record<Slot, boolean>>({ A: false, B: false });
   // Each person's consent card: their language and their microphone choice (seat-consent.tsx).
   const [seats, setSeats] = useState<Record<Slot, SeatChoice>>(() => replay ? { A: { lang: replayLangs.A, mic: "skip" }, B: { lang: replayLangs.B, mic: "skip" } } : startSeats());
@@ -400,7 +402,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const reset = useCallback(() => {
     run.current += 1;
     contribution.current = newId("contribution");
-    setFlow(startFlow()); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
+    setFlow(startFlow(0, replay ? "B" : "A")); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
     composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setNamers({ A: false, B: false }); setMoma(null); setMomaMore([]); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
@@ -920,17 +922,19 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const typeWord = async (seat: Slot, text: string) => { for (const ch of text) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await hold(130); } };
     (async () => {
       mark(0); await wait(4800); await bothSlide(); // the instruction note: one turn of the drawn finger first
-      mark(1); await speak("A", 2000); await pass("A"); await speak("B", 1800); await pass("B"); // Q1, not recorded
-      // Q2 (board scenes 03–05). Each turn lasts long enough for its caption to be read out.
-      mark(2); await speak("A", 6000, { kind: "meal", text: replayTexts.meal_a }); await hold(1500); await pass("A"); // stops, 1.5 s
-      mark(3); await askBackPart("ask", "B", 4200); await askBackPart("answer", "A", 4400);
-      askBackRef.current = { ...askBackRef.current, phase: "done" }; setAskBack(askBackRef.current);
-      mark(4); await speak("B", 6500, { kind: "meal", text: replayTexts.meal_b }); await pass("B");
+      // Each question in the film's order (Commercial Cut): Alfonssette (B) first, then Parth (A).
+      mark(1); await speak("B", 1800); await pass("B"); await speak("A", 2000); await pass("A"); // Q1, not recorded
+      // Q2. Each turn lasts long enough for its caption to be read out. Her fried fish shows in Marathi on
+      // Parth's side; his Maggi in English on hers; then she asks him one question back, before he passes.
+      mark(2); await speak("B", 6500, { kind: "meal", text: replayTexts.meal_b }); await hold(1500); await pass("B");
+      mark(3); await speak("A", 6000, { kind: "meal", text: replayTexts.meal_a });
+      mark(4); await askBackPart("ask", "B", 4200); await askBackPart("answer", "A", 4400);
+      askBackRef.current = { ...askBackRef.current, phase: "done" }; setAskBack(askBackRef.current); await pass("A");
       mark(5); await hold(4500); // the cue line (the rims wait for Q4)
-      await speak("A", 6500, { kind: "news", text: replayNews.A }); await pass("A");
-      mark(6); await speak("B", 6500, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
-      mark(7); await speak("A", 6000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
-      mark(8); await speak("B", 7000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
+      await speak("B", 6500, { kind: "news", text: replayNews.B }); await pass("B");
+      mark(6); await speak("A", 6500, { kind: "news", text: replayNews.A }); await pass("A"); // Q3
+      mark(7); await speak("B", 7000, { kind: "listening", text: replayTexts.listening_b }); await pass("B");
+      mark(8); await speak("A", 6000, { kind: "listening", text: replayTexts.listening_a }); await pass("A"); // Q4
       mark(9); await until(() => act().scene === "naming"); await wait(2600); // board 09: the dish paints in, then the keyboards come
       await typeWord("B", "Pe'je "); await typeWord("A", "Maggi"); await wait(900); await bothSlide(); // Q5: the board's name for the demo dish
       mark(10); await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
@@ -960,13 +964,16 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const asked = !!ask && ask.seats.includes(seat) && !ask.done[seat];
     // Board scene 04: the person who told their meal answers the question asked back.
     const answering = askBack.phase === "answer" && speaking === seat;
+    // In the replay's order, she asks after passing her own note: her plate still glows while she asks.
+    const askingBack = askBack.phase === "ask" && askBack.asker === seat;
     return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (warm)" : "Bottom seat (cool)"}>
       {/* Build board v44 §1.1: the coloured plates are on the table from the start and never change. */}
       {/* On a spoken question the glow shows whose turn it is: only the glowing plate talks. */}
-      <SeatStage slot={seat} glowing={flow.turn && !naming ? answering || (speaking === seat && !flow.slid[seat]) : glow[seat]}>
+      <SeatStage slot={seat} glowing={flow.turn && !naming ? answering || askingBack || (speaking === seat && !flow.slid[seat]) : glow[seat]}>
         {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
           slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && !manners[seat] && (answering ? <p className="seat-waiting seat-turn is-yours">Your turn<span className="turn-tip">Answer their question.</span></p>
+          : askingBack ? <p className="seat-waiting seat-turn is-yours">Your turn</p>
           : waiting ? <p className="seat-waiting">Waiting for the other</p>
           // Before the first question: a glowing plate means it is your turn to talk.
           : pileNote.key === "intro" && !slidHere ? <p className="seat-waiting seat-tip"><GlowMark />Talk when your plate glows. That&apos;s your turn.</p>

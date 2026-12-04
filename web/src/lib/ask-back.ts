@@ -22,7 +22,7 @@ const other = (seat: Slot): Slot => seat === "A" ? "B" : "A";
 
 // Who is speaking now: the person answering, during the answer; otherwise whoever's turn it is.
 export const speakerNow = (turn: Slot | null, state: AskBack): Slot | null =>
-  state.phase === "answer" && state.asker ? other(state.asker) : turn;
+  state.phase === "answer" && state.asker ? other(state.asker) : state.phase === "ask" && state.asker ? state.asker : turn;
 
 // A phrase heard from the person expected to speak in this phase.
 export function heardIn(state: AskBack, speaker: Slot): AskBack {
