@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import "./facing-table.css";
+import "./dish-naming.css"; // board 09–10: the dish and the naming, after facing-table.css so it wins
 import { SeatStage, SharedPlateArt, tableArt } from "./facing-setting";
 import { NotePile } from "./note-pile";
 import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
@@ -837,7 +838,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       await speak("B", 2600, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
       await speak("A", 3000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
       await speak("B", 3000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
-      await until(() => act().scene === "naming"); await wait(1600);
+      await until(() => act().scene === "naming"); await wait(2600); // board 09: the dish paints in, then the keyboards come
       await typeWord("A", "Dish "); await typeWord("B", "C"); await wait(900); await bothSlide(); // Q5: the sample dish is Dish C
       await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
       await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
@@ -892,6 +893,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         <div className="bubble-text">
           <p className="bubble-link">Now name what you made.</p>
           <NameLine name={name} placeholder="" />
+          {/* Board 10: this person pressed Done; the other hasn't yet. */}
+          {flow.slid[seat] && !flow.slid[other] && <p className="bubble-wait">Waiting for the other</p>}
         </div>
       </div>}
       {mergedAt && cardFor(seat) && <div className="manners-edge">{mannersCard(seat)}</div>}
@@ -904,8 +907,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       </div>}
       {asked && <NameKeyboard slot={seat} name={ask.text[seat]} onKey={onMemoryKey} sentence />}
       {ask && ask.seats.includes(seat) && ask.done[seat] && !composition.data && composition.state !== "pending" && <p className="memory-waiting">Waiting for the other</p>}
-      {/* The last notes wait at each person's edge once the shared plate is out (storyboard 08). */}
-      {naming && note && !typing && (scene === "naming" || finished) && <div className="edge-note">
+      {/* The keep note waits at each person's edge at the finish. Board 10: at the naming the edge holds
+          only the keyboard (its Done key does what sliding the naming note did). */}
+      {naming && note && !typing && finished && <div className="edge-note">
         <NotePile slot={seat} angle={seatAngle(seat)} note={note.key === "keep" && hosted ? { ...note, text: "Keep this plate for the next pair? Swipe it right." } : note} next={null} pile={false} slid={slidHere} waiting={waiting}
           canSlide={canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}

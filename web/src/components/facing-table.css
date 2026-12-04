@@ -143,9 +143,8 @@
    (08); then the cutlery, napkins and cups slide off and a bubble opens towards each person (08b); the
    naming happens in the bubbles (09). At the end only the shared plate stays (10). ---- */
 .facing-table.is-merged .art-glow { opacity: 0; }
-/* Board 09: cutlery, napkin and cup slide off the nearest side edge together, easing in, in 400 ms. */
-.facing-table.is-scene-bubbles .setting-left, .facing-table.is-scene-naming .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; transition-delay: 0ms; }
-.facing-table.is-scene-bubbles .setting-right, .facing-table.is-scene-naming .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .9, .5); transition-duration: 400ms; transition-delay: 0ms; }
+/* Board 09–10: cutlery, napkins and cups stay where they are through the dish and the naming
+   (dish-naming.css). They fade only at the finish. */
 .facing-table.is-finished .art-placemat, .facing-table.is-finished .seat-plate, .facing-table.is-finished .art-glow,
 .facing-table.is-finished .setting-left, .facing-table.is-finished .setting-right { opacity: 0; transition: opacity 800ms ease-out; }
 
@@ -257,7 +256,7 @@
    screen). The finish draws no second copy; it lays the mat, symbols and columns around this one. */
 .facing-table.is-finished .shared-centre { z-index: 4; --stage: min(100vw / 1440, 100vh / 900); }
 .facing-table.is-tall:not(.is-side).is-finished .shared-centre { --stage: min(100vw / 900, 100vh / 1440); }
-.facing-table.is-finished .shared-plate { width: calc(320px * var(--stage)); translate: -50% -50%; }
+.facing-table.is-finished .shared-plate { width: calc(320 * var(--stage)); translate: -50% -50%; }
 .facing-table.is-finished.is-focusing .shared-plate { opacity: 0; transition: opacity 250ms ease-out; }
 .finished-card { position: absolute; inset: 0; pointer-events: none; animation: fade-in 700ms ease-out 300ms both; }
 .finished-words { position: absolute; left: calc(50% - 290 * var(--u)); top: calc(50% + 58 * var(--u)); width: calc(560 * var(--u)); translate: -50% 0; text-align: center; }
@@ -515,15 +514,7 @@
 .is-tall .belt-lane.is-top { top: 0; bottom: auto; }
 .is-tall .belt-lane.is-bottom { top: auto; bottom: 0; }
 
-/* Board 10, naming: the keyboard comes in at each person's near edge over the bottom of their mat, and
-   never over a plate. Their seat plate steps to their right and a little towards the centre (same size)
-   to make room; the bubble sits on their left, between the keyboard and the shared plate, its tail
-   pointing at the shared plate. Measured in --u from the near edge: keyboard 14–262, bubble 300–420,
-   seat plate 281–699 at 61–479 right of centre, shared plate 649+ (150–166 radius). The keyboard sits a
-   little left so it clears the naming note at the right end of the edge. */
-.is-tall .name-keyboard { left: calc(50% - 30 * var(--u)); }
-.is-tall .seat-bubble { top: auto; bottom: calc(300 * var(--u)); left: calc(50% - 220 * var(--u)); transform-origin: calc(100% - 70 * var(--u)) 0; }
-.is-tall .seat-bubble::before { left: calc(100% - 70 * var(--u)); }
+/* Board 10, naming: the keyboard and the bubble are placed in dish-naming.css. */
 
 /* The notes waiting at each person's edge sit at its right end, clear of the earlier plates. */
 .is-tall .edge-note { right: calc(64 * var(--u)); bottom: calc(24 * var(--u)); width: calc(150 * var(--u)); }
