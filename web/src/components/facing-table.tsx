@@ -15,7 +15,7 @@ import {
 } from "../lib/facing-flow";
 import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } from "../lib/table-backend";
 import { sameWord } from "../lib/symbol-words";
-import { SymbolDoodle, SymbolPencil } from "./symbol-doodle";
+import { SymbolPencil } from "./symbol-doodle";
 import { FinishExplore, type ExploreSymbol } from "./finish-explore";
 import { EXPLORE_REPLAY_LANGS, REPLAY_DRAFTS, REPLAY_EXPLORE_SYMBOLS } from "../lib/explore-texts";
 import { createReplayBackend, replayAskBack, replayCaptions, replayEarlierPlates, replayLangs, replayNames, replayNews, replayTexts } from "../lib/replay";
@@ -59,14 +59,14 @@ const NO_WORDS_MS = 20_000; // voices with no words for this long on a recorded 
 // edge: beside the place setting, clear of the mat, the napkin, the cup and the earlier plates.
 // The naming note waits at the right edge (x 420–620, y 294–494), so the right side's lower spots sit outside it.
 const SYMBOL_SPOTS: [number, number][] = [[-560, 100], [560, 100], [-660, 240], [660, 200], [-560, 330], [560, 240], [-660, 440], [675, 330], [-540, 470], [675, 450]];
-// Portrait (the screen stood vertical, each person at a short end): the side margins are gone, so
-// symbols sit between the two place settings, either side of where the shared plate will land.
-const SYMBOL_SPOTS_PORTRAIT: [number, number][] = [[-300, 60], [300, 60], [-420, 120], [420, 120], [-420, 30], [420, 30], [-220, 125], [220, 125], [-420, 205], [420, 205]];
 const CUE_FALLBACK = "You both shared a meal.";
 // Each earlier plate's rim in its own colours, the same every time for the same plate.
 // The ten sample plates each get their own; any other plate takes one from its id.
 const RIM_HUES = [0, 35, 70, 105, 150, 185, 215, 250, 285, 320];
 const SAMPLE_RIMS = new Map(replayEarlierPlates.map((plate, i) => [plate.id, RIM_HUES[i % RIM_HUES.length]]));
+// The replay's scenes, for its Pause and Replay scene buttons. Seat A is Parth, Seat B Alfonssette.
+const REPLAY_SCENES = ["Start", "Q1", "Q2 · Parth", "Q2 · Asking back", "Q2 · Alfonssette", "Q3 · Parth", "Q3 · Alfonssette",
+  "Q4 · Parth", "Q4 · Alfonssette", "Naming", "Explore", "Plates"];
 const rimHue = (id: string) => SAMPLE_RIMS.get(id) ?? RIM_HUES[[...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7) % RIM_HUES.length];
 
 // The table's arrangement follows the screen. The server renders the stacked table; the browser
@@ -115,7 +115,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const voicedAt = useRef(0); // when the last spoken caption ended, so the quiet after it counts from then
   useEffect(() => { if (!voiced) voicedAt.current = Date.now(); }, [voiced]);
   const kindOf = useCallback((speaker: Slot) => askKind(askBackRef.current, speaker), []);
-  const captions = useLiveCaptions({ langs: { A: seats.A.lang, B: seats.B.lang }, topic: String(flow.index), translate: replay ? null : translateLive, speaking: glow.A || glow.B, kindOf });
+  // The replay's Pause (for filming): a paused caption doesn't fade.
+  const [paused, setPaused] = useState(false);
+  const captions = useLiveCaptions({ langs: { A: seats.A.lang, B: seats.B.lang }, topic: String(flow.index), translate: replay ? null : translateLive, speaking: glow.A || glow.B || paused, kindOf });
   const captionsRef = useRef(captions);
   useEffect(() => { captionsRef.current = captions; });
   const [meals, setMeals] = useState<Heard>(startHeard);
@@ -842,26 +844,64 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   };
 
   // ---- The replay ------------------------------------------------------------------------------
+  // For filming, the replay can pause, and replay the scene it is in. Replaying a scene clears the
+  // table and runs the script quickly, hidden, up to that scene's start, then plays it at its pace.
   const replayActions = useRef({ commitSlide, onKey, clearTable, dish: !!dish, scene });
   useEffect(() => { replayActions.current = { commitSlide, onKey, clearTable, dish: !!dish, scene }; });
+  const pausedRef = useRef(false);
+  useEffect(() => {
+    pausedRef.current = paused;
+    const synth = typeof window === "undefined" ? undefined : window.speechSynthesis;
+    if (paused) synth?.pause(); else synth?.resume();
+  }, [paused]);
+  const [replayScene, setReplayScene] = useState(0);
+  const [replayFrom, setReplayFrom] = useState({ scene: 0, take: 0 });
+  const rewinding = replay && replayScene < replayFrom.scene;
+  const replaySceneRef = useRef(0);
+  useEffect(() => { replaySceneRef.current = replayScene; }, [replayScene]);
+  const playFrom = useCallback((scene: number) => {
+    reset();
+    setPaused(false);
+    setReplayScene(0);
+    setReplayFrom((current) => ({ scene, take: current.take + 1 }));
+  }, [reset]);
   useEffect(() => {
     if (!replay || replayDone) return;
     let cancelled = false;
+    let at = 0;
+    const from = replayFrom.scene;
+    const fast = () => at < from;
+    const mark = (n: number) => { at = n; setReplayScene(n); };
     const act = () => replayActions.current;
-    const wait = (ms: number) => new Promise<void>((resolve, reject) => window.setTimeout(() => cancelled ? reject(new Error("stop")) : resolve(), ms));
+    const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+    // Time passes only while the replay isn't paused. Going back to a scene, waits are cut short,
+    // but each still gives a slide (320 ms) time to land.
+    const wait = async (ms: number) => {
+      let left = fast() ? Math.min(ms, 360) : ms;
+      while (left > 0) {
+        if (cancelled) throw new Error("stop");
+        const step = Math.min(50, left);
+        await sleep(step);
+        if (!pausedRef.current) left -= step;
+      }
+      if (cancelled) throw new Error("stop");
+    };
+    // How long someone talks: almost nothing while going back to a scene.
+    const hold = (ms: number) => wait(fast() ? 30 : ms);
     const until = async (test: () => boolean) => { while (!test()) await wait(150); };
+    const caption = (ms: number, show: () => void) => { if (!fast()) void wait(ms).then(show, () => undefined); };
     const speak = async (seat: Slot, ms: number, words?: { kind: "meal" | "news" | "listening"; text: string }) => {
       setGlow((g) => ({ ...g, [seat]: true }));
       setFlow((current) => hear(current, seat));
       // The board's captions for this turn, on the other person's card (lib/replay.ts). No calls.
       const key = NOTES[flowRef.current.index]?.key;
       for (const line of replayCaptions.filter((item) => item.note === key && item.speaker === seat && !item.part)) {
-        window.setTimeout(() => { if (!cancelled) captionsRef.current.show(seat, line.text, { who: replayNames[seat] }); }, line.at);
+        caption(line.at, () => captionsRef.current.show(seat, line.text, { who: replayNames[seat] }));
       }
-      await wait(ms);
+      await hold(ms);
       setGlow((g) => ({ ...g, [seat]: false }));
       if (words) (words.kind === "meal" ? setMeals : words.kind === "news" ? setNews : setListens)((heard) => ({ ...heard, [seat]: [...heard[seat], words.text] }));
-      await wait(400);
+      await hold(400);
     };
     // Board scene 04: after A's meal, B asks one question back (a small card on A's side) and A answers
     // (on B's side); then the glow goes back to B for her own meal.
@@ -870,34 +910,34 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       const next: AskBack = { phase, asker: "B", since: Date.now(), heard: true };
       askBackRef.current = next; setAskBack(next);
       setGlow((g) => ({ ...g, [seat]: true }));
-      if (line) window.setTimeout(() => { if (!cancelled) captionsRef.current.show(seat, line.text, { who: replayNames[seat], ...(phase === "ask" ? { kind: "ask" as const } : {}) }); }, 400);
-      await wait(ms);
+      if (line) caption(400, () => captionsRef.current.show(seat, line.text, { who: replayNames[seat], ...(phase === "ask" ? { kind: "ask" as const } : {}) }));
+      await hold(ms);
       setGlow((g) => ({ ...g, [seat]: false }));
       if (phase === "answer") setMeals((heard) => ({ ...heard, A: [...heard.A, replayAskBack.answer] }));
     };
     const bothSlide = async () => { act().commitSlide("A"); await wait(800); act().commitSlide("B"); await wait(900); };
     const pass = async (seat: Slot) => { act().commitSlide(seat); await wait(900); }; // a turn handed on
-    const typeWord = async (seat: Slot, text: string) => { for (const ch of text) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await wait(130); } };
+    const typeWord = async (seat: Slot, text: string) => { for (const ch of text) { act().onKey(seat, ch === " " ? { type: "space" } : { type: "letter", ch }); await hold(130); } };
     (async () => {
-      await wait(4800); await bothSlide(); // the instruction note: one turn of the drawn finger first
-      await speak("A", 2000); await pass("A"); await speak("B", 1800); await pass("B"); // Q1, not recorded
+      mark(0); await wait(4800); await bothSlide(); // the instruction note: one turn of the drawn finger first
+      mark(1); await speak("A", 2000); await pass("A"); await speak("B", 1800); await pass("B"); // Q1, not recorded
       // Q2 (board scenes 03–05). Each turn lasts long enough for its caption to be read out.
-      await speak("A", 6000, { kind: "meal", text: replayTexts.meal_a }); await wait(1500); await pass("A"); // stops, 1.5 s
-      await askBackPart("ask", "B", 4200); await askBackPart("answer", "A", 4400);
+      mark(2); await speak("A", 6000, { kind: "meal", text: replayTexts.meal_a }); await hold(1500); await pass("A"); // stops, 1.5 s
+      mark(3); await askBackPart("ask", "B", 4200); await askBackPart("answer", "A", 4400);
       askBackRef.current = { ...askBackRef.current, phase: "done" }; setAskBack(askBackRef.current);
-      await speak("B", 6500, { kind: "meal", text: replayTexts.meal_b }); await pass("B");
-      await wait(4500); // the cue line (the rims wait for Q4)
+      mark(4); await speak("B", 6500, { kind: "meal", text: replayTexts.meal_b }); await pass("B");
+      mark(5); await hold(4500); // the cue line (the rims wait for Q4)
       await speak("A", 6500, { kind: "news", text: replayNews.A }); await pass("A");
-      await speak("B", 6500, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
-      await speak("A", 6000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
-      await speak("B", 7000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
-      await until(() => act().scene === "naming"); await wait(2600); // board 09: the dish paints in, then the keyboards come
+      mark(6); await speak("B", 6500, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
+      mark(7); await speak("A", 6000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
+      mark(8); await speak("B", 7000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
+      mark(9); await until(() => act().scene === "naming"); await wait(2600); // board 09: the dish paints in, then the keyboards come
       await typeWord("B", "Pe'je "); await typeWord("A", "Maggi"); await wait(900); await bothSlide(); // Q5: the board's name for the demo dish
-      await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
-      await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
+      mark(10); await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
+      mark(11); await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
     return () => { cancelled = true; };
-  }, [replay, replayDone]);
+  }, [replay, replayDone, replayFrom]);
 
   // ---- The table -----------------------------------------------------------------------------
   const typing = !!ask && ask.seats.some((seat) => !ask.done[seat]);
@@ -937,12 +977,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {/* Live captions of what the other person says, at this person's edge (Q1 to Q4 only). A caption
           from the question before leaves when the next note comes. */}
       {note?.spoken && <CaptionCard lines={captions.lines[seat].filter((line) => line.topic === String(index))} faded={captions.faded} />}
-      {/* Symbols from the other person's story, drawn on this side, facing this person. */}
-      {symbols.filter((symbol) => symbol.seat !== seat).map((symbol) => {
-        const [x, y] = (portrait ? SYMBOL_SPOTS_PORTRAIT : SYMBOL_SPOTS)[symbol.spot] ?? SYMBOL_SPOTS[symbol.spot];
-        return <SymbolDoodle key={symbol.key} className="table-symbol" d={symbol.d} seat={symbol.seat} label={symbol.word}
-          style={{ "--x": x, "--y": y, "--tilt": `${symbol.tilt}deg`, "--size": symbol.size } as React.CSSProperties} />;
-      })}
+      {/* The symbols from each story are drawn only at the end, around the dish in Explore (Parth, Dec 4). */}
       {/* Storyboard 09: a bubble from the shared plate to this person, with the name both are typing. */}
       {naming && !finished && dish && <div className={`seat-bubble bubble-${seat.toLowerCase()}`} role="status">
         <div className="bubble-text">
@@ -1010,13 +1045,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor} keptId={keptId} onFocusChange={setFocusing}
       langs={replay ? EXPLORE_REPLAY_LANGS : { A: seats.A.lang, B: seats.B.lang }} translate={replay ? null : translateLive} drafts={replay ? REPLAY_DRAFTS : undefined}
       // What happens next, so the end isn't a mystery: the plate joins the table and it is set again.
-      countdown={keep.state === "saved" && !clearing ? <ClearCountdown key={keep.plateId} seconds={replay ? 10 : 20} /> : null}
+      countdown={keep.state === "saved" && !clearing ? <ClearCountdown key={keep.plateId} seconds={replay ? 10 : 20} paused={replay && paused} /> : null}
       // Scene 12: the shared plate takes its place in the row; the phone link shows once both kept it.
       shelf={{ painted: replay, replay, who: replay ? "Alfonssette & Parth" : "A pair at this table", keepsake: keep.state === "saved" ? keep.keepsake : null, sharedPlate: sharedSvg }} />
     <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
   </div>;
 
-  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${focusing ? " is-focusing" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}`}
+  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${focusing ? " is-focusing" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}${replay && paused ? " is-paused" : ""}`}
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {SEATS.map(seatHalf)}
     {/* Storyboard 06: the cue line, once for each person. */}
@@ -1066,7 +1101,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         <Link className="small-screen-about" href="/about">About the art</Link>
       </div>
     </div>}
-    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone && <> · <button type="button" onClick={reset}>Watch again</button></>}
+    {replay && rewinding && <div className="replay-rewind" role="status">Going back to {REPLAY_SCENES[replayFrom.scene]}…</div>}
+    {replay && <p className="facing-replay-label">Replay of a test encounter{replayDone ? <> · <button type="button" onClick={() => playFrom(0)}>Watch again</button></> : <>
+      {" · "}{REPLAY_SCENES[rewinding ? replayFrom.scene : replayScene]}
+      {" · "}<button type="button" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>{paused ? "Play" : "Pause"}</button>
+      {" · "}<button type="button" onClick={() => playFrom(replaySceneRef.current)} disabled={rewinding}>Replay scene</button></>}
       {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
       <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
   </main>;
@@ -1083,11 +1122,12 @@ function GlowMark() {
 
 // The finish says what happens next: in a few seconds the plate joins the earlier ones and the table is
 // set for the next pair. Mounted when the plate is kept, alongside the timer that clears the table.
-function ClearCountdown({ seconds }: { seconds: number }) {
+function ClearCountdown({ seconds, paused = false }: { seconds: number; paused?: boolean }) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
+    if (paused) return;
     const timer = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [paused]);
   return <p className="finished-next" role="timer" aria-live="off">Your plate joins the table for the next pair in {left}…</p>;
 }
