@@ -96,7 +96,12 @@ const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.r
 // they're said, under listening_b (which this table doesn't otherwise use; nothing is kept from it).
 const turnFor = (key: string) => key === "q1" ? "listening_b" as const : key === "q2" ? "meal_a" as const : key === "q3" ? "meal_b" as const : "listening_a" as const;
 
-export default function FacingTable({ replay = false, idleSeconds = 180, stacked = false }: { replay?: boolean; idleSeconds?: number; stacked?: boolean }) {
+// drive (the /present page): the replay's content, moved on by hand. Nothing plays by itself: the two
+// presenters swipe the notes, type the name, tap Explore and keep the plate; each answer and its caption
+// play when that person's turn comes.
+export default function FacingTable({ replay = false, drive = false, idleSeconds = 180, stacked = false }: { replay?: boolean; drive?: boolean; idleSeconds?: number; stacked?: boolean }) {
+  // The replay plays itself, unless it is driven by hand.
+  const scripted = replay && !drive;
   const [backend] = useState<TableBackend>(() => replay ? createReplayBackend() : liveBackend);
   const { capture, snapshot } = useSpeechCapture();
   const [status, setStatus] = useState<LiveStatus | null>(null);
@@ -453,11 +458,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     flowRef.current = next; setFlow(next); enter(next.index, run.current);
   }, [enter, reset, clearTable]);
   useEffect(() => {
-    if (replay) return; // the replay's own keys move between scenes
+    if (scripted) return; // the replay's own keys move between scenes; driven by hand, the clicker works
     const onKey = (event: KeyboardEvent) => { if (event.key === "PageDown" || event.key === "ArrowRight") { event.preventDefault(); hiddenKey(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hiddenKey, replay]);
+  }, [hiddenKey, scripted]);
 
   // ---- Microphone, glow and who said what -------------------------------------------------------
   const allowMic = async () => {
@@ -809,10 +814,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // earlier plates after a little while (time to read it, or scan the QR code), and the table is set
   // for the next pair. The replay does this sooner on its own.
   useEffect(() => {
-    if (replay || keep.state !== "saved" || !finished || clearing) return;
+    if (scripted || keep.state !== "saved" || !finished || clearing) return;
     const timer = window.setTimeout(() => clearTable(), 20_000);
     return () => window.clearTimeout(timer);
-  }, [replay, keep.state, finished, clearing, clearTable]);
+  }, [scripted, keep.state, finished, clearing, clearTable]);
 
   // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
   useEffect(() => {
@@ -874,7 +879,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // The key the replay's finger is on, shown pressed on that seat's keyboard.
   const [pressedKey, setPressedKey] = useState<{ seat: Slot; key: string } | null>(null);
   const [replayFrom, setReplayFrom] = useState({ scene: 0, take: 0 });
-  const rewinding = replay && replayScene < replayFrom.scene;
+  const rewinding = scripted && replayScene < replayFrom.scene;
   const playFrom = useCallback((scene: number) => {
     reset();
     setPaused(false);
@@ -884,12 +889,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   }, [reset]);
   // Like a video on loop: a few seconds after the plates, the replay starts again.
   useEffect(() => {
-    if (!replay || !replayDone || paused) return;
+    if (!scripted || !replayDone || paused) return;
     const timer = window.setTimeout(() => playFrom(0), 4000);
     return () => window.clearTimeout(timer);
-  }, [replay, replayDone, paused, playFrom]);
+  }, [scripted, replayDone, paused, playFrom]);
   useEffect(() => {
-    if (!replay || replayDone) return;
+    if (!scripted || replayDone) return;
     let cancelled = false;
     let at = 0;
     const from = replayFrom.scene;
@@ -978,7 +983,57 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       mark(11); await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
     return () => { cancelled = true; };
-  }, [replay, replayDone, replayFrom]);
+  }, [scripted, replayDone, replayFrom]);
+
+  // ---- Driven by hand (/present) ------------------------------------------------------------------
+  // When a person's turn comes on a spoken question, their plate glows and their answer plays: its
+  // caption appears on the other person's side, as in the replay. Once it has been heard they slide the
+  // note on themselves. After Parth's meal, Alfonssette asks him one question back before he passes.
+  useEffect(() => {
+    if (!replay || !drive) return;
+    const note = NOTES[flow.index];
+    const seat = flow.turn;
+    if (!note?.spoken || !seat || flowRef.current.heard[seat] || flowRef.current.slid[seat]) return;
+    let cancelled = false;
+    const wait = (ms: number) => new Promise<void>((resolve, reject) => window.setTimeout(() => cancelled ? reject(new Error("stop")) : resolve(), ms));
+    const show = (ms: number, line: () => void) => window.setTimeout(() => { if (!cancelled) line(); }, ms);
+    const answers: Record<string, Record<Slot, [number, string | null, "meal" | "news" | "listening" | null]>> = {
+      q1: { A: [2000, null, null], B: [1800, null, null] },
+      q2: { A: [6000, replayTexts.meal_a, "meal"], B: [6500, replayTexts.meal_b, "meal"] },
+      q3: { A: [6500, replayNews.A, "news"], B: [6500, replayNews.B, "news"] },
+      q4: { A: [6000, replayTexts.listening_a, "listening"], B: [7000, replayTexts.listening_b, "listening"] },
+    };
+    const [ms, text, kind] = answers[note.key]?.[seat] ?? [2000, null, null];
+    const askBackPart = async (phase: "ask" | "answer", who: Slot, length: number) => {
+      const line = replayCaptions.find((item) => item.part === phase);
+      const next: AskBack = { phase, asker: "B", since: Date.now(), heard: true };
+      askBackRef.current = next; setAskBack(next);
+      setGlow((g) => ({ ...g, [who]: true }));
+      if (line) show(400, () => captionsRef.current.show(who, line.text, { who: replayNames[who], ...(phase === "ask" ? { kind: "ask" as const } : {}) }));
+      await wait(length);
+      setGlow((g) => ({ ...g, [who]: false }));
+      if (phase === "answer") setMeals((heard) => ({ ...heard, A: [...heard.A, replayAskBack.answer] }));
+    };
+    (async () => {
+      // The first answer to the good-news question waits for the cue line.
+      await wait(note.key === "q3" && seat === flowRef.current.first ? 4500 : 700);
+      setGlow((g) => ({ ...g, [seat]: true }));
+      for (const line of replayCaptions.filter((item) => item.note === note.key && item.speaker === seat && !item.part)) {
+        show(line.at, () => captionsRef.current.show(seat, line.text, { who: replayNames[seat] }));
+      }
+      await wait(ms);
+      setGlow((g) => ({ ...g, [seat]: false }));
+      if (text && kind) (kind === "meal" ? setMeals : kind === "news" ? setNews : setListens)((heard) => ({ ...heard, [seat]: [...heard[seat], text] }));
+      if (note.key === "q2" && seat === "A") {
+        await askBackPart("ask", "B", 4200);
+        await askBackPart("answer", "A", 4400);
+        askBackRef.current = { ...askBackRef.current, phase: "done" }; setAskBack(askBackRef.current);
+      }
+      // Heard: now this person can slide the note on.
+      setFlow((current) => current.index === flowRef.current.index ? hear(current, seat) : current);
+    })().catch(() => undefined);
+    return () => { cancelled = true; setGlow({ A: false, B: false }); };
+  }, [replay, drive, flow.index, flow.turn]);
 
   // ---- The table -----------------------------------------------------------------------------
   const typing = !!ask && ask.seats.some((seat) => !ask.done[seat]);
@@ -1008,7 +1063,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {/* On a spoken question the glow shows whose turn it is: only the glowing plate talks. */}
       <SeatStage slot={seat} glowing={flow.turn && !naming ? answering || askingBack || (speaking === seat && !flow.slid[seat]) : glow[seat]}>
         {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
-          slid={slidHere} waiting={waiting} canSlide={!replay && !manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
+          slid={slidHere} waiting={waiting} canSlide={!scripted && !manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && !manners[seat] && (answering ? <p className="seat-waiting seat-turn is-yours">Your turn<span className="turn-tip">Answer their question.</span></p>
           : askingBack ? <p className="seat-waiting seat-turn is-yours">Your turn</p>
           : waiting ? <p className="seat-waiting">Waiting for the other</p>
@@ -1045,11 +1100,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
           only the keyboard (its Done key does what sliding the naming note did). */}
       {naming && note && !typing && finished && <div className="edge-note">
         <NotePile slot={seat} angle={seatAngle(seat)} note={note} next={null} pile={false} slid={slidHere} waiting={waiting}
-          canSlide={!replay && canSlide(flow, seat, context)} onSlide={commitSlide} />
+          canSlide={!scripted && canSlide(flow, seat, context)} onSlide={commitSlide} />
         {waiting && <p className="seat-waiting">Waiting for the other</p>}
         {/* The same as sliding the note, for people who look for a button. */}
         {/* The naming has its own Done key on the keyboard, so only the keep note gets a button. */}
-        {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={replay || !canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
+        {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={scripted || !canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
         {/* Board 12: if either person declines, nothing is stored and the table goes back to the start. */}
         {!slidHere && note.key === "keep" && <button type="button" className="edge-decline" onClick={() => clearTable()}>Not this time</button>}
       </div>}
@@ -1058,7 +1113,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
         {replay ? "Both chose to keep it." : screenOnly ? "Left on this table. The online copy keeps only a picture of the dish and its name, for seven days." : "Kept on the table."}</p>}
       {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
-      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={replay ? ignoreKey : onKey} pressed={replay && pressedKey?.seat === seat ? pressedKey.key : null}
+      {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={scripted ? ignoreKey : onKey} pressed={scripted && pressedKey?.seat === seat ? pressedKey.key : null}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
   };
@@ -1085,12 +1140,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const finishedCard = <div className="finished-card">
     <FinishExplore phase={keep.state === "saved" ? "plates" : "explore"} layout={side ? "side" : portrait ? "tall" : "stacked"}
       dish={dish ?? null} name={nameText(name)} ingredients={words?.ingredients ?? dish?.components.map((item) => item.label).join(" · ") ?? ""}
-      demo={replay ? { paused } : undefined}
+      demo={scripted ? { paused } : undefined}
       symbols={replay ? REPLAY_SYMBOLS : symbols.map(({ seat, word, d }) => ({ seat, word, d }))} texts={exploreTexts}
       works={moma ? [moma, ...momaMore] : []} plates={ringPlates} lastKept={lastKept} rimHue={rimHue} storedWorkFor={storedWorkFor} keptId={keptId} onFocusChange={setFocusing}
       langs={replay ? EXPLORE_REPLAY_LANGS : { A: seats.A.lang, B: seats.B.lang }} translate={replay ? null : translateLive} drafts={replay ? REPLAY_DRAFTS : undefined}
       // What happens next, so the end isn't a mystery: the plate joins the table and it is set again.
-      countdown={keep.state === "saved" && !clearing ? <ClearCountdown key={keep.plateId} seconds={replay ? 10 : 20} paused={replay && paused} /> : null}
+      countdown={keep.state === "saved" && !clearing ? <ClearCountdown key={keep.plateId} seconds={scripted ? 10 : 20} paused={scripted && paused} /> : null}
       // Scene 12: the shared plate takes its place in the row; the phone link shows once both kept it.
       shelf={{ painted: replay, replay, who: replay ? "Alfonssette & Parth" : "A pair at this table", keepsake: keep.state === "saved" ? keep.keepsake : null, sharedPlate: sharedSvg }} />
     <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
@@ -1148,10 +1203,10 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         <Link className="small-screen-about" href="/about">About the art</Link>
       </div>
     </div>}
-    {replay && rewinding && <div className="replay-rewind" role="status">Going back to {REPLAY_SCENES[replayFrom.scene]}…</div>}
-    {replay && <ReplayPlayer scenes={REPLAY_SCENES} current={rewinding ? replayFrom.scene : replayScene} paused={paused} done={replayDone}
+    {scripted && rewinding && <div className="replay-rewind" role="status">Going back to {REPLAY_SCENES[replayFrom.scene]}…</div>}
+    {scripted && <ReplayPlayer scenes={REPLAY_SCENES} current={rewinding ? replayFrom.scene : replayScene} paused={paused} done={replayDone}
       onToggle={() => setPaused((p) => !p)} onScene={playFrom} />}
-    {replay && <p className="facing-replay-label">Replay of a test encounter
+    {scripted && <p className="facing-replay-label">Replay of a test encounter
       {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
       <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
   </main>;

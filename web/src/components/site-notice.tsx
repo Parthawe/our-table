@@ -3,9 +3,9 @@
 import { usePathname } from "next/navigation";
 import { repoUrl, staticDemo } from "../lib/static-demo";
 
-// The table (and its public replay) is the installation view: no site header or footer.
+// The table (its public replay, and /present) is the installation view: no site header or footer.
 // The home page carries its own name and place setting, so it has no header either.
-const isTable = (pathname: string | null) => !!pathname && (pathname.startsWith("/table-mode") || pathname.startsWith("/replay"));
+const isTable = (pathname: string | null) => !!pathname && (pathname.startsWith("/table-mode") || pathname.startsWith("/replay") || pathname.startsWith("/present"));
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   return isTable(pathname) || pathname === "/" ? null : <>{children}</>;
