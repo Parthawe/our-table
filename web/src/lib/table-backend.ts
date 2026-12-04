@@ -28,7 +28,8 @@ export type TableBackend = {
   savePlate(body: SaveRequest): Promise<{ plate: SavedPlate }>;
   listPlates(): Promise<SavedPlate[]>;
   // After both agree: store the dish image and get the phone link and its QR code. The replay keeps nothing.
-  keep(body: { plateId: string; png: string }): Promise<Keepsake | null>;
+  // The online copy keeps only the image and the dish's name (`name`), for seven days.
+  keep(body: { plateId: string; png: string; name?: string }): Promise<Keepsake | null>;
 };
 export type Keepsake = { url: string; qr: { size: number; d: string } };
 

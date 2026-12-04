@@ -12,7 +12,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22.14.0
-      # Live Claude calls and browser speech. Nothing is saved on the host.
+      # Live Claude calls and browser speech. Nothing is saved on the host except a kept dish's picture and name for the phone QR code (seven days at most; the free plan's disk is temporary, so a redeploy or restart clears them).
       - key: OUR_TABLE_HOSTED
         value: "1"
       # Public: no passcode. The keys stay on the server; the spending ledger and per-visitor limits

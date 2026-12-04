@@ -30,6 +30,11 @@ function requestOrigin(request: Request) {
   return target;
 }
 
+// The site's own origin as the browser sees it (for links the table hands out, such as a keepsake's).
+export function siteOrigin(request: Request) {
+  return requestOrigin(request).origin;
+}
+
 export function requireSameOrigin(request: Request) {
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") {
