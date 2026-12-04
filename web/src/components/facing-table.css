@@ -662,7 +662,13 @@
    big shared screen; here each person's mat and plate fill the width, and the cutlery, napkin and cup
    run off the edges. Everything is sized in --u, so this scales the whole table together. ---- */
 @media (max-width: 600px) and (orientation: portrait) {
-  .facing-table.is-tall { --u: min(calc(100vw / 560), calc(100vh / 1300)); }
+  .facing-table.is-tall { --u: min(calc(100vw / 660), calc(100vh / 1380)); }
+
+  /* Kept simple: the mat and plate whole on screen, without the cutlery, napkin and cup; only the
+     person whose turn it is sees a label ("Your turn"), without its extra line. */
+  .facing-table.is-tall :is(.setting-left, .setting-right) { display: none; }
+  .facing-table.is-tall .seat-waiting:not(.is-yours):not(.seat-tip) { display: none; }
+  .facing-table.is-tall .turn-tip { display: none; }
 
   /* Naming: the dish large in the middle, each bubble just beyond it, and each keyboard across the
      whole width at its person's end. The seat plates are empty by now, so the settings make way.
@@ -704,9 +710,9 @@
   .facing-table.is-tall:not(.is-side).is-finished .edge-note .edge-decline { border-width: 2px; }
   .facing-table.is-tall:not(.is-side).is-finished .edge-note .seat-waiting { position: static; translate: none; font-size: 16px; }
   .facing-table.is-tall.is-finished .finished-credits { display: none; }
-  .fx-print-title { max-width: 240px; font-size: 30px; }
+  /* Explore, simply: the dish's name, the symbols and the three works; a tap opens the rest. */
+  .fx-print-title, .fx-ingredients { display: none; }
   .fx-dishname { font-size: 46px; }
-  .fx-ingredients { font-size: 21px; }
   .facing-table.is-tall.is-scene-naming .name-keyboard .key-space,
   .facing-table.is-tall.is-scene-naming .name-keyboard .key-done { font-size: 15px !important; }
 }
