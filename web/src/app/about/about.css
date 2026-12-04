@@ -1,18 +1,18 @@
 /* /about: the art of Our Table. Everything sits on the table's paper (curation.css sets the page
-   background) and every visible word is in Caveat, the table's hand. Seat A is coral, seat B cobalt. */
+   background) and every visible word is in Libre Caslon Text (§1.3). Seat A is coral, seat B cobalt. */
 .about-page, .about-viewer {
   --about-ink: #33281f;
   --about-muted: #5b5348;
   --about-coral: #a8402f;
   --about-cobalt: #1f3d86;
   --about-blue: #2c55b5;
-  font-family: var(--font-caveat), cursive;
+  font-family: var(--font-serif), var(--font-mr), Georgia, serif;
   color: var(--about-ink);
 }
 .about-page { padding-block: 40px 56px; overflow-x: clip; }
 .about-page button { font: inherit; color: inherit; }
 .about-page p { margin: 0; font-size: 24px; line-height: 1.3; }
-.about-page h1, .about-page h2, .about-page h3 { font-family: var(--font-caveat), cursive; font-weight: 600; letter-spacing: 0; line-height: 1; color: var(--about-cobalt); }
+.about-page h1, .about-page h2, .about-page h3 { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-weight: 400; letter-spacing: 0; line-height: 1; color: #8C3A1C; }
 .about-coral { color: var(--about-coral); }
 .about-cobalt { color: var(--about-cobalt); }
 
@@ -93,11 +93,11 @@
 .about-piece.is-note, .about-viewer-art.is-note { position: relative; container-type: inline-size; }
 .about-note-text {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  padding: 13% 14% 16%; text-align: center; font-family: var(--font-caveat), cursive;
+  padding: 13% 14% 16%; text-align: center; font-family: var(--font-serif), var(--font-mr), Georgia, serif;
   font-size: 9.6cqi; font-weight: 500; line-height: 1.04; color: #33281f; pointer-events: none;
 }
 
-/* ---- The plates: each seat's plate white, then in colour; the shared plate empty, then painted ---- */
+/* ---- The plates: each seat's coloured plate (build board v44 §1.1); the shared plate empty, then painted ---- */
 .about-plates { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 28px; align-items: center; }
 .about-plate-pair { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
 .about-plate-pair .about-piece { width: 112%; }
@@ -106,6 +106,8 @@
 .about-page .about-plate-pair p, .about-page .about-plate-shared > p { grid-column: 1 / -1; margin-top: 12px; text-align: center; font-size: 22px; color: var(--about-muted); }
 .about-plate-pair-a p { color: var(--about-coral); }
 .about-plate-pair-b p { color: var(--about-cobalt); }
+.about-plate-pair-a, .about-plate-pair-b { grid-template-columns: 1fr; justify-items: center; }
+.about-plate-pair-a .about-piece, .about-plate-pair-b .about-piece { width: 92%; }
 .about-name-line { width: 90%; margin: 14px auto 0; cursor: zoom-in; }
 
 /* ---- The frames, hung in a row ---- */
@@ -136,14 +138,16 @@
 
 /* ---- The way on: three post-its ---- */
 .about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 28px; margin-top: 72px; }
+/* Each link is written on a post-it: the drawing at its own proportions (build board v44 §1.5). */
 .about-links a {
-  display: grid; place-items: center; width: 168px; aspect-ratio: 266 / 216; padding: 14px 18px 22px;
-  background: center / 100% 100% no-repeat; text-align: center; text-decoration: none;
-  font-size: 28px; font-weight: 600; line-height: 1.05; color: #33281f; transition: transform 200ms ease-out;
+  display: grid; width: 168px; text-align: center; text-decoration: none;
+  font-size: 28px; font-weight: 400; line-height: 1.05; color: #33281f; transition: transform 200ms ease-out;
 }
-.about-links a:nth-child(1) { background-image: url("../../../public/table/ot_note_seatA_2-q2.webp"); rotate: -4deg; }
-.about-links a:nth-child(2) { background-image: url("../../../public/table/ot_note_seatB_2-q2.webp"); aspect-ratio: 224 / 223; rotate: 3deg; }
-.about-links a:nth-child(3) { background-image: url("../../../public/table/ot_note_seatA_4-q4.webp"); aspect-ratio: 284 / 257; rotate: -2deg; }
+.about-links a > * { grid-area: 1 / 1; }
+.about-link-words { display: grid; place-items: center; padding: 12% 12% 16%; }
+.about-links a:nth-child(1) { rotate: -4deg; }
+.about-links a:nth-child(2) { rotate: 3deg; }
+.about-links a:nth-child(3) { rotate: -2deg; }
 .about-links a:hover { transform: translateY(-4px); }
 .about-links a:focus-visible { outline: 3px dashed var(--about-blue); outline-offset: 4px; }
 

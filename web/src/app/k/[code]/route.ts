@@ -12,14 +12,17 @@ function dishName(code: string) {
 // The page a phone opens from the table's QR code: the painted dish, one line, and how to keep it.
 // It's reached from other devices on the same network by its random code, so it has no other checks.
 // The code is checked against [0-9a-f]{32} before it goes into the page.
-const style = `@font-face{font-family:Caveat;src:url(/k/font) format("truetype");font-weight:400 700;font-display:swap}
-*{box-sizing:border-box}
+// Libre Caslon Text, the table's serif (build board v44 §1.3), from Google Fonts: the phone has its own
+// connection; without one, Georgia stands in.
+const fonts = `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&display=swap">`;
+const style = `*{box-sizing:border-box}
 html{background:#ead9c4 url(/table/ot_background.webp) center/520px repeat}
-body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 40px;color:#252923;font:21px/1.4 Caveat,cursive;text-align:center}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 40px;color:#252923;font:21px/1.4 'Libre Caslon Text',Georgia,serif;text-align:center}
 img{display:block;width:min(100%,480px);height:auto;-webkit-touch-callout:default}
-h1{margin:20px 0 0;padding:0 18px 12px;font:600 clamp(34px,9vw,44px)/1.1 Caveat,cursive;color:#1f3d86;background:url(/table/ot_shared_name-line.webp) center bottom/100% auto no-repeat}
+h1{margin:20px 0 0;padding:0 18px 12px;font:700 clamp(34px,9vw,44px)/1.1 'Libre Caslon Text',Georgia,serif;color:#8C3A1C;background:url(/table/ot_shared_name-line.webp) center bottom/100% auto no-repeat}
 p{margin:12px 0 0;color:#5d554a}
-a{display:inline-block;margin-top:22px;padding:10px 22px;border-radius:99px;background:#2c55b5;color:#fff;font-size:15px;text-decoration:none}
+a{position:relative;display:inline-block;margin-top:22px;padding:10px 22px;border-radius:99px;background:#2c55b5;color:#fff;font-size:15px;text-decoration:none}
+a::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,64px);height:max(100%,64px);translate:-50% -50%}
 a:focus-visible{outline:3px solid #1f3d86;outline-offset:3px}`;
 
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -35,7 +38,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
 }
 
 const head = (title: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#ead9c4"><title>${title}</title><style>${style}</style></head>`;
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#ead9c4"><title>${title}</title>${fonts}<style>${style}</style></head>`;
 
 const page = (html: string, status = 200) => new Response(html, {
   status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },

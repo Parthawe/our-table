@@ -24,7 +24,7 @@ test("only loopback socket addresses count as the table computer", () => {
 });
 
 test("other devices may open only keepsake pages and the files those pages load", () => {
-  for (const target of [`/k/${code}`, `/k/${code}/image`, "/k/font", "/table/ot_background.webp", "/table/ot_shared_name-line.webp", `/k/${code}?from=qr`]) {
+  for (const target of [`/k/${code}`, `/k/${code}/image`, "/table/ot_background.webp", "/table/ot_shared_name-line.webp", `/k/${code}?from=qr`]) {
     assert.equal(openToNetwork("GET", target), true, target);
     assert.equal(openToNetwork("HEAD", target), true, target);
   }
@@ -83,11 +83,10 @@ test("a running server refuses live routes from the network even with Host: loca
     assert.equal((await call(lanAddress!, port, "GET", "/operator", { host: `localhost:${port}` })).status, 403);
     assert.equal((await call(lanAddress!, port, "GET", `/k/${code}`)).status, 200);
     assert.equal((await call(lanAddress!, port, "GET", `/k/${code}/image`)).status, 200);
-    assert.equal((await call(lanAddress!, port, "GET", "/k/font")).status, 200);
 
     // The table computer itself still reaches every route.
     assert.equal((await call("127.0.0.1", port, "GET", "/api/live/status")).status, 200);
-    assert.deepEqual(reached, [`GET /k/${code}`, `GET /k/${code}/image`, "GET /k/font", "GET /api/live/status"]);
+    assert.deepEqual(reached, [`GET /k/${code}`, `GET /k/${code}/image`, "GET /api/live/status"]);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
