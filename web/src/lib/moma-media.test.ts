@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { finishOrder, kindGroup, momaImage, momaPage, ofOurTime, timeBased, workYear } from "./moma-media.ts";
+import { finishOrder, kindGroup, momaDisplayImage, momaImage, momaPage, ofOurTime, timeBased, workYear } from "./moma-media.ts";
+
+test("a frame may also show moma.org's own media, never another page or host", () => {
+  assert.equal(momaDisplayImage("https://www.moma.org/media/abc.jpg?sha=1"), "https://www.moma.org/media/abc.jpg");
+  assert.equal(momaDisplayImage("https://api.moma.org/x.jpg"), "https://api.moma.org/x.jpg");
+  for (const bad of ["https://www.moma.org/x.jpg", "http://www.moma.org/media/x.jpg", "https://moma.org.evil.example/media/x.jpg", "https://www.moma.org:444/media/x.jpg", 7])
+    assert.equal(momaDisplayImage(bad), null, String(bad));
+});
 
 test("only https api.moma.org images pass, stripped of query and fragment", () => {
   assert.equal(momaImage("https://api.moma.org/Images/Size1/Images/1772_2001.jpg"), "https://api.moma.org/Images/Size1/Images/1772_2001.jpg");

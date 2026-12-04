@@ -88,7 +88,7 @@ export function FinishExplore(props: {
   }, [cards, focus]);
 
   // The loop: she taps the cocoa pod and he the lunchbox; then each opens the first MoMA work, with its
-  // arrows into both stories; each swipes to the next; the cards close; again.
+  // arrows into both stories; each swipes to the next, and the next; the cards close; again.
   const demoPaused = props.demo?.paused ?? false;
   const demoOn = !!props.demo && phase === "explore";
   const pausedRef = useRef(demoPaused);
@@ -108,6 +108,7 @@ export function FinishExplore(props: {
       [1400, set("B", { kind: "work", index: 0 })],
       [9000, set("A", { kind: "work", index: 0 })],
       ...(works.length > 1 ? [[1200, set("B", { kind: "work", index: 1 })], [7000, set("A", { kind: "work", index: 1 })]] as [number, () => void][] : []),
+      ...(works.length > 2 ? [[1200, set("B", { kind: "work", index: 2 })], [7000, set("A", { kind: "work", index: 2 })]] as [number, () => void][] : []),
     ];
     let step = 0, left = 0;
     const timer = window.setInterval(() => {

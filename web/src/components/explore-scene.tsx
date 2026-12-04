@@ -5,7 +5,7 @@ import type { CaptionLang } from "../lib/captions";
 import { EXPLORE_UI, inLang, translationJobs, type ExploreDrafts, type ExploreText, type Versions } from "../lib/explore-texts";
 import type { MomaWork, PlateShape, Slot } from "../lib/live-types";
 import { MAX_CAPTION_CHARS } from "../lib/captions";
-import { finishOrder, momaImage, workKind } from "../lib/moma-media";
+import { finishOrder, momaDisplayImage, workKind } from "../lib/moma-media";
 import type { Translate } from "./caption-card";
 import { tableArt } from "./facing-setting";
 import { SymbolDoodle } from "./symbol-doodle";
@@ -80,7 +80,7 @@ function Faced({ seat, cx, cy, w, h, className = "", lang, children }: {
 // otherwise), the frame in one of three browns.
 type Aspect = keyof typeof FRAMES;
 function PlainFrame({ work, tone, aspect, onAspect }: { work: MomaWork; tone: number; aspect: Aspect; onAspect: (aspect: Aspect) => void }) {
-  const image = momaImage(work.thumbnail);
+  const image = momaDisplayImage(work.thumbnail);
   const frame = FRAMES[aspect];
   return <div className="fx-pframe" style={{ width: frame.w, height: frame.h }}>
     <div className="fx-pframe-art" style={{ inset: frame.inset }}>

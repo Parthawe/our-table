@@ -58,6 +58,21 @@ export function finishOrder<T extends { year?: number | null; thumbnail: string 
 }
 
 // Images only from api.moma.org over https, with no port, credentials, query or fragment.
+// What a frame may show: an API image (momaImage), or moma.org's own media, which the replay's works
+// use (replay-works.ts, taken from MoMA's collection pages). Anything from the API itself stays on
+// api.moma.org.
+export function momaDisplayImage(value: unknown): string | null {
+  const api = momaImage(value);
+  if (api || typeof value !== "string") return api;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.hostname !== "www.moma.org" || !url.pathname.startsWith("/media/") || url.port || url.username || url.password) return null;
+    url.search = "";
+    url.hash = "";
+    return url.href;
+  } catch { return null; }
+}
+
 export function momaImage(value: unknown): string | null {
   if (typeof value !== "string") return null;
   try {
