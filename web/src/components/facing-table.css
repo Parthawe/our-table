@@ -628,3 +628,9 @@
 .is-tall .caption-slot { bottom: calc(594 * var(--u)); }
 /* Board 10: the naming bubble lies over the inner part of the seat plate, so it moves with the setting. */
 .facing-table.is-tall.is-scene-naming .seat-bubble { top: calc(var(--half-h) / 2 - 191 * var(--u) + var(--seat-shift)); }
+
+/* The replay's Pause, for filming: every animation on the table holds still. */
+.facing-table.is-paused *, .facing-table.is-paused *::before, .facing-table.is-paused *::after { animation-play-state: paused !important; }
+/* Replaying a scene runs the replay quickly up to it, behind this cover. */
+.replay-rewind { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #ead9c4 url(/table/ot_background.webp) center/520px repeat; color: #27261F; font: 400 22px/1.3 var(--font-serif, "Libre Caslon Text"), Georgia, serif; }
+.facing-replay-label button:disabled { opacity: .45; }
