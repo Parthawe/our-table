@@ -253,11 +253,11 @@
 
 /* ---- Finished (storyboard 10): the plate to the left with its name, the MoMA work framed to the right. ---- */
 /* One plate the whole way through: from the reveal to the end it stays at the centre and only grows a
-   little to the board's 320 px on its 1440 × 900 stage (finish-explore scales that stage to the
+   little to the board's 360 px on its 1440 × 900 stage (finish-explore scales that stage to the
    screen). The finish draws no second copy; it lays the mat, symbols and columns around this one. */
 .facing-table.is-finished .shared-centre { z-index: 4; --stage: min(100vw / 1440, 100vh / 900); }
 .facing-table.is-tall:not(.is-side).is-finished .shared-centre { --stage: min(100vw / 900, 100vh / 1440); }
-.facing-table.is-finished .shared-plate { width: calc(320px * var(--stage)); translate: -50% -50%; }
+.facing-table.is-finished .shared-plate { width: calc(360 * var(--stage)); translate: -50% -50%; }
 .facing-table.is-finished.is-focusing .shared-plate { opacity: 0; transition: opacity 250ms ease-out; }
 .finished-card { position: absolute; inset: 0; pointer-events: none; animation: fade-in 700ms ease-out 300ms both; }
 .finished-words { position: absolute; left: calc(50% - 290 * var(--u)); top: calc(50% + 58 * var(--u)); width: calc(560 * var(--u)); translate: -50% 0; text-align: center; }

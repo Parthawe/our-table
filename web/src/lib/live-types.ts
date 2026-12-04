@@ -73,7 +73,14 @@ export type MomaWork = {
   // From the catalogue entry (lib/moma-media.ts). Missing on works stored before they existed.
   kind?: string;
   year?: number | null;
+  // Scene 11 (build board §3.3): how the work meets each seat's story, one line of why, and the same
+  // words in Marathi, written in the same call so nothing waits on a translation. Claude's picks only.
+  linkA?: WorkLink;
+  linkB?: WorkLink;
+  why?: string;
+  mr?: { title: string; labelA: string; labelB: string; why: string };
 };
+export type WorkLink = { detailInWork: string; detailInStory: string; label: string };
 
 export type CollectionSearch = { term: string; component_id: string };
 // fallback says how far the search had to go: the stories' mood words, broad terms, or a stored work.

@@ -366,3 +366,21 @@ test("Claude's mood picks are marked mood and never point at one food", () => {
   const picks = acceptPicks({ picks: [{ object_number: "M1", linked_component_id: "fish", connection: "A print of a family, for two stories of being cooked for." }] }, pool, plateFoods, "mood");
   assert.deepEqual(picks.map((item) => [item.objectNumber, item.match, item.linked_component_id, item.term]), [["M1", "mood", "", "family"]]);
 });
+
+test("a pick carries scene 11's links and Marathi, trimmed to the board's lengths, or none when a part is missing", () => {
+  const pool = pickPool([{ search: { term: "kitchen", component_id: "" }, works: [work("V1", "Video"), work("V2", "Video")] }]);
+  const link = (label: string) => ({ detailInWork: "kitchen, in its name", detailInStory: "her father's Sunday stove", label });
+  const [full, bare] = acceptPicks({ picks: [
+    { object_number: "V1", linked_component_id: "", connection: "For the left seat's aunt: a 1998 video.",
+      linkA: link("one two three four five six seven eight nine ten eleven"), linkB: link("A kitchen like his mother's"),
+      why: "Two kitchens, one table.", mr: { title: "स्वयंपाकघर", labelA: "अ", labelB: "ब", why: "दोन स्वयंपाकघरं." } },
+    { object_number: "V2", linked_component_id: "", connection: "Plain.", linkA: link(""), linkB: link("x"), why: "y", mr: { title: "", labelA: "", labelB: "", why: "" } },
+  ] }, pool, plateFoods);
+  assert.equal(full.linkA?.label, "one two three four five six seven eight nine");
+  assert.equal(full.linkB?.label, "A kitchen like his mother's");
+  assert.equal(full.why, "Two kitchens, one table.");
+  assert.deepEqual(full.mr, { title: "स्वयंपाकघर", labelA: "अ", labelB: "ब", why: "दोन स्वयंपाकघरं." });
+  assert.equal(bare.linkA, undefined, "an empty label means no arrows");
+  assert.equal(bare.mr, undefined);
+  assert.equal(bare.connection, "Plain.");
+});
