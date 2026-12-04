@@ -34,9 +34,10 @@ export type FlowState = {
   index: number; // the note both seats are on
   slid: Record<Slot, boolean>; // who has slid the current note away
   heard: Record<Slot, boolean>; // whose voice the table has heard on the current note
-  turn: Slot | null; // on a spoken question, whose turn it is to talk (A first); otherwise null
+  turn: Slot | null; // on a spoken question, whose turn it is to talk (`first` first); otherwise null
+  first: Slot; // who talks first on each spoken question: A at the table; B in the replay, as in the film
 };
-export const startFlow = (index = 0): FlowState => ({ index, slid: { A: false, B: false }, heard: { A: false, B: false }, turn: NOTES[index]?.spoken ? "A" : null });
+export const startFlow = (index = 0, first: Slot = "A"): FlowState => ({ index, slid: { A: false, B: false }, heard: { A: false, B: false }, turn: NOTES[index]?.spoken ? first : null, first });
 
 export type SlideContext = {
   micOn: boolean; // the safety net only applies while the microphone can hear
@@ -61,13 +62,13 @@ export function canSlide(state: FlowState, seat: Slot, context: SlideContext) {
 export function slide(state: FlowState, seat: Slot, context: SlideContext): FlowState {
   if (!canSlide(state, seat, context)) return state;
   const slid = { ...state.slid, [seat]: true };
-  if (slid.A && slid.B) return startFlow(state.index + 1);
+  if (slid.A && slid.B) return startFlow(state.index + 1, state.first);
   // On a spoken question the turn passes to the other person.
   return { ...state, slid, turn: state.turn ? (seat === "A" ? "B" : "A") : null };
 }
 
 // Parth's hidden key: both seats move on one note, whatever the safety net says.
-export const advance = (state: FlowState): FlowState => startFlow(Math.min(state.index + 1, NOTES.length));
+export const advance = (state: FlowState): FlowState => startFlow(Math.min(state.index + 1, NOTES.length), state.first);
 
 export function hear(state: FlowState, seat: Slot): FlowState {
   return state.heard[seat] ? state : { ...state, heard: { ...state.heard, [seat]: true } };
