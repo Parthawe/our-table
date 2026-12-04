@@ -5,7 +5,8 @@
 .seat-consent, .caption-slot {
   --ink: #27261F; --paper: #FBFAF5; --muted: #69675A;
   --serif: var(--font-serif, "Libre Caslon Text"), Georgia, serif;
-  --sans: var(--font-sans, "Inter"), system-ui, sans-serif;
+  /* Inter has no Devanagari: a Marathi word inside a small label ("Parth · मराठी → English") falls to Tiro. */
+  --sans: var(--font-sans, "Inter"), var(--font-mr, "Tiro Devanagari Marathi"), system-ui, sans-serif;
   --mr: var(--font-mr, "Tiro Devanagari Marathi"), var(--font-serif, "Libre Caslon Text"), serif;
 }
 .seat-consent [lang="mr"], .caption-slot [lang="mr"] { font-family: var(--mr); }
@@ -46,13 +47,13 @@
 .consent-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(12 * var(--u)) calc(22 * var(--u)); }
 .consent-allow {
   min-height: calc(64 * var(--u)); padding: 0 calc(38 * var(--u)); border: 0; border-radius: 99px; background: var(--seat); color: #fff;
-  font: 700 calc(26 * var(--u)) / 1 var(--serif);
+  font: 400 calc(26 * var(--u)) / 1 var(--serif);
 }
 .consent-skip {
   min-height: calc(64 * var(--u)); padding: 0 calc(10 * var(--u)); border: 0; background: none; color: var(--ink);
-  font: 700 calc(22 * var(--u)) / 1 var(--serif); text-decoration: underline; text-underline-offset: 0.18em;
+  font: 400 calc(22 * var(--u)) / 1 var(--serif); text-decoration: underline; text-underline-offset: 0.18em;
 }
-.consent-waiting { margin: 0; min-height: calc(64 * var(--u)); display: grid; place-items: center; font: 700 calc(24 * var(--u)) / 1.2 var(--serif); color: var(--seat); }
+.consent-waiting { margin: 0; min-height: calc(64 * var(--u)); display: grid; place-items: center; font: 400 calc(24 * var(--u)) / 1.2 var(--serif); color: var(--seat); }
 
 /* Staff's microphone check keeps the earlier centred overlay (facing-table.css .mic-overlay). */
 

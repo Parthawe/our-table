@@ -62,7 +62,7 @@
 .fx-close { position: absolute; top: 12px; right: 16px; font-size: 20px !important; text-decoration: underline; }
 
 /* The credits link, small, out of the way */
-.finished-card .finished-credits { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 7; font-size: 16px; pointer-events: auto; }
+.finished-card .finished-credits { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 7; font-size: 16px; font-weight: 400; pointer-events: auto; }
 
 @keyframes fx-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {

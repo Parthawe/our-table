@@ -43,7 +43,10 @@ const SYMBOL = 92;
 
 // Each side's column: at its edge, toward one end (the keep note waits at the other end); the fact cards
 // open between the column and the mat.
-const COLUMN = { A: { cx: 230, cy: 390 }, B: { cx: 1210, cy: 510 }, depth: 430 } as const;
+// Board 11: the column's centre is 215 px from each edge, 800 long and 360 deep. The board centres it at
+// 450; here it sits 65 px toward one end of that edge, because the keep note (not on the board) needs the
+// corner at the other end and would otherwise lie on the last frame.
+const COLUMN = { A: { cx: 215, cy: 385 }, B: { cx: 1225, cy: 515 }, length: 800, depth: 360 } as const;
 const FACT_CX = { A: 340, B: 1100 } as const;
 
 // The three frames, three browns (instructions §2 scene 11), and their tilts in the quiet row.
@@ -279,7 +282,7 @@ export function ExploreScene(props: {
     {SEATS.map((seat) => {
       const card = cards[seat];
       const ui = EXPLORE_UI[langs[seat]];
-      return <Faced key={seat} seat={seat} cx={COLUMN[seat].cx} cy={COLUMN[seat].cy} w={720} h={COLUMN.depth} className="fx-side" lang={langs[seat]}>
+      return <Faced key={seat} seat={seat} cx={COLUMN[seat].cx} cy={COLUMN[seat].cy} w={COLUMN.length} h={COLUMN.depth} className="fx-side" lang={langs[seat]}>
         <div className="fx-namecard">
           <p className="fx-dishname">{name || ui.untitled}</p>
           {say("ingredients", seat) && <p className="fx-ingredients">{say("ingredients", seat)}</p>}
