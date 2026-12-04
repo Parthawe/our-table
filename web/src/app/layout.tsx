@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
+import { Kalam } from "next/font/google";
 import "./globals.css";
 import "./curation.css";
 import { SiteChrome, SiteFooter } from "../components/site-notice";
@@ -12,6 +13,16 @@ const caveat = localFont({
   weight: "400 700",
   display: "swap",
   variable: "--font-caveat",
+});
+// Live captions and the language choice show Marathi, which Caveat can't draw. Kalam is a handwritten
+// Devanagari face (Indian Type Foundry, SIL OFL); only its Devanagari letters are loaded, and only on
+// a page that shows some, so Latin text stays Caveat.
+const kalam = Kalam({
+  subsets: ["devanagari"],
+  weight: ["400", "700"],
+  display: "swap",
+  preload: false,
+  variable: "--font-devanagari",
 });
 
 export const metadata: Metadata = {
@@ -25,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={caveat.variable}>
+    <html lang="en" className={`${caveat.variable} ${kalam.variable}`}>
       <body>
         <SiteChrome>
           <a className="skip-link" href="#main">Skip to content</a>

@@ -3,6 +3,7 @@ import { drawElements, type FoodElement } from "../server/food-art.ts";
 import { doodleFor } from "../server/symbol-doodles.ts";
 import type { Composition, LiveStatus, MotifKey, SavedPlate, Slot, StoryLayer } from "./live-types.ts";
 import type { TableBackend } from "./table-backend.ts";
+import type { CaptionLang } from "./captions.ts";
 
 // The demo replay at /table-mode?replay=1: one complete test encounter played from authored data, as a
 // backup if the live table fails. Nothing here calls Claude, MoMA, speech or the local server, and
@@ -22,6 +23,21 @@ export const replayNews = {
   A: "I finally got my bike fixed and rode it to the park by the river this morning.",
   B: "My sister called from the airport. She's moving back, and her cat is coming on the plane too.",
 } as const;
+
+// Live captions in the replay, from the team's build board (December 3): the left seat speaks English
+// and reads English, the right seat speaks Marathi and reads Marathi. Each line shows on the listener's
+// card, `at` milliseconds into that speaker's turn. No call is made. The Marathi lines are the board's
+// drafts, still to be checked by a Marathi speaker. The board's English source for the first line:
+// "My dad's fried fish, in tomato sauce and coconut. His dream was to be a chef."
+export const replayLangs: Record<Slot, CaptionLang> = { A: "en", B: "mr" };
+export const replayCaptions: { note: "q2" | "q3" | "q4"; speaker: Slot; at: number; text: string }[] = [
+  { note: "q2", speaker: "A", at: 500, text: "माझ्या बाबांचा तळलेला मासा, टोमॅटो आणि नारळाच्या रश्श्यात. त्यांचं स्वप्न शेफ होण्याचं होतं." },
+  { note: "q2", speaker: "B", at: 200, text: "Did he make this dish up himself?" },
+  { note: "q2", speaker: "B", at: 1700, text: "Vegetable Maggi. My mom used to chop peas and carrots into it so I'd eat something healthy." },
+  { note: "q3", speaker: "A", at: 400, text: "मी नुकतीच माझ्या स्वतःच्या घरात राहायला आले. तिथे मी पहिल्यांदा बाबांचा मासा बनवला." },
+  { note: "q4", speaker: "A", at: 400, text: "त्याची आई गुपचूप भाज्या घालायची, म्हणजे तो नीट खाईल." },
+  { note: "q4", speaker: "B", at: 400, text: "That cooking was her dad's dream, and he still gives it to his family every day." },
+];
 
 // What Claude would return for the replay's answers (storyboard v3): symbols drawn as line doodles
 // (here the table's own, so the replay shows the drawings the live table falls back on), the cue line

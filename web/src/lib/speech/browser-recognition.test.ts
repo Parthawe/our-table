@@ -109,3 +109,51 @@ test("a recognizer that never starts gives up after the start timeout, so the tu
   made!.onend?.();
   assert.equal(made!.starts, 1, "a late end doesn't restart it");
 });
+
+test("live captions: the recognizer restarts in the speaker's language and keeps the turn's words", async () => {
+  FakeRecognition.all = [];
+  const capture = new SpeechCapture({ openInput: async (id) => new MockInput(id), post: mockServer().post,
+    socket: mockSocketFactory, recognition: create, lang: "en-US" });
+  capture.setEngine("browser");
+  try {
+    await capture.listenIn("en-US");
+    await capture.startTurn("meal_a", "A");
+    assert.equal(FakeRecognition.all[0].lang, "en-US");
+    FakeRecognition.all[0].hear("My dad's fried fish.", true);
+    await capture.listenIn("mr-IN"); // the turn passes to someone who speaks Marathi
+    await tick();
+    assert.equal(FakeRecognition.all.length, 2);
+    assert.equal(FakeRecognition.all[0].stopped, true);
+    assert.equal(FakeRecognition.all[1].lang, "mr-IN");
+    assert.equal(capture.getSnapshot().state, "recording");
+    assert.equal(capture.getSnapshot().turn, "meal_a");
+    FakeRecognition.all[1].hear("व्हेजिटेबल मॅगी.", true);
+    assert.deepEqual(capture.getSnapshot().segments.map((item) => [item.seq, item.text]), [[1, "My dad's fried fish."], [2, "व्हेजिटेबल मॅगी."]]);
+    await capture.listenIn("mr-IN"); // the same language again changes nothing
+    assert.equal(FakeRecognition.all.length, 2);
+  } finally { await capture.stopAll(); }
+});
+
+test("live captions: someone who said no to the microphone isn't listened to on their turn", async () => {
+  FakeRecognition.all = [];
+  const capture = new SpeechCapture({ openInput: async (id) => new MockInput(id), post: mockServer().post,
+    socket: mockSocketFactory, recognition: create, lang: "en-US" });
+  capture.setEngine("browser");
+  try {
+    await capture.listenIn(null); // A goes first and chose "Continue without it"
+    await capture.startTurn("meal_a", "A");
+    assert.equal(FakeRecognition.all.length, 0);
+    assert.equal(capture.getSnapshot().state, "off");
+    await capture.startTurn("meal_a", "A"); // the table's recovery doesn't start it either
+    assert.equal(FakeRecognition.all.length, 0);
+    await capture.listenIn("es-ES"); // B's turn, in Spanish
+    assert.equal(FakeRecognition.all.length, 1);
+    assert.equal(FakeRecognition.all[0].lang, "es-ES");
+    assert.equal(capture.getSnapshot().state, "recording");
+    await capture.listenIn(null); // and back to A
+    await tick();
+    assert.equal(FakeRecognition.all[0].stopped, true);
+    assert.equal(capture.getSnapshot().state, "off");
+    assert.equal(FakeRecognition.all.length, 1);
+  } finally { await capture.stopAll(); }
+});

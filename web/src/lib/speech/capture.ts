@@ -94,6 +94,12 @@ export class SpeechCapture {
   deviceId: string | null = null;
   swapped = false;
   engine: SpeechEngine = "deepgram";
+  // The browser recognizer's language for the person speaking now (live captions: each seat chooses
+  // its own). null: that person said no to the microphone, so the recognizer doesn't listen on their
+  // turn. undefined until set: the language given in deps.
+  private lang: string | null | undefined;
+  private paused = false; // a turn is open, but not listening because lang is null
+  private streamLang = ""; // the language the current browser stream was opened with
 
   constructor(deps: CaptureDeps) { this.deps = deps; }
 
@@ -108,6 +114,30 @@ export class SpeechCapture {
 
   setDevice(deviceId: string | null) { this.deviceId = deviceId; }
   setEngine(engine: SpeechEngine) { this.engine = engine; }
+
+  // Live captions: the browser recognizer listens in one language at a time, so when the turn passes
+  // to someone who speaks another, it is restarted in theirs (keeping every phrase so far). null stops
+  // it listening until the next call with a language. Deepgram streams are left as they are.
+  async listenIn(lang: string | null) {
+    if (lang === this.lang) return;
+    this.lang = lang;
+    await this.relisten();
+  }
+
+  private async relisten() {
+    const { turn, seat, state } = this.snap;
+    if (this.engine !== "browser" || !turn || !seat || this.failState) return;
+    const generation = this.generation;
+    if (this.stream) {
+      const want = this.lang === null ? null : this.lang ?? this.deps.lang ?? "en-US";
+      if (state !== "recording" || this.streamLang === want) return;
+      await this.closeStream(true);
+      if (generation !== this.generation || this.stream || this.failState) return;
+    } else if (!this.paused) return; // starting (it checks the language once open), or no turn open
+    this.paused = false;
+    this.set({ state: "off", interim: "" });
+    await this.startTurn(turn, seat);
+  }
 
   setSwapped(swapped: boolean) {
     this.swapped = swapped;
@@ -142,6 +172,13 @@ export class SpeechCapture {
     if (this.snap.turn === turn && (this.snap.state === "starting" || this.snap.state === "recording")) return;
     if (this.snap.failure) return;
     const sameTurn = this.snap.turn === turn;
+    if (this.engine === "browser" && this.lang === null) {
+      // The person speaking now said no to the microphone: the turn is open, nothing is heard.
+      this.paused = true;
+      this.set({ state: "off", turn, seat, interim: "", notice: "", ...(sameTurn ? {} : { segments: [], correction: null }) });
+      return;
+    }
+    this.paused = false;
     this.set({
       state: "starting", turn, seat, interim: "", notice: "",
       ...(sameTurn ? {} : { segments: [], correction: null }),
@@ -209,8 +246,10 @@ export class SpeechCapture {
     const create = this.deps.recognition;
     if (!create) { this.fail({ kind: "speech", message: "This browser has no speech recognition. Use Chrome, or type instead." }); return; }
     const last = this.snap.segments.at(-1)?.seq ?? 0;
+    const lang = this.lang ?? this.deps.lang ?? "en-US";
+    this.streamLang = lang;
     const stream: BrowserTurnStream = new BrowserTurnStream({
-      create, lang: this.deps.lang ?? "en-US", firstSeq: last + 1,
+      create, lang, firstSeq: last + 1,
       onInterim: (interim) => { if (generation === this.generation && this.stream === stream) this.set({ interim }); },
       onFinal: (segment) => { if (generation === this.generation && (this.stream === stream || this.finishingStream === stream)) this.set({ segments: [...this.snap.segments, segment] }); },
       onDrop: (reason) => { if (this.stream === stream) this.fail({ kind: "speech", message: reason }, "interrupted"); },
@@ -235,6 +274,8 @@ export class SpeechCapture {
     await input.setChannel(channelFor(this.snap.seat ?? "A", input.channelCount, this.swapped));
     if (this.stream !== stream) return;
     this.set({ state: "recording" });
+    // The turn passed to someone else while this stream was starting.
+    if (this.lang !== undefined && this.lang !== lang) await this.relisten();
   }
 
   // Opens a correction over everything finalized so far. Segments finalized later are kept after it.
@@ -250,6 +291,7 @@ export class SpeechCapture {
   // Done: stop sending this seat's audio, drain every final segment, settle the budget, and return the
   // turn's words. The microphone stays open for the next turn unless stopAll follows.
   async finishTurn() {
+    this.paused = false;
     const generation = this.generation;
     await this.closeStream(true);
     if (generation !== this.generation) return "";
@@ -309,6 +351,7 @@ export class SpeechCapture {
   // Used after listening B, on End, Next pair, Start over, Pass, a failure and unmount.
   async stopAll(options: { keepWords?: boolean } = {}) {
     this.generation += 1;
+    this.paused = false;
     this.startup?.abort();
     this.startup = null;
     const finishing = this.finishingStream;
