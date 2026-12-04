@@ -126,33 +126,33 @@ export const REPLAY_WORK_LINKS: Record<string, Links> = {
 // The replay's works since December 4 (replay-works.ts). Seat A is Parth (his mom's Maggi, a ticket home
 // his mom doesn't know about); seat B is Alfonssette (her dad's fried fish, his dream to be a chef, the
 // first thing she cooked in her own apartment). Each why tells one documented fact about who made the
-// work beside the pair's stories, in two lines at most so the open card fits. The Marathi is a draft for
-// Parth to check.
+// work: what the artist did or lived, what the work is or came from, and how it meets the pair's stories,
+// in three lines at most so the open card fits. The Marathi is a draft for Parth to check.
 Object.assign(REPLAY_WORK_LINKS, {
   // Carolina Caycedo, Spiral for Shared Dreams, 2022. MoMA's page: made with four fishing collectives from
   // Mexico; one cooperative was founded by a member's mother and grandmothers.
   "770.2022": {
     linkA: { detailInWork: "“Shared Dreams” in its name", detailInStory: "his ticket home, a surprise for his mom", label: "A shared dream: going home to surprise his mother" },
     linkB: { detailInWork: "fishing nets, in its description", detailInStory: "her dad’s fried fish and his dream of cooking", label: "Nets for the fish her father dreamed of cooking" },
-    why: "Made with Mexican fishing collectives, one founded by a mother and grandmothers.",
+    why: "Caycedo hung cast nets that four Mexican fishing collectives wove and fished with; one member still remembers his grandfather weaving them. A living handed down, like her father’s fish.",
     mr: { title: "सामायिक स्वप्नांसाठी सर्पिल", labelA: "एक सामायिक स्वप्न: आईला सरप्राईज द्यायला घरी जाणं", labelB: "तिच्या बाबांनी शिजवायचं स्वप्न पाहिलेल्या माशासाठी जाळी",
-      why: "मेक्सिकोतल्या मासेमारी गटांसोबत बनवलेलं; एक गट आई आणि आज्यांनी सुरू केला: पुढच्या पिढीला दिलेली स्वप्नं." },
+      why: "कायसेदोने मेक्सिकोतल्या चार मासेमारी गटांनी विणलेली आणि वापरलेली जाळी इथे टांगली; एका सदस्याला आजही आजोबा जाळी विणताना आठवतात. पिढ्यानपिढ्या आलेलं काम, तिच्या बाबांच्या माशासारखं." },
   },
   // Plastic Food "Soba Noodles", c. 1975, made in Kappabashi, Tokyo's street of kitchen and restaurant suppliers.
   "SC6.1977.7": {
     linkA: { detailInWork: "noodles", detailInStory: "his mom’s vegetable Maggi", label: "Noodles made to last, like his mother’s Maggi" },
     linkB: { detailInWork: "plastic food, made in Kappabashi for restaurants", detailInStory: "her dad’s dream to be a chef", label: "A restaurant’s food, the dream her father had" },
-    why: "Plastic noodles for a Tokyo restaurant window, made to last, like a mother’s Maggi.",
+    why: "A workshop in Kappabashi, Tokyo’s kitchen-supply street, made these noodles in plastic for a restaurant window, so people could see the dish before ordering. A meal kept, like his mother’s Maggi.",
     mr: { title: "प्लास्टिकचं अन्न “सोबा नूडल्स”", labelA: "टिकून राहणारे नूडल्स, त्याच्या आईच्या मॅगीसारखे", labelB: "रेस्टॉरंटचं अन्न, तिच्या बाबांचं स्वप्न",
-      why: "टोकियोतल्या रेस्टॉरंटच्या खिडकीसाठी प्लास्टिकचे नूडल्स, कायम टिकणारे, आईच्या मॅगीसारखे." },
+      why: "टोकियोच्या कप्पाबाशी बाजारातल्या एका कारखान्याने रेस्टॉरंटच्या खिडकीसाठी हे प्लास्टिकचे नूडल्स बनवले, म्हणजे ऑर्डर करण्याआधी पदार्थ दिसावा. जपून ठेवलेलं जेवण, आईच्या मॅगीसारखं." },
   },
   // Louise Bourgeois, Overseas Letter, 1943–45, lithograph. She moved from Paris to New York in 1938.
   "241.1992": {
     linkA: { detailInWork: "“Letter” in its name", detailInStory: "the ticket home his mom doesn’t know about yet", label: "A letter overseas, like his ticket home" },
     linkB: { detailInWork: "made 1943–45, far from her family", detailInStory: "the first thing she cooked in her own apartment", label: "Far from home, she cooked her father’s fish" },
-    why: "Bourgeois left Paris for New York in 1938 and made this in the war, far from her family.",
+    why: "Bourgeois grew up in her parents’ tapestry-restoration workshop near Paris and moved to New York in 1938. She made this print during the war, her family an ocean away, like his ticket home.",
     mr: { title: "परदेशी पत्र", labelA: "परदेशातलं पत्र, त्याच्या घरच्या तिकिटासारखं", labelB: "घरापासून दूर, तिने बाबांचा मासा शिजवला",
-      why: "बूर्ज्वा 1938 मध्ये पॅरिसहून न्यूयॉर्कला आल्या आणि युद्धकाळात, कुटुंबापासून दूर, हे बनवलं." },
+      why: "बूर्ज्वा पॅरिसजवळ आई-वडिलांच्या गालिचे दुरुस्तीच्या कारखान्यात वाढल्या आणि 1938 मध्ये न्यूयॉर्कला आल्या. युद्धकाळात, कुटुंब समुद्रापलीकडे असताना, त्यांनी हे बनवलं, त्याच्या घरच्या तिकिटासारखं." },
   },
 } satisfies Record<string, Links>);
 

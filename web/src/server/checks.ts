@@ -219,7 +219,7 @@ export const pickSchema = z.object({
     // Scene 11 (build board §3.3): the arrows from the work to each story, the why-line, and Marathi.
     linkA: workLinkSchema.describe("How the work meets the left seat's story"),
     linkB: workLinkSchema.describe("How the work meets the right seat's story"),
-    why: z.string().describe("One sentence of at most 24 words to both people: why this work belongs with their two stories together. Sentimental and specific, never a literal object match."),
+    why: z.string().describe("Two or three short sentences, at most 36 words: what the artist did or lived, what this work is or came from, and the detail in the pair's stories it meets. Only documented facts; never a literal object match."),
     mr: z.object({
       title: z.string().describe("The work's name in Marathi (Devanagari); names of people and brands kept as they are"),
       labelA: z.string().describe("linkA.label in Marathi"),
@@ -235,16 +235,16 @@ type LinkKeys = "linkA" | "linkB" | "why" | "mr";
 export type LoosePicks = { picks: (Omit<RawPick, LinkKeys> & Partial<Pick<RawPick, LinkKeys>>)[] };
 
 const words = (text: string, max: number) => text.trim().replace(/\s+/g, " ").split(" ").slice(0, max).join(" ");
-// Scene 11's links for one pick, trimmed to the board's lengths (labels 9 words, why 24), or nothing
+// Scene 11's links for one pick, trimmed to the card's lengths (labels 9 words, why 36), or nothing
 // when Claude left a label or the why-line empty.
 export function pickLinks(pick: Partial<Pick<RawPick, LinkKeys>>): Pick<MomaWork, LinkKeys> {
   const link = (value: RawPick["linkA"] | undefined) => value && value.label.trim()
     ? { detailInWork: words(value.detailInWork, 20), detailInStory: words(value.detailInStory, 20), label: words(value.label, 9) } : null;
   const linkA = link(pick.linkA), linkB = link(pick.linkB);
-  const why = pick.why ? words(pick.why, 24) : "";
+  const why = pick.why ? words(pick.why, 36) : "";
   if (!linkA || !linkB || !why) return {};
   const mr = pick.mr && pick.mr.why.trim() && pick.mr.labelA.trim() && pick.mr.labelB.trim()
-    ? { title: pick.mr.title.trim().slice(0, 160), labelA: pick.mr.labelA.trim().slice(0, 140), labelB: pick.mr.labelB.trim().slice(0, 140), why: pick.mr.why.trim().slice(0, 320) }
+    ? { title: pick.mr.title.trim().slice(0, 160), labelA: pick.mr.labelA.trim().slice(0, 140), labelB: pick.mr.labelB.trim().slice(0, 140), why: pick.mr.why.trim().slice(0, 480) }
     : undefined;
   return { linkA, linkB, why, ...(mr ? { mr } : {}) };
 }
