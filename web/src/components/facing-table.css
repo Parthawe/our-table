@@ -207,9 +207,9 @@
 }
 .keyboard-a .key { border: 1.5px solid var(--a); color: var(--a-dark); }
 .keyboard-b .key { border: 1.5px solid var(--b); color: var(--b-dark); }
-.key:active { scale: 0.92; }
-.keyboard-a .key:active { background: var(--a-note); }
-.keyboard-b .key:active { background: var(--b-note); }
+.key:active, .key.is-pressed { scale: 0.92; }
+.keyboard-a .key:active, .keyboard-a .key.is-pressed { background: var(--a-note); }
+.keyboard-b .key:active, .keyboard-b .key.is-pressed { background: var(--b-note); }
 .key-wide { min-width: calc(80 * var(--u)); }
 .keyboard-a .key-shift.is-on { background: var(--a-note); }
 .keyboard-b .key-shift.is-on { background: var(--b-note); }

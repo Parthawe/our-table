@@ -92,32 +92,34 @@ export const REPLAY_INGREDIENTS: Versions & { en: string } = {
 
 // The replay's three stored works (fixtures/public/moma-snapshot.json), linked to the two stories in
 // the shape Claude returns for a live table (§3.3). Each detail in a work comes from its catalogue
-// entry (title, medium, year), never from what the picture is guessed to show.
+// entry (title, medium, year), never from what the picture is guessed to show. Each why tells one
+// well-documented fact from the artist's life beside the pair's stories (Commercial Cut: "the artists
+// were sharing stories too"). The Marathi whys are drafts for Parth to check.
 type Links = Pick<MomaWork, "linkA" | "linkB" | "why" | "mr">;
 export const REPLAY_WORK_LINKS: Record<string, Links> = {
   // Olalekan Jeyifous, Made With Love: Noodles, 2019, digital drawing
   "7.2024.13": {
     linkA: { detailInWork: "“Made With Love” in its name", detailInStory: "his mom hid peas and carrots in his Maggi", label: "Made with love: a mother’s Maggi, peas hidden in" },
     linkB: { detailInWork: "noodles", detailInStory: "her dad’s fried fish now lies on the Maggi", label: "Her father’s fish now sits on these noodles" },
-    why: "A drawing that calls noodles made with love: the plainest food, the way both parents said what they never said aloud.",
+    why: "Olalekan Jeyifous, born in Nigeria and working in Brooklyn, calls these noodles made with love: the same love as a mother’s hidden peas.",
     mr: { title: "मेड विथ लव्ह: नूडल्स", labelA: "प्रेमाने बनवलेलं: आईची मॅगी, आत लपवलेले मटार", labelB: "तिच्या बाबांचा मासा आता या नूडल्सवर",
-      why: "नूडल्सना प्रेमाने बनवलेलं म्हणणारं चित्र: अगदी साधं अन्न, ज्यातून दोन्ही पालकांनी न बोलता सगळं सांगितलं." },
+      why: "नायजेरियात जन्मलेले आणि ब्रुकलिनमध्ये काम करणारे ओलालेकन जेइफस या नूडल्सना प्रेमाने बनवलेलं म्हणतात: आईने लपवलेल्या मटारांसारखंच प्रेम." },
   },
   // Andy Warhol, Heinz Tomato Ketchup Box [Prototype], 1963–64, synthetic polymer paint and silkscreen ink on wood
   "527.1998": {
     linkA: { detailInWork: "a box of a shop-bought food", detailInStory: "a packet of Maggi his mom made healthy", label: "A shop-bought staple, made his own by his mother" },
     linkB: { detailInWork: "tomato", detailInStory: "her dad’s fish in tomato and coconut", label: "Tomato: the base of her father’s coconut sauce" },
-    why: "A grocery box, painted and silkscreened on wood: ordinary food made into something kept, like these two parents’ dinners.",
+    why: "Andy Warhol, an immigrants’ son, said he ate the same lunch for twenty years: the same comfort these two parents cooked.",
     mr: { title: "हाइन्झ टोमॅटो केचप बॉक्स [प्रोटोटाइप]", labelA: "दुकानातली रोजची वस्तू, आईने आपलीशी केलेली", labelB: "टोमॅटो: तिच्या बाबांच्या नारळाच्या रश्श्याचा पाया",
-      why: "लाकडावर रंगवलेला आणि सिल्कस्क्रीन केलेला किराणा डबा: साधं अन्न, जपून ठेवलेलं, या दोन पालकांच्या जेवणासारखं." },
+      why: "स्थलांतरितांचा मुलगा अँडी वॉरहोल म्हणायचा की तो वीस वर्षं रोज तेच जेवण जेवला: या दोन पालकांनी शिजवलेला तोच आधार." },
   },
   // Jean Painlevé, Mouth of a Fish, 1930, gelatin silver print
   "1772.2001": {
     linkA: { detailInWork: "a photograph taken close up", detailInStory: "the peas and carrots his mom slipped into the bowl", label: "Looking closely: the peas a mother slipped in" },
     linkB: { detailInWork: "a fish", detailInStory: "her dad’s fried fish", label: "A fish up close, like her father’s fried fish" },
-    why: "A photograph that looks hard at one small thing, the way each of you noticed the other’s parent.",
+    why: "Jean Painlevé, a prime minister’s son, spent his life filming sea creatures up close: his own dream, like her father’s kitchen.",
     mr: { title: "माशाचं तोंड", labelA: "जवळून पाहणं: आईने गुपचूप घातलेले मटार", labelB: "जवळून पाहिलेला मासा, तिच्या बाबांच्या तळलेल्या माशासारखा",
-      why: "एका छोट्या गोष्टीकडे निरखून पाहणारा फोटो, जसं तुम्ही दोघांनी एकमेकांच्या आई-बाबांकडे पाहिलं." },
+      why: "पंतप्रधानांचा मुलगा जॉं पँलेव्हे आयुष्यभर समुद्री जीव जवळून चित्रित करत राहिला: त्याचं स्वतःचं स्वप्न, तिच्या बाबांच्या स्वयंपाकघरासारखं." },
   },
 };
 
