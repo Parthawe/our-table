@@ -669,3 +669,19 @@ main:has(> .table-mode) { height: 100%; overflow: hidden; }
 .wordmark::after, .site-header nav a::after, .home-about::after, .about-viewer-controls button::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 64px); height: max(100%, 64px); translate: -50% -50%;
 }
+
+/* ---- Phones: reading sizes for the text pages (About, Credits, Home). Text that fills a big screen
+   is too big on a phone; these keep it easy to read and short to scroll. ---- */
+@media (max-width: 600px) {
+  body { font-size: 17px; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  h3 { font-size: 18px; }
+  nav { font-size: 16px; }
+  .eyebrow, figcaption, .supporting-copy { font-size: 14px; }
+  .site-footer { font-size: 14px; }
+  .route-list a { font-size: 19px; }
+  .home-card { padding: 18px 18px 16px; }
+  .home-card-title { font-size: 24px; }
+  .home-card-text { font-size: 16px; line-height: 1.45; }
+}
