@@ -17,10 +17,12 @@ import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } fro
 import { sameWord } from "../lib/symbol-words";
 import { SymbolDoodle, SymbolPencil } from "./symbol-doodle";
 import { FinishExplore, type ExploreSymbol } from "./finish-explore";
-import { createReplayBackend, replayCaptions, replayEarlierPlates, replayLangs, replayNews, replayTexts } from "../lib/replay";
+import { createReplayBackend, replayAskBack, replayCaptions, replayEarlierPlates, replayLangs, replayNames, replayNews, replayTexts } from "../lib/replay";
 import { SeatConsent } from "./seat-consent";
 import { CaptionCard, translateLive, useLiveCaptions } from "./caption-card";
 import { anyAllowed, bothChose, listenLang, startSeats, type SeatChoice } from "../lib/captions";
+import { askFrom, askKind, askTick, heardIn, speakerNow, startAskBack, type AskBack } from "../lib/ask-back";
+import { voicing } from "./spoken-caption";
 import type { Listening, TableSymbol, TableWords } from "../lib/table-words-types";
 import { dishPng } from "../lib/dish-png";
 import {
@@ -99,7 +101,20 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [seats, setSeats] = useState<Record<Slot, SeatChoice>>(() => replay ? { A: { lang: replayLangs.A, mic: "skip" }, B: { lang: replayLangs.B, mic: "skip" } } : startSeats());
   const seatsRef = useRef(seats);
   useEffect(() => { seatsRef.current = seats; }, [seats]);
-  const captions = useLiveCaptions({ langs: { A: seats.A.lang, B: seats.B.lang }, topic: String(flow.index), translate: replay ? null : translateLive, speaking: glow.A || glow.B });
+  // Board scene 04: the asking back at Q2 (lib/ask-back.ts). flow.turn stays as it is; only who is
+  // speaking follows the phase.
+  const [askBack, setAskBack] = useState<AskBack>(startAskBack);
+  const askBackRef = useRef(askBack);
+  useEffect(() => { askBackRef.current = askBack; }, [askBack]);
+  const speaking = speakerNow(flow.turn, askBack);
+  const speakingRef = useRef(speaking);
+  useEffect(() => { speakingRef.current = speaking; }, [speaking]);
+  // A caption is being read aloud: the recognizer stops meanwhile, so the voice isn't transcribed.
+  const voiced = useSyncExternalStore(voicing.subscribe, voicing.get, voicing.server);
+  const voicedAt = useRef(0); // when the last spoken caption ended, so the quiet after it counts from then
+  useEffect(() => { if (!voiced) voicedAt.current = Date.now(); }, [voiced]);
+  const kindOf = useCallback((speaker: Slot) => askKind(askBackRef.current, speaker), []);
+  const captions = useLiveCaptions({ langs: { A: seats.A.lang, B: seats.B.lang }, topic: String(flow.index), translate: replay ? null : translateLive, speaking: glow.A || glow.B, kindOf });
   const captionsRef = useRef(captions);
   useEffect(() => { captionsRef.current = captions; });
   const [meals, setMeals] = useState<Heard>(startHeard);
@@ -401,6 +416,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     setNews(startHeard()); setCue(null); rimsRef.current = { A: false, B: false }; setRims(rimsRef.current); setSymbols([]); setWords(null); cueRef.current = null;
     spoken.current = { note: "", phrases: startPhrases() };
     setSymbolTrouble(""); setNoWords(false);
+    askBackRef.current = startAskBack(); setAskBack(askBackRef.current);
     // Each new pair chooses on their own consent cards; the microphone stays open meanwhile.
     captionsRef.current.clear();
     if (!replay) setSeats((current) => ({ A: { ...current.A, mic: null }, B: { ...current.B, mic: null } }));
@@ -464,10 +480,40 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   };
   // Live captions: the recognizer listens in the language of whoever's turn it is, and not at all
   // for someone who chose to go without the microphone.
+  // While a caption is read aloud the recognizer stops (spoken-caption.ts), so the voice isn't taken
+  // for the next person's words; words said over it are not transcribed.
   useEffect(() => {
-    if (mic !== "on" || !flow.turn) return;
-    void capture.listenIn(listenLang(seats, flow.turn));
-  }, [mic, flow.turn, seats, capture]);
+    if (mic !== "on" || !speaking) return;
+    void capture.listenIn(voiced ? null : listenLang(seats, speaking));
+  }, [mic, speaking, voiced, seats, capture]);
+
+  // Board scene 04, live: at Q2, once the first person has handed the turn on, the second asks one
+  // question back before telling their own meal. Only with both microphones allowed (the phases are
+  // told apart by voices and pauses); otherwise the turn goes on as before.
+  const q2Ask = NOTES[flow.index]?.key === "q2" && flow.turn === "B" && flow.slid.A && !flow.slid.B;
+  useEffect(() => {
+    if (replay || mic !== "on" || !q2Ask || askBackRef.current.phase !== "off") return;
+    if (seats.A.mic !== "allow" || seats.B.mic !== "allow") return;
+    askBackRef.current = askFrom("B", Date.now());
+    setAskBack(askBackRef.current);
+  }, [replay, mic, q2Ask, seats]);
+  const asking = askBack.phase === "ask" || askBack.phase === "answer";
+  useEffect(() => {
+    if (replay || !asking) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const quietFor = now - Math.max(voiceAt.current, voicedAt.current, captionsRef.current.lastAt);
+      const next = askTick(askBackRef.current, now, quietFor, voicing.get());
+      if (next !== askBackRef.current) { askBackRef.current = next; setAskBack(next); }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [replay, asking]);
+  // A new question closes the exchange.
+  useEffect(() => {
+    if (askBackRef.current.phase === "off") return;
+    askBackRef.current = startAskBack();
+    setAskBack(askBackRef.current);
+  }, [flow.index]);
 
   useEffect(() => {
     // The plates glow during staff's check too, behind the overlay.
@@ -582,7 +628,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     energy.current = [0, 0];
     // Taking turns, everything said belongs to the person whose turn it is; otherwise the louder
     // channel decides (attribute()).
-    const turnSeat = flowRef.current.turn;
+    // During the asking back at Q2, the person answering speaks (lib/ask-back.ts).
+    const turnSeat = speakingRef.current;
+    if (turnSeat && fresh.length) {
+      const next = heardIn(askBackRef.current, turnSeat);
+      if (next !== askBackRef.current) { askBackRef.current = next; setAskBack(next); }
+    }
     const assign = (heard: Heard, text: string): Heard => {
       if (!turnSeat) return attribute(heard, text, spent, Date.now());
       // Someone who chose to go without the microphone is never given words (the recognizer is
@@ -817,13 +868,25 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       setFlow((current) => hear(current, seat));
       // The board's captions for this turn, on the other person's card (lib/replay.ts). No calls.
       const key = NOTES[flowRef.current.index]?.key;
-      for (const line of replayCaptions.filter((item) => item.note === key && item.speaker === seat)) {
-        window.setTimeout(() => { if (!cancelled) captionsRef.current.show(seat, line.text); }, line.at);
+      for (const line of replayCaptions.filter((item) => item.note === key && item.speaker === seat && !item.part)) {
+        window.setTimeout(() => { if (!cancelled) captionsRef.current.show(seat, line.text, { who: replayNames[seat] }); }, line.at);
       }
       await wait(ms);
       setGlow((g) => ({ ...g, [seat]: false }));
       if (words) (words.kind === "meal" ? setMeals : words.kind === "news" ? setNews : setListens)((heard) => ({ ...heard, [seat]: [...heard[seat], words.text] }));
       await wait(400);
+    };
+    // Board scene 04: after A's meal, B asks one question back (a small card on A's side) and A answers
+    // (on B's side); then the glow goes back to B for her own meal.
+    const askBackPart = async (phase: "ask" | "answer", seat: Slot, ms: number) => {
+      const line = replayCaptions.find((item) => item.part === phase);
+      const next: AskBack = { phase, asker: "B", since: Date.now(), heard: true };
+      askBackRef.current = next; setAskBack(next);
+      setGlow((g) => ({ ...g, [seat]: true }));
+      if (line) window.setTimeout(() => { if (!cancelled) captionsRef.current.show(seat, line.text, { who: replayNames[seat], ...(phase === "ask" ? { kind: "ask" as const } : {}) }); }, 400);
+      await wait(ms);
+      setGlow((g) => ({ ...g, [seat]: false }));
+      if (phase === "answer") setMeals((heard) => ({ ...heard, A: [...heard.A, replayAskBack.answer] }));
     };
     const bothSlide = async () => { act().commitSlide("A"); await wait(800); act().commitSlide("B"); await wait(900); };
     const pass = async (seat: Slot) => { act().commitSlide(seat); await wait(900); }; // a turn handed on
@@ -831,15 +894,18 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     (async () => {
       await wait(4800); await bothSlide(); // the instruction note: one turn of the drawn finger first
       await speak("A", 2000); await pass("A"); await speak("B", 1800); await pass("B"); // Q1, not recorded
-      await speak("A", 4200, { kind: "meal", text: replayTexts.meal_a }); await pass("A");
-      await speak("B", 3600, { kind: "meal", text: replayTexts.meal_b }); await pass("B"); // Q2
+      // Q2 (board scenes 03–05). Each turn lasts long enough for its caption to be read out.
+      await speak("A", 6000, { kind: "meal", text: replayTexts.meal_a }); await wait(1500); await pass("A"); // stops, 1.5 s
+      await askBackPart("ask", "B", 4200); await askBackPart("answer", "A", 4400);
+      askBackRef.current = { ...askBackRef.current, phase: "done" }; setAskBack(askBackRef.current);
+      await speak("B", 6500, { kind: "meal", text: replayTexts.meal_b }); await pass("B");
       await wait(4500); // the cue line (the rims wait for Q4)
-      await speak("A", 2600, { kind: "news", text: replayNews.A }); await pass("A");
-      await speak("B", 2600, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
-      await speak("A", 3000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
-      await speak("B", 3000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
+      await speak("A", 6500, { kind: "news", text: replayNews.A }); await pass("A");
+      await speak("B", 6500, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
+      await speak("A", 6000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
+      await speak("B", 7000, { kind: "listening", text: replayTexts.listening_b }); await pass("B"); // Q4
       await until(() => act().scene === "naming"); await wait(2600); // board 09: the dish paints in, then the keyboards come
-      await typeWord("A", "Dish "); await typeWord("B", "C"); await wait(900); await bothSlide(); // Q5: the sample dish is Dish C
+      await typeWord("A", "Pe'je "); await typeWord("B", "Maggi"); await wait(900); await bothSlide(); // Q5: the board's name for the demo dish
       await wait(8000); await bothSlide(); // keep, after a look round the Explore scene
       await wait(10000); act().clearTable(() => setReplayDone(true)); // the kept plate joins the table
     })().catch(() => undefined);
@@ -865,23 +931,27 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const waiting = slidHere && !flow.slid[other];
     const pileNote = naming ? null : note;
     const asked = !!ask && ask.seats.includes(seat) && !ask.done[seat];
+    // Board scene 04: the person who told their meal answers the question asked back.
+    const answering = askBack.phase === "answer" && speaking === seat;
     return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (warm)" : "Bottom seat (cool)"}>
       {/* Board 07–08: this person's rim paints in at Q4, once they say what stayed with them. */}
       {/* On a spoken question the glow shows whose turn it is: only the glowing plate talks. */}
-      <SeatStage slot={seat} coloured={rims[seat] || index > noteIndex("q4")} glowing={flow.turn && !naming ? flow.turn === seat && !flow.slid[seat] : glow[seat]}>
+      <SeatStage slot={seat} coloured={rims[seat] || index > noteIndex("q4")} glowing={flow.turn && !naming ? answering || (speaking === seat && !flow.slid[seat]) : glow[seat]}>
         {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
           slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
-        {pileNote && !manners[seat] && (waiting ? <p className="seat-waiting">Waiting for the other</p>
+        {pileNote && !manners[seat] && (answering ? <p className="seat-waiting seat-turn is-yours">Your turn<span className="turn-tip">Answer their question.</span></p>
+          : waiting ? <p className="seat-waiting">Waiting for the other</p>
           // Before the first question: a glowing plate means it is your turn to talk.
           : pileNote.key === "intro" && !slidHere ? <p className="seat-waiting seat-tip"><GlowMark />Talk when your plate glows. That&apos;s your turn.</p>
-          : flow.turn && !slidHere ? <p className={`seat-waiting seat-turn${flow.turn === seat ? " is-yours" : ""}`}>{flow.turn === seat ? "Your turn" : "Listening"}
+          : flow.turn && !slidHere ? <p className={`seat-waiting seat-turn${speaking === seat ? " is-yours" : ""}`}>{speaking === seat ? "Your turn" : "Listening"}
             {pileNote.key === "q1" && <span className="turn-tip">{flow.turn === seat ? "Your plate glows. Talk now." : "Talk when your plate glows."}</span>}
             {/* Board 04–05: the second to tell their meal asks back first. */}
-            {pileNote.key === "q2" && flow.turn === seat && flow.slid[other] && <span className="turn-tip">Ask them one question about their person, then tell yours.</span>}</p> : null)}
+            {pileNote.key === "q2" && speaking === seat && flow.slid[other] && <span className="turn-tip">Ask them one question about their person, then tell yours.</span>}</p> : null)}
         {!mergedAt && mannersCard(seat)}
       </SeatStage>
-      {/* Live captions of what the other person says, at this person's edge (Q1 to Q4 only). */}
-      {note?.spoken && <CaptionCard lines={captions.lines[seat]} faded={captions.faded} />}
+      {/* Live captions of what the other person says, at this person's edge (Q1 to Q4 only). A caption
+          from the question before leaves when the next note comes. */}
+      {note?.spoken && <CaptionCard lines={captions.lines[seat].filter((line) => line.topic === String(index))} faded={captions.faded} />}
       {/* Symbols from the other person's story, drawn on this side, facing this person. */}
       {symbols.filter((symbol) => symbol.seat !== seat).map((symbol) => {
         const [x, y] = (portrait ? SYMBOL_SPOTS_PORTRAIT : SYMBOL_SPOTS)[symbol.spot] ?? SYMBOL_SPOTS[symbol.spot];

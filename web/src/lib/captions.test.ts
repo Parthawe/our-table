@@ -1,8 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  HOLD_MS, MAX_CAPTION_CHARS, addLine, anyAllowed, bothChose, captionLabel, due, gather, listenLang, pieces, startBatch, startCaptions, startSeats,
+  HOLD_MS, MAX_CAPTION_CHARS, addLine, anyAllowed, bothChose, captionLabel, captionWords, due, estimateMs, evenWord, gather, listenLang, pieces,
+  startBatch, startCaptions, startSeats, wordAt,
 } from "./captions.ts";
+
+test("the label names the speaker when it is known (the replay), otherwise the language pair alone", () => {
+  assert.equal(captionLabel("mr", "en", "Parth"), "Parth · मराठी → English");
+  assert.equal(captionLabel("en", "mr"), "English → मराठी");
+});
+
+test("spoken captions: word boundaries map to words, and even timing runs across them and stops", () => {
+  const words = captionWords("Vegetable Maggi.  My mom");
+  assert.deepEqual(words.map((word) => word.text), ["Vegetable", "Maggi.", "My", "mom"]);
+  assert.equal(wordAt(words, 0), 0);
+  assert.equal(wordAt(words, 10), 1);
+  assert.equal(wordAt(words, 18), 2);
+  assert.equal(wordAt(words, 22), 3);
+  assert.equal(captionWords("माझ्या बाबांचा तळलेला मासा").length, 4);
+  const total = estimateMs(4, "en");
+  assert.ok(estimateMs(4, "mr") > total);
+  assert.equal(evenWord(4, 0, total), 0);
+  assert.equal(evenWord(4, total * 0.6, total), 2);
+  assert.equal(evenWord(4, total - 1, total), 3);
+  assert.equal(evenWord(4, total, total), -1); // no highlight once the voice is done
+  assert.equal(evenWord(0, 0, total), -1);
+});
 
 test("a line shows on the listener's card, the last two in the order they were said", () => {
   let captions = startCaptions();
