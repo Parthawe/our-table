@@ -1,6 +1,6 @@
 /* The finish (build board scenes 11 and 12), on the board's 1440 × 900 stage. Every size here is in
    the board's own pixels; the stage is scaled as one piece, so nothing changes size against the rest. */
-.finish-explore { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; font-family: var(--font-caveat), cursive; color: #27261F; }
+.finish-explore { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; font-family: var(--font-serif), var(--font-mr), Georgia, serif; color: #27261F; }
 .fx-stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; transform-origin: center; }
 .fx-stage > *, .fx, .fx-ours > * { position: absolute; }
 .fx { display: grid; align-content: center; justify-items: start; transform-origin: center; }

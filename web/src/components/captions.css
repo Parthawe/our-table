@@ -1,7 +1,7 @@
 /* Live captions both ways and the per-seat consent cards (the team's build board, December 3). Sized in
-   the table's own unit, --u. Latin text is Caveat; Devanagari falls through to Kalam, a handwritten
-   Devanagari face, since Caveat has no Devanagari letters. */
-.seat-consent, .caption-card { --hand: var(--font-caveat), var(--font-devanagari), cursive; }
+   the table's own unit, --u. Latin text is Libre Caslon Text; Devanagari falls through to Tiro
+   Devanagari Marathi (§1.3). */
+.seat-consent, .caption-card { --hand: var(--font-serif), var(--font-mr), Georgia, serif; }
 
 /* ---- Consent: one card per seat, each in a half turned to face its person ---- */
 .seat-consent { position: absolute; inset: 0; z-index: 10; background: rgba(250, 247, 240, 0.72); backdrop-filter: blur(2px); }

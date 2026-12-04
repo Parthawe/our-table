@@ -13,7 +13,7 @@ export function isLoopback(address: string | undefined) {
   return address === "::1" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v4);
 }
 
-const KEEPSAKE_PATHS = [/^\/k\/[0-9a-f]{32}$/, /^\/k\/[0-9a-f]{32}\/image$/, /^\/k\/font$/, /^\/table\/ot_background\.webp$/, /^\/table\/ot_shared_name-line\.webp$/];
+const KEEPSAKE_PATHS = [/^\/k\/[0-9a-f]{32}$/, /^\/k\/[0-9a-f]{32}\/image$/, /^\/table\/ot_background\.webp$/, /^\/table\/ot_shared_name-line\.webp$/];
 
 // The raw request target, before Next parses it. Only origin-form paths ("/k/...") are considered,
 // and only the exact characters above, so encoded or absolute-form targets fall through to a refusal.

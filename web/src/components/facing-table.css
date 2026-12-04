@@ -41,43 +41,43 @@
 /* The glow swells with how loud that person is (--level-a/-b, set each frame from the microphone). */
 .half-a .art-glow { scale: calc(1 + var(--level-a, 0) * 0.09); }
 .half-b .art-glow { scale: calc(1 + var(--level-b, 0) * 0.09); }
-/* motion.md: fade in 300 ms, pulse on a 2 s loop, fade out 500 ms. The glow now says whose turn it is,
-   so it dips only to 70 % (the spec's 40 % made the warm glow hard to see on the mat). */
-.art-glow.is-on .art-glow-ring { animation: glow-breathe 2s ease-in-out infinite; }
-@keyframes glow-breathe { 50% { opacity: 0.7; } }
+/* Build board v44 §1.7: fade in 300 ms, then breathe 0.7 -> 1 -> 0.7 on a 2.4 s loop while that seat
+   speaks; fade out 500 ms. */
+.art-glow.is-on .art-glow-ring { animation: glow-breathe 2.4s ease-in-out infinite; }
+@keyframes glow-breathe { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
 .seat-plate { left: 24.2%; top: 12.8%; width: 51.6%; aspect-ratio: 1; transition: opacity 1000ms ease-out, translate 1300ms cubic-bezier(.4, 0, .2, 1); }
-.plate-white, .plate-colour, .plate-colour-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-/* Storyboard 06 (motion.md): the white rim cross-fades to the painted one in place, 1500 ms, linear,
-   on both plates at once. */
-.plate-colour { opacity: 0; transition: opacity 600ms ease-out; }
-.plate-colour.is-on { opacity: 1; transition: opacity 1500ms linear; }
+/* Build board v44 §1.1: each seat's coloured plate is on the table from the start and never changes. */
+.plate-colour-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .setting-left, .setting-right { inset: 0; pointer-events: none; transition: translate 800ms cubic-bezier(.5, 0, .8, .4), opacity 600ms ease-in 150ms; }
 .setting-left .art, .setting-right .art { position: absolute; }
 .art-napkin { left: 3.3%; top: 51.5%; height: 77%; width: auto; translate: -50% -50%; }
-/* qa.md: all four pieces the same length, the same gap to the plate on both sides. */
-.art-fork { left: 19.1%; top: 49%; height: 66%; width: auto; translate: -50% -50%; }
-.art-knife { left: 79.6%; top: 49%; height: 66%; width: auto; translate: -50% -50%; }
+/* Build board v44 §1.6: fork and knife run 0.9 of the mat (440 of the stage's 540 units tall), from
+   0.81; width follows the drawing. Same centres as before, the same gap to the plate on both sides. */
+.art-fork { left: 19.1%; top: 49%; height: 73.3%; width: auto; translate: -50% -50%; }
+.art-knife { left: 79.6%; top: 49%; height: 73.3%; width: auto; translate: -50% -50%; }
 .art-cup { left: 91%; top: 10%; width: 18%; translate: -50% -50%; }
 
-/* ---- The pile of post-its on the plate: each note is its own drawing, in its own shape. ---- */
-.note-pile { position: absolute; left: 50%; top: 50%; width: 47%; aspect-ratio: 1; translate: -50% -50%; z-index: 2; }
+/* ---- The pile of post-its on the plate: each note is its own drawing, in its own shape. ----
+   Build board v44 §1.5: a note is its drawing as an <img> at natural proportions, never a background.
+   Its width is never less than 177 px on a 396 px mat (197 units here, 47 % of the plate) and grows with
+   its words (--fit, note-fit.ts), which sit inside 70 % of the note at 22 px or more, never clipped.
+   The notes under it are as wide as it (--pile-fit), turned up to 6° and set 3 px off each other. */
+.note-pile { --note-min: calc(197 * var(--u)); position: absolute; left: 50%; top: 50%; width: 47%; aspect-ratio: 1; translate: -50% -50%; z-index: 2; }
+/* Centred on the pile by `transform` (which the drag's `translate` and the tilt's `rotate` compose
+   with); the origin at the box's corner, moved to the pile's centre, turns and scales it about its own centre. */
 .post-it, .note-under {
-  --w: 1;
-  position: absolute; left: calc(50% - 50% * var(--w)); width: calc(100% * var(--w)); top: calc(50% - 50% * var(--w) / var(--aspect));
-  aspect-ratio: var(--aspect); background: var(--paper) center / 100% 100% no-repeat;
+  position: absolute; left: 50%; top: 50%; width: calc(var(--note-min) * var(--fit, 1)); height: auto;
+  transform: translate(-50%, -50%); transform-origin: 0 0;
 }
+.note-under { display: block; width: calc(var(--note-min) * var(--pile-fit, 1)); pointer-events: none; -webkit-user-drag: none; }
 /* motion.md: no drop shadows anywhere on the table. */
 .post-it {
-  display: flex; align-items: center; justify-content: center; padding: 12% 13% 15%;
   cursor: grab; touch-action: none;
   /* motion.md: a slid note leaves in 300 ms, easing out, and fades over the last third. */
   transition: translate 300ms ease-out, rotate 300ms ease-out, opacity 100ms linear 200ms;
 }
-.post-it p { margin: 0; text-align: center; font-family: var(--font-caveat), cursive; font-size: calc(24 * var(--u)); line-height: 1.06; color: var(--ink, #33281f); }
-/* Seat A's first note is a long strip of paper: it sits wider so the instruction fits. */
-.half-a .post-it.is-intro { --w: 1.45; }
-.post-it.is-intro { padding: 7% 9% 9%; }
-.post-it.is-intro p { font-size: calc(25 * var(--u)); }
+.post-it p { margin: 0; text-align: center; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: max(22px, calc(24 * var(--u))); line-height: 1.12; color: var(--ink, #33281f); overflow-wrap: break-word; }
+.post-it.is-intro p { font-size: max(22px, calc(25 * var(--u))); }
 .post-it.is-dragging { cursor: grabbing; transition: none; }
 .post-it.is-gone { opacity: 0; pointer-events: none; }
 .post-it.is-next { opacity: 0.5; cursor: default; }
@@ -86,17 +86,21 @@
 .post-it.nudge-0, .post-it.nudge-1 { animation: note-nudge 420ms ease-in-out; }
 .post-it.nudge-1 { animation-name: note-nudge-again; }
 .post-it:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; }
-/* Every note carries Alfonssette's arrow, pointing right as drawn, at its right edge and nudging right:
-   tap it, tap the note or slide it right to pass it on. It rests while the note can't go yet. */
+/* Every note carries Alfonssette's arrow, pointing right as drawn, nudging right. §1.5: it sits outside
+   the note, just under its bottom-right corner. Tap it, tap the note or slide it right to pass it on; its
+   tap area reaches 64 px (§1.8) and belongs to the note, so a drag from it moves the note. */
 .note-arrow {
-  position: absolute; left: 100%; top: 50%; width: 42%; translate: -40% -50%; pointer-events: none;
+  position: absolute; left: 62%; top: calc(100% + 4 * var(--u)); width: 42%; display: block;
   animation: note-arrow 1.3s ease-in-out infinite;
 }
+.note-arrow img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.note-arrow::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 64px); height: max(100%, 64px); translate: -50% -50%; }
+.post-it.is-gone .note-arrow, .post-it.is-next .note-arrow { pointer-events: none; }
 .note-arrow.is-waiting { opacity: 0.35; animation: none; }
 @keyframes note-in { from { opacity: 0; scale: 1.05; } to { opacity: 1; scale: 1; } }
-@keyframes note-arrow { 0%, 100% { translate: -40% -50%; } 50% { translate: calc(-40% + 12 * var(--u)) -50%; } }
-@keyframes note-nudge { 20% { rotate: 2.5deg; } 50% { rotate: -2deg; } 80% { rotate: 1deg; } }
-@keyframes note-nudge-again { 20% { rotate: -2.5deg; } 50% { rotate: 2deg; } 80% { rotate: -1deg; } }
+@keyframes note-arrow { 0%, 100% { translate: 0 0; } 50% { translate: calc(12 * var(--u)) 0; } }
+@keyframes note-nudge { 20% { rotate: calc(var(--tilt, 0deg) + 2.5deg); } 50% { rotate: calc(var(--tilt, 0deg) - 2deg); } 80% { rotate: calc(var(--tilt, 0deg) + 1deg); } }
+@keyframes note-nudge-again { 20% { rotate: calc(var(--tilt, 0deg) - 2.5deg); } 50% { rotate: calc(var(--tilt, 0deg) + 2deg); } 80% { rotate: calc(var(--tilt, 0deg) - 1deg); } }
 /* The first note teaches the gesture (3.6 s loop): a drawn finger comes down on the note, holds, and
    slides to the right along the arrow, then lifts. The note itself stays still, so a person who presses
    it mid-loop isn't fighting the demo; the finger hides while they hold it. */
@@ -123,7 +127,7 @@
 .glow-mark .glow-mark-ring { animation: glow-breathe 2s ease-in-out infinite; }
 /* On the first question, the turn label says it once more in a smaller line. */
 .seat-waiting:has(.turn-tip) { border-radius: calc(16 * var(--u)); text-align: center; line-height: 1.2; padding-block: calc(5 * var(--u)); }
-.turn-tip { display: block; font-size: calc(14 * var(--u)); font-weight: 500; color: #5d554a; }
+.turn-tip { display: block; font-size: max(20px, calc(14 * var(--u))); font-weight: 400; color: #5d554a; }
 @media (prefers-reduced-motion: reduce) {
   /* A still hint: the finger rests on the note, pressing, and nothing moves. */
   .swipe-hint { opacity: 1; animation: none; }
@@ -133,7 +137,7 @@
 .seat-waiting {
   position: absolute; left: 50%; top: calc(100% + 8 * var(--u)); translate: -50% 0; margin: 0; white-space: nowrap; z-index: 3;
   padding: calc(3 * var(--u)) calc(12 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.88);
-  font-size: calc(21 * var(--u)); font-weight: 600; color: #5d554a;
+  font-size: max(20px, calc(21 * var(--u))); font-weight: 400; color: #5d554a;
   animation: waiting-in 400ms ease-out both, waiting-breathe 2.4s ease-in-out 400ms infinite;
 }
 @keyframes waiting-in { from { opacity: 0; } }
@@ -162,7 +166,7 @@
 @keyframes food-in { from { opacity: 0; scale: 1.12; } }
 .shared-status {
   position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; width: 56%; text-align: center;
-  font-family: var(--font-caveat), cursive; font-size: calc(28 * var(--u)); color: #4b4036;
+  font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(28 * var(--u)); color: #4b4036;
 }
 .shared-status.is-error { width: 70%; font-family: inherit; font-size: calc(21 * var(--u)); color: #8a2f1d; background: rgba(255, 253, 248, 0.95); padding: calc(12 * var(--u)); border-radius: calc(12 * var(--u)); pointer-events: auto; }
 .shared-status.is-error p { margin: 0 0 calc(10 * var(--u)); }
@@ -176,7 +180,7 @@
 .name-line {
   min-height: calc(64 * var(--u)); padding-bottom: calc(10 * var(--u)); text-align: center; white-space: pre-wrap;
   background: var(--name-line) left bottom / 100% auto no-repeat; animation: line-draw 900ms cubic-bezier(.5, 0, .2, 1) both;
-  font-family: var(--font-caveat), cursive; font-size: calc(46 * var(--u)); line-height: 1.2;
+  font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(46 * var(--u)); line-height: 1.2;
 }
 .name-placeholder { color: #9d9282; font-size: calc(30 * var(--u)); }
 /* Each letter drops lightly into place as it's typed. */
@@ -199,7 +203,7 @@
 .key-row { display: flex; justify-content: center; gap: calc(6 * var(--u)); }
 .key {
   min-width: calc(54 * var(--u)); height: calc(54 * var(--u)); padding: 0 calc(8 * var(--u));
-  border-radius: calc(10 * var(--u)); background: #fffdf8; font: 600 calc(27 * var(--u)) / 1 var(--font-caveat), cursive;
+  border-radius: calc(10 * var(--u)); background: #fffdf8; font: 600 calc(27 * var(--u)) / 1 var(--font-serif), var(--font-mr), Georgia, serif;
   touch-action: manipulation; transition: scale 120ms ease, background-color 120ms ease;
 }
 .keyboard-a .key { border: 1.5px solid var(--a); color: var(--a-dark); }
@@ -223,7 +227,7 @@
 /* While someone types their meal, the setting slides off as it does for the bubbles. */
 .facing-table.is-asking .setting-left { translate: calc(-460 * var(--u)) 0; opacity: 0; }
 .facing-table.is-asking .setting-right { translate: calc(460 * var(--u)) 0; opacity: 0; }
-.memory-prompt { margin: 0 0 calc(4 * var(--u)); text-align: center; font-family: var(--font-caveat), cursive; font-size: calc(25 * var(--u)); line-height: 1.15; color: #3b3128; }
+.memory-prompt { margin: 0 0 calc(4 * var(--u)); text-align: center; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(25 * var(--u)); line-height: 1.15; color: #3b3128; }
 .memory-row { display: flex; align-items: flex-end; gap: calc(14 * var(--u)); }
 .memory-row .name-line { flex: 1; min-height: calc(46 * var(--u)); font-size: calc(30 * var(--u)); }
 .memory-row .name-placeholder { font-size: calc(24 * var(--u)); }
@@ -232,9 +236,15 @@
 .memory-waiting { position: absolute; left: 50%; bottom: calc(120 * var(--u)); translate: -50% 0; margin: 0; padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.9); font-size: calc(22 * var(--u)); font-weight: 600; color: #5d554a; }
 
 /* The last notes wait at each person's edge, to their right, once the shared plate is out. */
-.edge-note { position: absolute; right: calc(340 * var(--u)); bottom: calc(46 * var(--u)); width: calc(200 * var(--u)); aspect-ratio: 1; animation: fade-in 700ms ease-out 600ms both; }
-.edge-note .note-pile { width: 100%; rotate: 8deg; }
-.edge-note .post-it p { font-size: calc(21 * var(--u)); }
+/* Build board v44 §1.5: a note at an edge is never cut by a corner. Its box takes the note's own size
+   (which grows with the words), anchored by its outer corner, so a bigger note grows towards the
+   table's middle and away from the corner instead of past the screen's edge. The room under it is
+   for the arrow, which sits outside the note. */
+.edge-note { position: absolute; right: calc(340 * var(--u)); bottom: calc(46 * var(--u)); animation: fade-in 700ms ease-out 600ms both; }
+.edge-note .note-pile { rotate: 8deg; }
+.edge-note .note-pile, .manners-edge .note-pile { position: relative; left: auto; top: auto; width: auto; aspect-ratio: auto; translate: none; }
+.edge-note .post-it, .manners-edge .post-it { position: relative; left: auto; top: auto; transform: none; transform-origin: 50% 50%; }
+.edge-note .post-it p { font-size: max(22px, calc(21 * var(--u))); }
 /* Above the note (on the side away from the person), where the Keep it button was: below it, the line
    ran off the screen's edge. */
 .edge-note .seat-waiting { top: auto; bottom: calc(100% + 10 * var(--u)); }
@@ -243,7 +253,7 @@
    vertical, the framed work's caption reaches the bottom edge, so there it stays to the right. */
 /* At the finish each person's column runs along their edge (finish-explore), so the keep note waits at
    the far end of that edge: the bottom of the screen for A, the top for B, facing them. */
-.facing-table.is-finished .edge-note { right: calc(30 * var(--u)); left: auto; translate: none; }
+.facing-table.is-finished .edge-note { right: calc(40 * var(--u)); left: auto; translate: none; }
 /* Once both keep, each edge says "Plates from the other pairs who sat here" (finish-explore) and the
    centre says what happens next, so the kept line steps aside. */
 .facing-table.is-finished .seat-finished-note:not(.is-retry) { display: none; }
@@ -264,7 +274,7 @@
 .finished-name {
   margin: 0; padding-bottom: calc(10 * var(--u)); background: var(--name-line) left bottom / 100% auto no-repeat;
   animation: line-draw 1100ms cubic-bezier(.5, 0, .2, 1) 1300ms both;
-  font-family: var(--font-caveat), cursive; font-size: calc(54 * var(--u)); line-height: 1.1;
+  font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(54 * var(--u)); line-height: 1.1;
 }
 .finished-foods { margin: calc(10 * var(--u)) 0 0; font-size: calc(21 * var(--u)); font-style: italic; color: #5d554a; }
 .finished-foods .by-a { color: var(--a-dark); }
@@ -276,7 +286,7 @@
 .finished-moma.is-portrait { width: calc(330 * var(--u)); }
 .moma-work { position: absolute; object-fit: cover; }
 .moma-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
-.moma-connection { display: block; margin-bottom: calc(4 * var(--u)); font-family: var(--font-caveat), cursive; font-size: calc(22 * var(--u)); line-height: 1.15; color: #3b3128; }
+.moma-connection { display: block; margin-bottom: calc(4 * var(--u)); font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(22 * var(--u)); line-height: 1.15; color: #3b3128; }
 .finished-moma figcaption { position: absolute; left: -10%; right: -10%; top: calc(100% + 12 * var(--u)); text-align: center; font-size: calc(19 * var(--u)); line-height: 1.4; color: #4b4036; }
 .finished-credits { pointer-events: auto; font-size: calc(18 * var(--u)); font-weight: 600; color: var(--b-dark); }
 .finished-credits.is-alone { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; }
@@ -297,7 +307,7 @@
 .seat-finished-note.is-retry { pointer-events: auto; color: #8a2f1d; }
 .seat-finished-note button { margin-top: calc(6 * var(--u)); min-height: calc(44 * var(--u)); padding: 0 calc(18 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 600; }
 
-.finished-invite { margin: calc(14 * var(--u)) 0 0; font-family: var(--font-caveat), cursive; font-size: calc(22 * var(--u)); color: #6b6253; }
+.finished-invite { margin: calc(14 * var(--u)) 0 0; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(22 * var(--u)); color: #6b6253; }
 
 /* ---- The cycle: earlier pairs' plates in the side margins, newest first. ---- */
 .earlier-ring { position: absolute; inset: 0; pointer-events: none; }
@@ -327,9 +337,9 @@
 .facing-table:not(.is-naming) .earlier-plate.is-new .piece-shared { animation: ring-settle 900ms cubic-bezier(.3, 1.4, .5, 1) both, ring-breathe 18s ease-in-out 2s infinite; }
 @keyframes ring-settle { 0% { scale: 1.12; } 100% { scale: 1; } }
 .earlier-before { display: block; font-size: calc(16 * var(--u)); font-weight: 600; letter-spacing: 0.02em; color: #a8402f; }
-.moma-untitled { position: absolute; display: grid; place-items: center; padding: 6%; text-align: center; background: #fffaf1; font-family: var(--font-caveat), cursive; font-size: calc(24 * var(--u)); line-height: 1.1; color: #4b4036; }
+.moma-untitled { position: absolute; display: grid; place-items: center; padding: 6%; text-align: center; background: #fffaf1; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(24 * var(--u)); line-height: 1.1; color: #4b4036; }
 .earlier-plate .piece-shared { display: block; width: 100%; height: auto; }
-.earlier-name { display: block; margin-top: calc(2 * var(--u)); font-family: var(--font-caveat), cursive; font-size: calc(21 * var(--u)); line-height: 1.1; white-space: nowrap; color: #4b4036; }
+.earlier-name { display: block; margin-top: calc(2 * var(--u)); font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(21 * var(--u)); line-height: 1.1; white-space: nowrap; color: #4b4036; }
 .is-finished .earlier-plate:not(:disabled) { opacity: var(--o, 1); pointer-events: auto; cursor: pointer; }
 .is-finished .earlier-plate:not(:disabled):active, .earlier-plate.is-open { scale: 1.08; }
 .earlier-plate:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; border-radius: 50%; }
@@ -342,7 +352,7 @@
 }
 .earlier-card.faces-a { rotate: 180deg; }
 .earlier-card p { margin: 0; }
-.earlier-card-name { font-family: var(--font-caveat), cursive; font-size: calc(32 * var(--u)); line-height: 1.1; }
+.earlier-card-name { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(32 * var(--u)); line-height: 1.1; }
 .earlier-card-foods { margin-top: calc(6 * var(--u)) !important; font-size: calc(19 * var(--u)); font-weight: 600; }
 .earlier-card-foods .by-a { color: var(--a-dark); }
 .earlier-card-foods .by-b { color: var(--b-dark); }
@@ -405,10 +415,9 @@
   border-radius: calc(2 * var(--u)); opacity: 0.9;
 }
 @keyframes manners-in { from { opacity: 0; translate: 0 calc(-60 * var(--u)); scale: 1.08; } to { opacity: 1; translate: 0 0; scale: 1; } }
-.manners-edge { position: absolute; left: calc(340 * var(--u)); bottom: calc(46 * var(--u)); width: calc(220 * var(--u)); aspect-ratio: 1; z-index: 4; }
-.manners-edge .manners-card { position: relative; width: 100%; height: 100%; }
-.manners-edge .note-pile { width: 100%; }
-.manners-edge .post-it p { font-size: calc(24 * var(--u)); }
+.manners-edge { position: absolute; left: calc(340 * var(--u)); bottom: calc(46 * var(--u)); z-index: 4; }
+.manners-edge .manners-card { position: relative; inset: auto; }
+.manners-edge .post-it p { font-size: max(22px, calc(24 * var(--u))); }
 @media (prefers-reduced-motion: reduce) { .manners-card { animation: none; } }
 
 /* ---- Storyboard v3 ---- */
@@ -416,7 +425,7 @@
 .cue-line { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; gap: calc(14 * var(--u)); justify-items: center; pointer-events: none; z-index: 3; }
 .cue-line p {
   margin: 0; padding: calc(6 * var(--u)) calc(18 * var(--u)); border-radius: calc(8 * var(--u)); background: #fffdf7;
-  font-family: var(--font-caveat), cursive; font-size: calc(30 * var(--u)); line-height: 1.1; color: #2b241d;
+  font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(30 * var(--u)); line-height: 1.1; color: #2b241d;
   animation: cue 2800ms ease-in-out both;
 }
 .cue-line .cue-a { rotate: 180deg; }
@@ -445,7 +454,7 @@
 /* 08: a line on each seat plate, in its white centre, below where the shared plate overlaps it. */
 .seat-message { position: absolute; left: 50%; top: 60%; width: 58%; translate: -50% -50%; text-align: center; z-index: 2; }
 .seat-message p { margin: 0; animation: fade-in 600ms ease-out 1800ms both; }
-.seat-message-line { font-family: var(--font-caveat), cursive; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.08; }
+.seat-message-line { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.08; }
 .seat-message-signature { margin-top: calc(10 * var(--u)) !important; font-size: calc(19 * var(--u)); color: #4b4036; animation-delay: 2100ms !important; }
 .half-a .seat-message-line { color: var(--a-dark); }
 .half-b .seat-message-line { color: var(--b-dark); }
@@ -464,7 +473,7 @@
 @keyframes bubble-in { 0% { scale: 0.6; opacity: 0; } 70% { scale: 1.05; opacity: 1; } 100% { scale: 1; } }
 .bubble-text { position: relative; animation: fade-in 300ms ease-out 150ms both; }
 .bubble-text p { margin: 0; }
-.bubble-link { font-family: var(--font-caveat), cursive; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.1; }
+.bubble-link { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.1; }
 .bubble-line { margin-top: calc(4 * var(--u)) !important; font-size: calc(20 * var(--u)); line-height: 1.35; color: #3b3128; }
 .seat-bubble .name-line { min-height: calc(52 * var(--u)); font-size: calc(40 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .symbol-art path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }
@@ -484,12 +493,12 @@
       url("../../public/table/ot_plate_seatB_2-color.webp") right top / auto 78% no-repeat;
   }
   @media (max-height: 460px) { .small-screen::before { display: none; } }
-  .small-screen h2 { margin: 0; font-family: var(--font-caveat), cursive; font-size: 40px; font-weight: 600; line-height: 1.1; color: #1f3d86; }
+  .small-screen h2 { margin: 0; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1.1; color: #8C3A1C; }
   .small-screen p { margin: 0 auto; max-width: 30em; font-size: 21px; line-height: 1.35; }
   .small-screen-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
   .small-screen-actions a, .small-screen-actions button {
     min-height: 48px; padding: 0 22px; border-radius: 99px; border: 1.5px solid #2c55b5; background: #fffaf0; color: #1f3d86;
-    font: 700 22px/45px var(--font-caveat), cursive; text-decoration: none;
+    font: 700 22px/45px var(--font-serif), var(--font-mr), Georgia, serif; text-decoration: none;
   }
   .small-screen-actions a { background: #2c55b5; color: #fff; }
   .small-screen-actions .small-screen-about { flex-basis: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #1f3d86; font-weight: 600; }
@@ -526,9 +535,9 @@
 .is-tall .seat-bubble::before { left: calc(100% - 70 * var(--u)); }
 
 /* The notes waiting at each person's edge sit at its right end, clear of the earlier plates. */
-.is-tall .edge-note { right: calc(64 * var(--u)); bottom: calc(24 * var(--u)); width: calc(150 * var(--u)); }
-.is-tall .edge-note .post-it p { font-size: calc(21 * var(--u)); }
-.is-tall .manners-edge { left: calc(14 * var(--u)); bottom: calc(18 * var(--u)); width: calc(170 * var(--u)); }
+.is-tall .edge-note { right: calc(64 * var(--u)); bottom: calc(70 * var(--u)); }
+.is-tall .edge-note .post-it p { font-size: max(22px, calc(21 * var(--u))); }
+.is-tall .manners-edge { left: calc(30 * var(--u)); bottom: calc(30 * var(--u)); }
 
 /* Standing vertical, the finish stacks the plate above the framed work. */
 .is-tall:not(.is-side) .finished-words { left: 50%; top: calc(50% - 70 * var(--u)); }
@@ -555,13 +564,14 @@
 
 /* Taking turns: the glowing plate's person talks; the other listens. */
 .seat-waiting.seat-turn { color: #6d655a; }
+.seat-waiting.seat-turn.is-yours { font-weight: 700; }
 .half-a .seat-waiting.seat-turn.is-yours { color: var(--a-dark); }
 .half-b .seat-waiting.seat-turn.is-yours { color: var(--b-dark); }
 
 /* Done / Keep it: the same as sliding the waiting note, for people who look for a button. */
 .edge-button {
   position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u));
-  border-radius: 99px; border: 0; font: 700 calc(23 * var(--u)) / 1 var(--font-caveat), cursive; color: #fff; pointer-events: auto; white-space: nowrap;
+  border-radius: 99px; border: 0; font: 700 calc(23 * var(--u)) / 1 var(--font-serif), var(--font-mr), Georgia, serif; color: #fff; pointer-events: auto; white-space: nowrap;
 }
 .half-a .edge-button { background: var(--a-dark); }
 .half-b .edge-button { background: var(--b-dark); }
@@ -570,6 +580,18 @@
 .keyboard-a .key-done { background: var(--a-dark); border-color: var(--a-dark); }
 .keyboard-b .key-done { background: var(--b-dark); border-color: var(--b-dark); }
 .key-done:disabled { background: #b9b2a5 !important; border-color: #b9b2a5 !important; }
+
+/* Build board v44 §1.8: every tappable thing on the table has a hit area of at least 64 × 64 px, its
+   look unchanged: an empty layer centred on it. (A note's slide counts as a tap only within 12 px,
+   note-pile.tsx.) A key's layer fills the gaps around it, half to each neighbour, so each key reaches
+   60 units: 64 px on a 1080p screen. */
+.memory-done, .shared-retry button, .seat-finished-note button, .facing-replay-label button, .facing-replay-label a, .mic-allow, .mic-skip, .key { position: relative; }
+.edge-button::after, .memory-done::after, .shared-retry button::after, .seat-finished-note button::after, .facing-replay-label button::after,
+.facing-replay-label a::after, .mic-allow::after, .mic-skip::after, .small-screen-actions a::after, .small-screen-actions button::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 64px); height: max(100%, 64px); translate: -50% -50%;
+}
+.small-screen-actions a, .small-screen-actions button { position: relative; }
+.key::after { content: ""; position: absolute; inset: calc(-3 * var(--u)); }
 
 /* ---- The earlier plates at the finish: a centred row under the plate, newest in the middle. ---- */
 .finish-row { position: absolute; left: 50%; top: calc(50% + 330 * var(--u)); width: 0; height: 0; }

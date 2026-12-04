@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useNoteFit } from "./note-fit";
 import type { Slot } from "../lib/live-types";
 import { NOTES, noteIndex, type Note } from "../lib/facing-flow";
 import { arrowArt, noteArt } from "./facing-setting";
@@ -16,15 +17,26 @@ import { arrowArt, noteArt } from "./facing-setting";
 
 const THROW = 70; // px (scaled by --u) a note must travel, or a quick flick, to count as a slide
 const FLICK = 0.4; // px per ms
+const TAP = 12; // px: a movement of more than this is a drag, never a tap (§1.8)
 
-// A fixed small tilt per note, so the pile looks laid by hand and stays the same on every render.
-const tilt: Record<string, number> = { intro: 0, q1: -5, q2: 3, q3: -3, q4: 4, q5: -4, keep: 3 };
+// Build board v44 §1.5: the pile is laid by hand, each note turned up to 6° either way and set 3 px off
+// the one above it. The turn looks random but is fixed per seat and note, so it stays the same on every
+// render (and on the server's).
+const tilt = (slot: Slot, key: string) => {
+  const seed = [...`${slot}${key}`].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 9973, 17);
+  return Math.round(((seed % 1201) / 100 - 6) * 10) / 10;
+};
+const offset = (slot: Slot, key: string, depth: number) => {
+  const seed = [...`${key}${slot}`].reduce((sum, ch) => (sum * 17 + ch.charCodeAt(0)) % 9973, 5);
+  return `calc(${seed % 2 ? 3 * depth : -3 * depth} * var(--u)) calc(${3 * depth} * var(--u))`;
+};
 
 // Each paper carries its own writing colour (--ink), chosen to pass WCAG AA on it.
-const paper = (slot: Slot, note: Note) => {
-  const art = noteArt(slot, note.key);
-  return { style: { "--paper": `url("${art.src}")`, "--aspect": art.aspect, "--ink": art.ink } as React.CSSProperties };
-};
+const ink = (slot: Slot, note: Note) => ({ "--ink": noteArt(slot, note.key).ink } as React.CSSProperties);
+// The drawing itself, at its own proportions (never a stretched background).
+const Paper = ({ slot, note }: { slot: Slot; note: Note }) =>
+  // eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn note, at its natural size
+  <img className="note-paper" src={noteArt(slot, note.key).src} alt="" draggable={false} />;
 
 export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlide, onSlide, flyTo, angle }: {
   slot: Slot;
@@ -42,10 +54,23 @@ export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlid
   const at = note ? noteIndex(note.key) : -1;
   const under = pile && at >= 0 ? NOTES.slice(at + 1, noteIndex("q5") + 1).slice(slid ? 1 : 0, (slid ? 1 : 0) + 2).reverse() : [];
   return <div className={`note-pile${waiting ? " is-waiting" : ""}`}>
-    {under.map((item) => <div key={item.key} className="note-under" aria-hidden="true" style={{ ...paper(slot, item).style, rotate: `${tilt[item.key]}deg` }} />)}
-    {next && slid && <div className="post-it is-next" aria-hidden="true" style={{ ...paper(slot, next).style, rotate: `${tilt[next.key]}deg` }}><p>{next.text}</p></div>}
+    {/* The notes under the top one: as wide as it (--pile-fit), each turned and set a little off. */}
+    {under.map((item, i) =>
+      // eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn notes, at their natural proportions
+      <img key={item.key} className="note-under" src={noteArt(slot, item.key).src} alt="" aria-hidden="true" draggable={false}
+        style={{ rotate: `${tilt(slot, item.key)}deg`, translate: offset(slot, item.key, under.length - i + (slid ? 1 : 0)) }} />)}
+    {next && slid && <NextNote slot={slot} note={next} />}
     {/* Keyed by note, so each new note starts in place. */}
     {note && <TopNote key={note.key} slot={slot} note={note} slid={slid} canSlide={canSlide} onSlide={onSlide} flyTo={flyTo} angle={angle ?? (slot === "A" ? 180 : 0)} />}
+  </div>;
+}
+
+// The next note, dimmed under one that was just slid, until the other person slides theirs.
+function NextNote({ slot, note }: { slot: Slot; note: Note }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useNoteFit(ref, note.text);
+  return <div ref={ref} className="post-it is-next" aria-hidden="true" style={{ ...ink(slot, note), rotate: `${tilt(slot, note.key)}deg`, translate: offset(slot, note.key, 1) }}>
+    <Paper slot={slot} note={note} /><div className="note-words"><p>{note.text}</p></div>
   </div>;
 }
 
@@ -57,6 +82,10 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo, angle }: {
   const [nudge, setNudge] = useState(0);
   const [holding, setHolding] = useState(false);
   const pointer = useRef<{ id: number; x: number; y: number; t: number; scale: number } | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  // The note grows until its words fit; the notes under it in the pile take the same width.
+  useNoteFit(ref, note.text, true);
+  const turned = tilt(slot, note.key);
   // A slide that came from elsewhere (the replay, or the hidden key) still throws the note.
   // A passed note goes off to the right, the way its arrow points.
   const away = slid ? thrown ?? flyTo ?? [900, 0] : null;
@@ -68,9 +97,11 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo, angle }: {
   const toFrame = (sx: number, sy: number, scale: number) => [(sx * cos + sy * sin) / scale, (-sx * sin + sy * cos) / scale];
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (slid) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    // The on-screen size over the drawn size (the box of a turned note swaps width and height).
-    const scale = Math.sqrt((box.width * box.height) / Math.max(1, event.currentTarget.offsetWidth * event.currentTarget.offsetHeight)) || 1;
+    // The on-screen size over the drawn size, read from the seat's half: it is turned only by quarter
+    // turns, so its box keeps its area (the note itself is tilted a few degrees, which would not).
+    const frame = event.currentTarget.closest<HTMLElement>(".facing-half") ?? event.currentTarget;
+    const box = frame.getBoundingClientRect();
+    const scale = Math.sqrt((box.width * box.height) / Math.max(1, frame.offsetWidth * frame.offsetHeight)) || 1;
     pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, scale };
     setHolding(true);
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -92,7 +123,7 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo, angle }: {
     setDrag(null);
     // A tap passes the note on too (people at a touchscreen often tap rather than drag): it goes off
     // to the right, the way its arrow points. A note that can't go yet gives a wiggle.
-    if (distance <= 12) {
+    if (distance <= TAP) {
       if (!canSlide) { setNudge((n) => n + 1); return; }
       setThrown([900, 0]);
       onSlide(slot);
@@ -112,17 +143,19 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo, angle }: {
   // the right, again and again, until this person touches it themselves. It is drawn inside the note,
   // so it turns with the seat and "right" is always the reader's right.
   const hint = note.key === "intro" && canSlide && !slid && !holding;
-  const { style: paperStyle } = paper(slot, note);
-  return <div role="button" tabIndex={0}
+  return <div ref={ref} role="button" tabIndex={0}
     aria-label={canSlide ? `${note.text} Swipe it to the right or tap it when you're ready.` : note.text}
     className={`post-it${note.key === "intro" ? " is-intro" : ""}${hint ? " is-demo" : ""}${drag ? " is-dragging" : ""}${away ? " is-gone" : ""}${nudge ? ` nudge-${nudge % 2}` : ""}`}
-    style={{ ...paperStyle, ...(away ? { translate: `${away[0]}px ${away[1]}px`, rotate: `${away[0] > 0 ? 14 : -14}deg` } : drag ? { translate: `${drag.x}px ${drag.y}px`, rotate: `${drag.x / 30}deg` } : {}) }}
+    style={{ ...ink(slot, note), "--tilt": `${turned}deg`, rotate: `${turned}deg`, ...(away ? { translate: `${away[0]}px ${away[1]}px`, rotate: `${away[0] > 0 ? 14 : -14}deg` } : drag ? { translate: `${drag.x}px ${drag.y}px`, rotate: `${turned + drag.x / 30}deg` } : {}) } as React.CSSProperties}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { pointer.current = null; setHolding(false); setDrag(null); }}
     onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && canSlide && !slid) { event.preventDefault(); onSlide(slot); } }}>
-    <p>{note.text}</p>
-    {/* Alfonssette's arrow, pointing right at the note's right edge: tap it (or the note) or swipe right to pass the note on. */}
+    <Paper slot={slot} note={note} />
+    {/* The words sit inside 70 % of the note's width (§1.5); the note grows until they fit. */}
+    <div className="note-words"><p>{note.text}</p></div>
+    {/* Alfonssette's arrow, outside the note at its bottom-right, pointing right: tap it (or the note) or
+        swipe right to pass the note on. Its tap area is at least 64 px (§1.8). */}
     {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn arrow */}
-    {canSlide && <img className="note-arrow" src={arrowArt(slot)} alt="" draggable={false} />}
+    {canSlide && <span className="note-arrow"><img src={arrowArt(slot)} alt="" draggable={false} /></span>}
     {hint && <SwipeHint />}
   </div>;
 }

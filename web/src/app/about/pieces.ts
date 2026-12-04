@@ -27,8 +27,8 @@ const palette = { A: "warm", B: "cool" } as const;
 const seatPieces = (slot: Slot): Piece[] => {
   const s = slot.toLowerCase();
   const size = {
-    A: { placemat: [1120, 742], glow: [821, 819], white: [938, 951], colour: [932, 973], fork: [234, 1428], knife: [169, 1428] },
-    B: { placemat: [918, 564], glow: [960, 963], white: [955, 964], colour: [953, 948], fork: [275, 1426], knife: [151, 1428] },
+    A: { placemat: [1120, 742], glow: [821, 819], colour: [932, 973], fork: [234, 1428], knife: [169, 1428] },
+    B: { placemat: [918, 564], glow: [960, 963], colour: [953, 948], fork: [275, 1426], knife: [151, 1428] },
   }[slot];
   const fork = slot === "A" ? "turquoise" : "yellow";
   const knife = slot === "A" ? "green" : "coral";
@@ -37,10 +37,9 @@ const seatPieces = (slot: Slot): Piece[] => {
       title: `${seatName(slot)}'s placemat`, line: `The ${palette[slot]} placemat. Everything else on this seat sits on it.` },
     { id: `glow-${s}`, file: `ot_glow_seat${slot}_${palette[slot]}`, w: size.glow[0], h: size.glow[1],
       title: `${seatName(slot)}'s glow`, line: "It lights around the plate while that person is talking, so both know whose turn it is." },
-    { id: `plate-${s}-white`, file: `ot_plate_seat${slot}_1-white`, w: size.white[0], h: size.white[1],
-      title: `${seatName(slot)}'s plate, white`, line: "The plate as each person sits down." },
+    // Build board v44 §1.1: the coloured plate is on the table from the start; the white plates aren't used.
     { id: `plate-${s}-colour`, file: `ot_plate_seat${slot}_2-color`, w: size.colour[0], h: size.colour[1],
-      title: `${seatName(slot)}'s plate, in colour`, line: "The same plate in colour. The white rim fades into this one when the listening question comes." },
+      title: `${seatName(slot)}'s plate`, line: "It is on the table from the moment the two sit down, and it stays the same all through the meal." },
     { id: `fork-${s}`, file: `ot_fork_seat${slot}_${fork}`, w: size.fork[0], h: size.fork[1],
       title: `${seatName(slot)}'s fork`, line: `The ${fork} fork.` },
     { id: `knife-${s}`, file: `ot_knife_seat${slot}_${knife}`, w: size.knife[0], h: size.knife[1],

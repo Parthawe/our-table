@@ -15,6 +15,16 @@ export const metadata: Metadata = {
 // (web/public/table); tap one to see it larger. The prose comes from the project's own documents
 // (README, planning/02-thesis.md, credits). The film and the two people's lines are in about-config.ts.
 
+// A link written on one of Alfonssette's post-its: the drawing as an <img> at its own proportions
+// (build board v44 §1.5), the words on it.
+function Paper({ file, children }: { file: string; children: React.ReactNode }) {
+  return <>
+    {/* eslint-disable-next-line @next/next/no-img-element -- a fixed drawing under the words */}
+    <img className="note-paper" src={art(file)} alt="" draggable={false} />
+    <span className="about-link-words">{children}</span>
+  </>;
+}
+
 // One seat's place setting, laid piece by piece in the table's own layout (facing-table.css).
 function SeatSetting({ slot }: { slot: Slot }) {
   const s = slot.toLowerCase();
@@ -110,8 +120,8 @@ export default function AboutPage() {
         <h2 id="about-plates">Two plates, then one</h2>
         <div className="about-plates">
           <div className="about-plate-pair about-plate-pair-a">
-            <Piece id="plate-a-white" /><Piece id="plate-a-colour" />
-            <p>Seat A, white, then in colour</p>
+            <Piece id="plate-a-colour" />
+            <p>Seat A&apos;s plate</p>
           </div>
           <div className="about-plate-shared">
             <div className="about-plate-pair">
@@ -121,8 +131,8 @@ export default function AboutPage() {
             <p>The shared plate, empty, then painted</p>
           </div>
           <div className="about-plate-pair about-plate-pair-b">
-            <Piece id="plate-b-white" /><Piece id="plate-b-colour" />
-            <p>Seat B, white, then in colour</p>
+            <Piece id="plate-b-colour" />
+            <p>Seat B&apos;s plate</p>
           </div>
         </div>
       </section>
@@ -156,10 +166,10 @@ export default function AboutPage() {
 
       <nav className="about-links" aria-label="More of Said Over Dinner">
         {tableHref && (tableHref.startsWith("http")
-          ? <a href={tableHref}>Sit at the table</a>
-          : <Link href={tableHref}>Sit at the table</Link>)}
-        <Link href="/replay">Watch the replay</Link>
-        <Link href="/credits">Credits</Link>
+          ? <a href={tableHref}><Paper file="ot_note_seatA_2-q2">Sit at the table</Paper></a>
+          : <Link href={tableHref}><Paper file="ot_note_seatA_2-q2">Sit at the table</Paper></Link>)}
+        <Link href="/replay"><Paper file="ot_note_seatB_2-q2">Watch the replay</Paper></Link>
+        <Link href="/credits"><Paper file="ot_note_seatA_4-q4">Credits</Paper></Link>
       </nav>
     </article>
   </PieceViewer>;

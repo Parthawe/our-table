@@ -107,15 +107,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // Storyboard v3: the cue line after the meal question, the symbols drawn from what each person
   // said, the table's lines once the dish is out, and the steps of the naming (plate, bubbles, name).
   const [cue, setCue] = useState<string | null>(null);
-  // Board scenes 07–08: each plate's rim paints in at Q4, as its person says what stayed with them
-  // (or passes their Q4 note). The rim is earned by listening, so it waits for that answer.
-  const [rims, setRims] = useState<Record<Slot, boolean>>({ A: false, B: false });
-  const rimsRef = useRef(rims);
-  const paintRim = useCallback((seat: Slot) => {
-    if (rimsRef.current[seat]) return;
-    rimsRef.current = { ...rimsRef.current, [seat]: true };
-    setRims(rimsRef.current);
-  }, []);
   const [symbols, setSymbols] = useState<PlacedSymbol[]>([]);
   const [words, setWords] = useState<TableWords | null>(null);
   // Naming follows the dish straight away (Parth and Alfonssette, December 2: the plate-message and
@@ -327,7 +318,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     }).catch(() => undefined);
   }, [listen, placeSymbols]);
   // Storyboard 06: a cue line at the centre of the table (two copies, one turned). It waits a few
-  // seconds for Claude's line and otherwise says the plain one. The rims wait for Q4.
+  // seconds for Claude's line and otherwise says the plain one.
   const showCue = useCallback((token: number) => {
     cueRef.current = null;
     const started = Date.now();
@@ -354,8 +345,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         void capture.startTurn(turnFor(key), "A");
       });
     }
-    // As the meal question ends: its symbols, and the cue line before the rims paint in. As the good
-    // news ends: its symbols.
+    // As the meal question ends: its symbols and the cue line. As the good news ends: its symbols.
     if (key === "q3") {
       listenTo("q2", token, settled); showCue(token);
       void settled.then(() => {
@@ -378,8 +368,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const current = flowRef.current;
     const next = slide(current, seat, contextRef.current);
     if (next === current) return;
-    // Passing the Q4 note paints this person's rim, if their voice hasn't already.
-    if (NOTES[current.index]?.key === "q4") paintRim(seat);
     // The ref moves at once, so two people pressing in the same moment both count (React's state
     // would only catch up on the next render, and the second press would undo the first).
     if (next.index === current.index) { flowRef.current = next; setFlow(next); return; }
@@ -388,7 +376,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     setFlow(flowRef.current);
     // If the hidden key moved the pair on during the 320 ms, it has already done this.
     window.setTimeout(() => { if (token !== run.current || flowRef.current.index !== current.index) return; flowRef.current = next; setFlow(next); enter(next.index, token); }, 320);
-  }, [enter, paintRim]);
+  }, [enter]);
 
   const reset = useCallback(() => {
     run.current += 1;
@@ -397,7 +385,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setNamers({ A: false, B: false }); setMoma(null); setMomaMore([]); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
-    setNews(startHeard()); setCue(null); rimsRef.current = { A: false, B: false }; setRims(rimsRef.current); setSymbols([]); setWords(null); cueRef.current = null;
+    setNews(startHeard()); setCue(null); setSymbols([]); setWords(null); cueRef.current = null;
     spoken.current = { note: "", phrases: startPhrases() };
     setSymbolTrouble(""); setNoWords(false);
     // Each new pair chooses on their own consent cards; the microphone stays open meanwhile.
@@ -508,10 +496,6 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
         const flowNow = flowRef.current;
         if (on && NOTES[flowNow.index]?.spoken && !flowNow.heard[seat]) setFlow((current) => NOTES[current.index]?.spoken ? hear(current, seat) : current);
       });
-      // Q4: a voice during someone's turn is theirs (one shared microphone can't tell the seats apart),
-      // and it paints their rim.
-      const now4 = flowRef.current;
-      if (mic === "on" && NOTES[now4.index]?.key === "q4" && now4.turn && !now4.slid[now4.turn] && levels.some((db) => db > GLOW_DB)) paintRim(now4.turn);
       // Only one plate glows: the person speaking. When both channels are loud (one microphone hears
       // everyone), the plate already glowing keeps it; otherwise the louder channel wins.
       const want = SEATS.map((seat) => now - loud[seat] < GLOW_HOLD_MS && loud[seat] > 0);
@@ -528,13 +512,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); setDeaf(false); };
-  }, [capture, mic, paintRim]);
-  // The replay (and a two-channel microphone) shows a voice as its seat's glow: at Q4, the glow of the
-  // person whose turn it is paints their rim.
-  useEffect(() => {
-    const turn = flow.turn;
-    if (NOTES[flow.index]?.key === "q4" && turn && !flow.slid[turn] && glow[turn]) paintRim(turn);
-  }, [flow, glow, paintRim]);
+  }, [capture, mic]);
 
   // Keep listening for the whole question. The recorder stops itself after three minutes of a turn,
   // and the recognizer can drop; neither shows on this table, so it starts again (keeping every
@@ -832,7 +810,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       await speak("A", 2000); await pass("A"); await speak("B", 1800); await pass("B"); // Q1, not recorded
       await speak("A", 4200, { kind: "meal", text: replayTexts.meal_a }); await pass("A");
       await speak("B", 3600, { kind: "meal", text: replayTexts.meal_b }); await pass("B"); // Q2
-      await wait(4500); // the cue line (the rims wait for Q4)
+      await wait(4500); // the cue line
       await speak("A", 2600, { kind: "news", text: replayNews.A }); await pass("A");
       await speak("B", 2600, { kind: "news", text: replayNews.B }); await pass("B"); // Q3
       await speak("A", 3000, { kind: "listening", text: replayTexts.listening_a }); await pass("A");
@@ -865,18 +843,16 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const pileNote = naming ? null : note;
     const asked = !!ask && ask.seats.includes(seat) && !ask.done[seat];
     return <section key={seat} className={`facing-half half-${seat.toLowerCase()}`} aria-label={seat === "A" ? "Top seat (warm)" : "Bottom seat (cool)"}>
-      {/* Board 07–08: this person's rim paints in at Q4, once they say what stayed with them. */}
+      {/* Build board v44 §1.1: the coloured plates are on the table from the start and never change. */}
       {/* On a spoken question the glow shows whose turn it is: only the glowing plate talks. */}
-      <SeatStage slot={seat} coloured={rims[seat] || index > noteIndex("q4")} glowing={flow.turn && !naming ? flow.turn === seat && !flow.slid[seat] : glow[seat]}>
+      <SeatStage slot={seat} glowing={flow.turn && !naming ? flow.turn === seat && !flow.slid[seat] : glow[seat]}>
         {pileNote && <NotePile slot={seat} angle={seatAngle(seat)} note={pileNote} next={NOTES[index + 1] && !naming ? NOTES[index + 1] : null}
           slid={slidHere} waiting={waiting} canSlide={!manners[seat] && canSlide(flow, seat, context)} onSlide={commitSlide} />}
         {pileNote && !manners[seat] && (waiting ? <p className="seat-waiting">Waiting for the other</p>
           // Before the first question: a glowing plate means it is your turn to talk.
           : pileNote.key === "intro" && !slidHere ? <p className="seat-waiting seat-tip"><GlowMark />Talk when your plate glows. That&apos;s your turn.</p>
           : flow.turn && !slidHere ? <p className={`seat-waiting seat-turn${flow.turn === seat ? " is-yours" : ""}`}>{flow.turn === seat ? "Your turn" : "Listening"}
-            {pileNote.key === "q1" && <span className="turn-tip">{flow.turn === seat ? "Your plate glows. Talk now." : "Talk when your plate glows."}</span>}
-            {/* Board 04–05: the second to tell their meal asks back first. */}
-            {pileNote.key === "q2" && flow.turn === seat && flow.slid[other] && <span className="turn-tip">Ask them one question about their person, then tell yours.</span>}</p> : null)}
+            {pileNote.key === "q1" && <span className="turn-tip">{flow.turn === seat ? "Your plate glows. Talk now." : "Talk when your plate glows."}</span>}</p> : null)}
         {!mergedAt && mannersCard(seat)}
       </SeatStage>
       {/* Live captions of what the other person says, at this person's edge (Q1 to Q4 only). */}

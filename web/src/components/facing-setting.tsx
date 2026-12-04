@@ -5,7 +5,7 @@ import { noteInk } from "../lib/note-ink";
 import { PaintFilters, PaintedFood } from "./painted-food";
 
 // The face-to-face table's drawings, by Alfonssette (coloured pencil, December 2, 2026): a placemat,
-// a plate (white, then with its painted rim), a glow ring, napkin, fork, knife and cup for each seat,
+// a plate (coloured from the start), a glow ring, napkin, fork, knife and cup for each seat,
 // a post-it for each question, and the shared plate, name line and picture frames. Every seat file is
 // drawn upright; the table turns seat A's half to face the person at the top. Files: public/table.
 
@@ -20,13 +20,14 @@ export const seatColour: Record<Slot, { main: string; dark: string; tint: string
 
 // The napkins are swapped on purpose (storyboard v3): the cool green one on A's warm mat, the warm
 // yellow one on B's cool mat.
-const seatFiles: Record<Slot, Record<"placemat" | "white" | "colour" | "glow" | "napkin" | "fork" | "knife" | "cup" | "arrow", string>> = {
+// The white plates (ot_plate_seat*_1-white) stay in public/table but are not used (build board v44 §1.1).
+const seatFiles: Record<Slot, Record<"placemat" | "colour" | "glow" | "napkin" | "fork" | "knife" | "cup" | "arrow", string>> = {
   A: {
-    placemat: "ot_placemat_seatA_warm", white: "ot_plate_seatA_1-white", colour: "ot_plate_seatA_2-color", glow: "ot_glow_seatA_warm",
+    placemat: "ot_placemat_seatA_warm", colour: "ot_plate_seatA_2-color", glow: "ot_glow_seatA_warm",
     napkin: "ot_napkin_seatB_green", fork: "ot_fork_seatA_turquoise", knife: "ot_knife_seatA_green", cup: "ot_cup_seatA", arrow: "ot_note_arrow_seatA",
   },
   B: {
-    placemat: "ot_placemat_seatB_cool", white: "ot_plate_seatB_1-white", colour: "ot_plate_seatB_2-color", glow: "ot_glow_seatB_cool",
+    placemat: "ot_placemat_seatB_cool", colour: "ot_plate_seatB_2-color", glow: "ot_glow_seatB_cool",
     napkin: "ot_napkin_seatA_yellow", fork: "ot_fork_seatB_yellow", knife: "ot_knife_seatB_coral", cup: "ot_cup_seatB", arrow: "ot_note_arrow_seatB",
   },
 };
@@ -47,7 +48,7 @@ export function noteArt(slot: Slot, key: NoteKey) {
 
 // One seat's place setting, laid out as in Alfonssette's storyboard: a 3:2 stage per half of the
 // table, every piece placed in percentages of it. The plate holds the note pile (children).
-export function SeatStage({ slot, coloured, glowing, children }: { slot: Slot; coloured: boolean; glowing: boolean; children?: React.ReactNode }) {
+export function SeatStage({ slot, glowing, children }: { slot: Slot; glowing: boolean; children?: React.ReactNode }) {
   const file = seatFiles[slot];
   const art = (name: string, className: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- fixed drawings, laid out by percentage
@@ -56,8 +57,7 @@ export function SeatStage({ slot, coloured, glowing, children }: { slot: Slot; c
     {art(file.placemat, "art-placemat")}
     <div className={`art-glow${glowing ? " is-on" : ""}`}>{art(file.glow, "art-glow-ring")}</div>
     <div className="seat-plate">
-      {art(file.white, "plate-white")}
-      <div className={`plate-colour${coloured ? " is-on" : ""}`}>{art(file.colour, "plate-colour-art")}</div>
+      {art(file.colour, "plate-colour-art")}
       {children}
     </div>
     <div className="setting-left">{art(file.napkin, "art-napkin")}{art(file.fork, "art-fork")}</div>

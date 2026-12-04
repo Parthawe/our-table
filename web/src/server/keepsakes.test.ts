@@ -97,7 +97,7 @@ test("the keep route refuses requests from other sites or hosts, and the phone p
     assert.equal(response.headers.get("cache-control"), "no-store");
     const html = await response.text();
     assert.match(html, /<h1>This dish is no longer kept at the table\.<\/h1>/);
-    assert.match(html, /font-family:Caveat/, "the same style as the keepsake page");
+    assert.match(html, /Libre Caslon Text/, "the same style as the keepsake page");
     assert.doesNotMatch(html, /nope|<script>|b{32}|<img/, "nothing from the request is echoed");
   }
 });

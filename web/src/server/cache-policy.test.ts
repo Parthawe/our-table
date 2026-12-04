@@ -10,10 +10,9 @@ test("drawings and other public files are cached for a day, then revalidated", (
   }
 });
 
-test("hashed build files and the keepsake font are immutable", () => {
-  assert.equal(cacheControlFor("/_next/static/media/Caveat_Variable-s.p.3tcsxjdleg7h2.ttf", open), "public, max-age=31536000, immutable");
+test("hashed build files are immutable", () => {
+  assert.equal(cacheControlFor("/_next/static/media/Libre_Caslon_Text-s.p.3tcsxjdleg7h2.woff2", open), "public, max-age=31536000, immutable");
   assert.equal(cacheControlFor("/_next/static/chunks/2fxk2nuhb4h7y.css", open), "public, max-age=31536000, immutable");
-  assert.equal(cacheControlFor("/k/font", open), "public, max-age=604800, immutable");
 });
 
 test("pages, API routes, keepsakes and anything else stay no-store", () => {
