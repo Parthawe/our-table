@@ -745,11 +745,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     // The replay's plate is the one the stored lines were written for, so only it keeps them.
     const stored = () => storedWork((momaSnapshot as MomaSnapshot).works, terms, moods, { keepLines: replay });
     if (replay || !status?.moma) {
-      const first = stored();
+      // The replay shows all the stored works, newest first (the board: the first works are art of our
+      // time); its stored lines were all written for its plate. Offline, the one stored work for the plate.
+      const year = (work: MomaWork) => Number(/\d{4}/.exec(work.date)?.[0] ?? 0);
+      const ordered = replay ? [...(momaSnapshot as MomaSnapshot).works].sort((a, b) => year(b) - year(a)) : [];
+      const first = replay ? ordered[0] ?? stored() : stored();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the snapshot answers at once
       setMoma(first);
-      // The replay's stored lines were all written for its plate, so it shows the other stored works too.
-      setMomaMore(replay ? (momaSnapshot as MomaSnapshot).works.filter((work) => work.objectNumber !== first?.objectNumber) : []);
+      setMomaMore(replay ? ordered.filter((work) => work.objectNumber !== first?.objectNumber) : []);
       return;
     }
     const searches = terms.map((term) => ({ term, component_id: dish.components.find((item) => item.label.toLowerCase().includes(term))?.id ?? "" }));
