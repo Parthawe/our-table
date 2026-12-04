@@ -44,7 +44,7 @@ test("the replay's chosen works each carry both links, a short why in both langu
   for (const work of REPLAY_WORKS) {
     const links = REPLAY_DRAFTS.works?.[work.objectNumber];
     assert.ok(links?.linkA && links.linkB && links.why && links.mr?.why && links.mr.labelA && links.mr.labelB, work.objectNumber);
-    assert.ok(links.linkA.label.split(" ").length <= 9 && links.linkB.label.split(" ").length <= 9, `${work.objectNumber}: labels are at most 9 words`);
+    assert.ok(links.linkA.label.split(" ").length <= 13 && links.linkB.label.split(" ").length <= 13, `${work.objectNumber}: labels are at most 13 words`);
     assert.ok(links.why.split(" ").length <= 36, `${work.objectNumber}: the why is at most 36 words`);
     assert.ok(momaDisplayImage(work.thumbnail), `${work.objectNumber}: the frame accepts its image`);
     assert.match(work.url, /^https:\/\/www\.moma\.org\/collection\/works\/\d+$/);

@@ -126,32 +126,34 @@ export const REPLAY_WORK_LINKS: Record<string, Links> = {
 // The replay's works since December 4 (replay-works.ts). Seat A is Parth (his mom's Maggi, a ticket home
 // his mom doesn't know about); seat B is Alfonssette (her dad's fried fish, his dream to be a chef, the
 // first thing she cooked in her own apartment). Each why tells one documented fact about who made the
-// work: what the artist did or lived, what the work is or came from, and how it meets the pair's stories,
+// work: what the artist did or lived, what the work is or came from, and how it meets the pair's stories.
+// Each arrow's label starts with the artist or the work, then the person's matching detail (the artist's
+// story is like theirs, never theirs inside the work),
 // in three lines at most so the open card fits. The Marathi is a draft for Parth to check.
 Object.assign(REPLAY_WORK_LINKS, {
   // Carolina Caycedo, Spiral for Shared Dreams, 2022. MoMA's page: made with four fishing collectives from
   // Mexico; one cooperative was founded by a member's mother and grandmothers.
   "770.2022": {
-    linkA: { detailInWork: "“Shared Dreams” in its name", detailInStory: "his ticket home, a surprise for his mom", label: "A shared dream: going home to surprise his mother" },
-    linkB: { detailInWork: "fishing nets, in its description", detailInStory: "her dad’s fried fish and his dream of cooking", label: "Nets for the fish her father dreamed of cooking" },
+    linkA: { detailInWork: "“Shared Dreams” in its name", detailInStory: "his ticket home, a surprise for his mom", label: "Caycedo shared dreams with fishing families, like his dream of going home" },
+    linkB: { detailInWork: "fishing nets, in its description", detailInStory: "her dad’s fried fish and his dream of cooking", label: "Their nets carry a grandfather’s craft, like her father’s fish" },
     why: "Caycedo hung cast nets that four Mexican fishing collectives wove and fished with; one member still remembers his grandfather weaving them. A living handed down, like her father’s fish.",
-    mr: { title: "सामायिक स्वप्नांसाठी सर्पिल", labelA: "एक सामायिक स्वप्न: आईला सरप्राईज द्यायला घरी जाणं", labelB: "तिच्या बाबांनी शिजवायचं स्वप्न पाहिलेल्या माशासाठी जाळी",
+    mr: { title: "सामायिक स्वप्नांसाठी सर्पिल", labelA: "कायसेदोने मासेमारी कुटुंबांसोबत स्वप्नं वाटली, त्याच्या घरी जाण्याच्या स्वप्नासारखी", labelB: "त्यांच्या जाळ्यांत आजोबांची कला आहे, तिच्या बाबांच्या माशासारखी",
       why: "कायसेदोने मेक्सिकोतल्या चार मासेमारी गटांनी विणलेली आणि वापरलेली जाळी इथे टांगली; एका सदस्याला आजही आजोबा जाळी विणताना आठवतात. पिढ्यानपिढ्या आलेलं काम, तिच्या बाबांच्या माशासारखं." },
   },
   // Plastic Food "Soba Noodles", c. 1975, made in Kappabashi, Tokyo's street of kitchen and restaurant suppliers.
   "SC6.1977.7": {
-    linkA: { detailInWork: "noodles", detailInStory: "his mom’s vegetable Maggi", label: "Noodles made to last, like his mother’s Maggi" },
-    linkB: { detailInWork: "plastic food, made in Kappabashi for restaurants", detailInStory: "her dad’s dream to be a chef", label: "A restaurant’s food, the dream her father had" },
+    linkA: { detailInWork: "noodles", detailInStory: "his mom’s vegetable Maggi", label: "A Tokyo workshop made noodles that last, like his mother’s Maggi" },
+    linkB: { detailInWork: "plastic food, made in Kappabashi for restaurants", detailInStory: "her dad’s dream to be a chef", label: "Made for a restaurant window, the chef’s life her father dreamed of" },
     why: "A workshop in Kappabashi, Tokyo’s kitchen-supply street, made these noodles in plastic for a restaurant window, so people could see the dish before ordering. A meal kept, like his mother’s Maggi.",
-    mr: { title: "प्लास्टिकचं अन्न “सोबा नूडल्स”", labelA: "टिकून राहणारे नूडल्स, त्याच्या आईच्या मॅगीसारखे", labelB: "रेस्टॉरंटचं अन्न, तिच्या बाबांचं स्वप्न",
+    mr: { title: "प्लास्टिकचं अन्न “सोबा नूडल्स”", labelA: "टोकियोतल्या कारखान्याने कायम टिकणारे नूडल्स बनवले, त्याच्या आईच्या मॅगीसारखे", labelB: "रेस्टॉरंटच्या खिडकीसाठी बनवलेलं, तिच्या बाबांनी स्वप्न पाहिलेलं शेफचं आयुष्य",
       why: "टोकियोच्या कप्पाबाशी बाजारातल्या एका कारखान्याने रेस्टॉरंटच्या खिडकीसाठी हे प्लास्टिकचे नूडल्स बनवले, म्हणजे ऑर्डर करण्याआधी पदार्थ दिसावा. जपून ठेवलेलं जेवण, आईच्या मॅगीसारखं." },
   },
   // Louise Bourgeois, Overseas Letter, 1943–45, lithograph. She moved from Paris to New York in 1938.
   "241.1992": {
-    linkA: { detailInWork: "“Letter” in its name", detailInStory: "the ticket home his mom doesn’t know about yet", label: "A letter overseas, like his ticket home" },
-    linkB: { detailInWork: "made 1943–45, far from her family", detailInStory: "the first thing she cooked in her own apartment", label: "Far from home, she cooked her father’s fish" },
+    linkA: { detailInWork: "“Letter” in its name", detailInStory: "the ticket home his mom doesn’t know about yet", label: "Bourgeois’s family was an ocean away, like the mother he’ll surprise" },
+    linkB: { detailInWork: "made 1943–45, far from her family", detailInStory: "the first thing she cooked in her own apartment", label: "Bourgeois grew up in her parents’ workshop, like her father’s kitchen" },
     why: "Bourgeois grew up in her parents’ tapestry-restoration workshop near Paris and moved to New York in 1938. She made this print during the war, her family an ocean away, like his ticket home.",
-    mr: { title: "परदेशी पत्र", labelA: "परदेशातलं पत्र, त्याच्या घरच्या तिकिटासारखं", labelB: "घरापासून दूर, तिने बाबांचा मासा शिजवला",
+    mr: { title: "परदेशी पत्र", labelA: "बूर्ज्वांचं कुटुंब समुद्रापलीकडे होतं, तो सरप्राईज देणार असलेल्या आईसारखं", labelB: "बूर्ज्वा आई-वडिलांच्या कारखान्यात वाढल्या, तिच्या बाबांच्या स्वयंपाकघरासारखं",
       why: "बूर्ज्वा पॅरिसजवळ आई-वडिलांच्या गालिचे दुरुस्तीच्या कारखान्यात वाढल्या आणि 1938 मध्ये न्यूयॉर्कला आल्या. युद्धकाळात, कुटुंब समुद्रापलीकडे असताना, त्यांनी हे बनवलं, त्याच्या घरच्या तिकिटासारखं." },
   },
 } satisfies Record<string, Links>);
