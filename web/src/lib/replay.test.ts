@@ -1,7 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createReplayBackend, replayComposition, replayEarlierPlates, replayStory, replayTexts } from "./replay.ts";
+import {
+  createReplayBackend, replayCaptions, replayComposition, replayEarlierPlates, replayLangs, replayNames, replayStory, replayTexts,
+} from "./replay.ts";
+
+test("the replay follows the seat swap: Parth's Maggi from seat A in Marathi, Alfonssette's fish from seat B in English", () => {
+  assert.deepEqual(replayLangs, { A: "mr", B: "en" });
+  assert.deepEqual(replayNames, { A: "Parth", B: "Alfonssette" });
+  const from = (id: string) => replayComposition.components.find((item) => item.id === id)?.source_slot;
+  assert.equal(from("maggi"), "A");
+  assert.equal(from("peas"), "A");
+  assert.equal(from("crisp-fish"), "B");
+  assert.equal(from("sauce"), "B");
+  assert.match(replayComposition.origins.find((item) => item.slot === "A")!.summary, /Maggi/);
+  assert.match(replayComposition.origins.find((item) => item.slot === "B")!.summary, /fish/);
+  // A's words show on B's side in English; B's words show on A's side in Devanagari.
+  for (const line of replayCaptions) {
+    if (line.speaker === "A") assert.doesNotMatch(line.text, /[ऀ-ॿ]/, line.text);
+    else assert.match(line.text, /[ऀ-ॿ]/, line.text);
+  }
+  assert.equal(replayCaptions.filter((line) => line.part === "ask").length, 1);
+  assert.equal(replayCaptions.filter((line) => line.part === "answer").length, 1);
+});
 
 const source = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
 
