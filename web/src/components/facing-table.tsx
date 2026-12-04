@@ -15,7 +15,10 @@ import {
 import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } from "../lib/table-backend";
 import { sameWord } from "../lib/symbol-words";
 import { SymbolDoodle, SymbolPencil } from "./symbol-doodle";
-import { createReplayBackend, replayEarlierPlates, replayNews, replayTexts } from "../lib/replay";
+import { createReplayBackend, replayCaptions, replayEarlierPlates, replayLangs, replayNews, replayTexts } from "../lib/replay";
+import { SeatConsent } from "./seat-consent";
+import { CaptionCard, translateLive, useLiveCaptions } from "./caption-card";
+import { anyAllowed, bothChose, listenLang, startSeats, type SeatChoice } from "../lib/captions";
 import type { Listening, TableSymbol, TableWords } from "../lib/table-words-types";
 import { dishPng } from "../lib/dish-png";
 import {
@@ -76,6 +79,9 @@ type PlacedSymbol = TableSymbol & { key: string; note: "q2" | "q3"; spot: number
 const SYMBOLS_PER_ANSWER = 4; // ai.md: up to four per person per question
 const MAX_EARLIER = 40; // earlier plates kept in view
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+// The recognizer's turn for each spoken question. Q1 isn't recorded, but its words are captioned as
+// they're said, under listening_b (which this table doesn't otherwise use; nothing is kept from it).
+const turnFor = (key: string) => key === "q1" ? "listening_b" as const : key === "q2" ? "meal_a" as const : key === "q3" ? "meal_b" as const : "listening_a" as const;
 
 export default function FacingTable({ replay = false, idleSeconds = 180, stacked = false }: { replay?: boolean; idleSeconds?: number; stacked?: boolean }) {
   const [backend] = useState<TableBackend>(() => replay ? createReplayBackend() : liveBackend);
@@ -87,6 +93,13 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const [micError, setMicError] = useState("");
   const [flow, setFlow] = useState<FlowState>(startFlow);
   const [glow, setGlow] = useState<Record<Slot, boolean>>({ A: false, B: false });
+  // Each person's consent card: their language and their microphone choice (seat-consent.tsx).
+  const [seats, setSeats] = useState<Record<Slot, SeatChoice>>(() => replay ? { A: { lang: replayLangs.A, mic: "skip" }, B: { lang: replayLangs.B, mic: "skip" } } : startSeats());
+  const seatsRef = useRef(seats);
+  useEffect(() => { seatsRef.current = seats; }, [seats]);
+  const captions = useLiveCaptions({ langs: { A: seats.A.lang, B: seats.B.lang }, topic: String(flow.index), translate: replay ? null : translateLive, speaking: glow.A || glow.B });
+  const captionsRef = useRef(captions);
+  useEffect(() => { captionsRef.current = captions; });
   const [meals, setMeals] = useState<Heard>(startHeard);
   const [listens, setListens] = useState<Heard>(startHeard);
   const [news, setNews] = useState<Heard>(startHeard); // Q3, the good news
@@ -319,13 +332,14 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const enter = useCallback((next: number, token: number) => {
     const key = NOTES[next]?.key;
     // Q2, Q3 and Q4 are each one stream (Q3 uses the meal_b turn, which this table doesn't otherwise use).
+    // Q1 is listened to for the captions only (turnFor).
     let settled: Promise<unknown> = Promise.resolve();
-    if (mic === "on" && (key === "q2" || key === "q3" || key === "q4")) {
-      settled = key === "q2" ? Promise.resolve() : capture.finishTurn();
+    if (mic === "on" && (key === "q1" || key === "q2" || key === "q3" || key === "q4")) {
+      settled = key === "q1" ? Promise.resolve() : capture.finishTurn();
       void settled.then(() => {
         if (token !== run.current) return;
         energy.current = [0, 0]; // only sound from this question counts towards who said what
-        void capture.startTurn(key === "q2" ? "meal_a" : key === "q3" ? "meal_b" : "listening_a", "A");
+        void capture.startTurn(turnFor(key), "A");
       });
     }
     // As the meal question ends: its symbols, and the cue line before the rims paint in. As the good
@@ -372,8 +386,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     setNews(startHeard()); setCue(null); setRims(false); setSymbols([]); setWords(null); cueRef.current = null;
     spoken.current = { note: "", phrases: startPhrases() };
     setSymbolTrouble(""); setNoWords(false);
+    // Each new pair chooses on their own consent cards; the microphone stays open meanwhile.
+    captionsRef.current.clear();
+    if (!replay) setSeats((current) => ({ A: { ...current.A, mic: null }, B: { ...current.B, mic: null } }));
     if (mic === "on") void capture.stopAll().then(() => capture.prepare()).catch(() => setMic("off"));
-  }, [capture, mic]);
+  }, [capture, mic, replay]);
 
   // Clearing a finished table: a kept plate shrinks into the first place in the ring while the others
   // move along; a plate nobody kept is cleared away. Then the settings come back for the next pair.
@@ -390,6 +407,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   const hiddenKey = useCallback(() => {
     // Not while staff are still setting up the microphone.
     if (micRef.current === "ask" || micRef.current === "opening" || micRef.current === "check") return;
+    // Nor while a new pair's consent cards are up.
+    if (!bothChose(seatsRef.current)) return;
     // A hidden card up: the first press clears it, so staff can step in without skipping a question.
     if (mannersRef.current.A || mannersRef.current.B) { setManners({ A: null, B: null }); return; }
     const current = flowRef.current;
@@ -417,6 +436,23 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       setMic("off");
     }
   };
+  // Each seat's consent card. Once both have chosen: the microphone opens if either allowed it (then
+  // staff's check, as before); if neither did, the table runs without it.
+  const chooseLang = (seat: Slot, lang: SeatChoice["lang"]) => setSeats((current) => current[seat].mic ? current : { ...current, [seat]: { ...current[seat], lang } });
+  const chooseMic = (seat: Slot, choice: "allow" | "skip") => {
+    const next = { ...seatsRef.current, [seat]: { ...seatsRef.current[seat], mic: choice } };
+    seatsRef.current = next;
+    setSeats(next);
+    if (!bothChose(next)) return;
+    if (!anyAllowed(next)) { if (mic !== "off") void capture.stopAll(); setMic("off"); return; }
+    if (mic !== "on") void allowMic();
+  };
+  // Live captions: the recognizer listens in the language of whoever's turn it is, and not at all
+  // for someone who chose to go without the microphone.
+  useEffect(() => {
+    if (mic !== "on" || !flow.turn) return;
+    void capture.listenIn(listenLang(seats, flow.turn));
+  }, [mic, flow.turn, seats, capture]);
 
   useEffect(() => {
     // The plates glow during staff's check too, behind the overlay.
@@ -481,16 +517,17 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
   // phrase so far) while a recorded question is open. A failure is cleared first, at most a few times.
   const recovering = useRef(0);
   const recordingNote = note?.record && !(flow.slid.A && flow.slid.B) ? note.key : null;
+  const listeningNote = recordingNote ?? (note?.key === "q1" && !(flow.slid.A && flow.slid.B) ? "q1" : null); // Q1: captions only
   useEffect(() => {
-    if (mic !== "on" || !recordingNote) { recovering.current = 0; return; }
-    const turn = recordingNote === "q2" ? "meal_a" : recordingNote === "q3" ? "meal_b" : "listening_a";
+    if (mic !== "on" || !listeningNote) { recovering.current = 0; return; }
+    const turn = turnFor(listeningNote);
     if (snapshot.state === "off" && snapshot.turn === turn) { void capture.startTurn(turn, "A"); return; }
     if (snapshot.failure && recovering.current < 3) {
       recovering.current += 1;
       // The words heard before the failure were already given to their seats.
       void capture.reset().then(() => capture.prepare()).then(() => capture.startTurn(turn, "A")).catch(() => undefined);
     }
-  }, [mic, recordingNote, snapshot.state, snapshot.turn, snapshot.failure, capture]);
+  }, [mic, listeningNote, snapshot.state, snapshot.turn, snapshot.failure, capture]);
 
   // Nothing on the table shows the transcript, so a recognizer that hears nothing (a browser whose
   // speech service doesn't answer, or the Mac's input set to another microphone) would look like a
@@ -523,6 +560,9 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const turnSeat = flowRef.current.turn;
     const assign = (heard: Heard, text: string): Heard => {
       if (!turnSeat) return attribute(heard, text, spent, Date.now());
+      // Someone who chose to go without the microphone is never given words (the recognizer is
+      // paused on their turn; this catches the last words of the turn before as it drains).
+      if (seatsRef.current[turnSeat].mic !== "allow") return heard;
       const words = text.trim();
       return words ? { ...heard, [turnSeat]: [...heard[turnSeat], words], lastAt: Date.now() } : heard;
     };
@@ -540,7 +580,12 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       heardRef.current = { ...heardRef.current, [key]: heard };
       (key === "meals" ? setMeals : setNews)(heard);
       liveSymbolsRef.current(snapshot.turn === "meal_a" ? "q2" : "q3", said);
-    } else setListens((current) => fresh.reduce((heard, segment) => assign(heard, segment.text), current));
+    } else if (snapshot.turn === "listening_a") setListens((current) => fresh.reduce((heard, segment) => assign(heard, segment.text), current));
+    // Live captions: on a spoken question, each phrase goes to the other person's card, translated
+    // (Q1's words, under listening_b, are used for nothing else).
+    if (turnSeat && NOTES[flowRef.current.index]?.spoken && seatsRef.current[turnSeat].mic === "allow") {
+      for (const segment of fresh) captionsRef.current.heard(turnSeat, segment.text);
+    }
     // Words aimed at the other person bring the kindness card to both plates. Nothing is kept.
     if (fresh.some((segment) => unkind(segment.text))) raiseRef.current("unkind", ["A", "B"]);
   }, [snapshot.segments, snapshot.turn]);
@@ -741,6 +786,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     const speak = async (seat: Slot, ms: number, words?: { kind: "meal" | "news" | "listening"; text: string }) => {
       setGlow((g) => ({ ...g, [seat]: true }));
       setFlow((current) => hear(current, seat));
+      // The board's captions for this turn, on the other person's card (lib/replay.ts). No calls.
+      const key = NOTES[flowRef.current.index]?.key;
+      for (const line of replayCaptions.filter((item) => item.note === key && item.speaker === seat)) {
+        window.setTimeout(() => { if (!cancelled) captionsRef.current.show(seat, line.text); }, line.at);
+      }
       await wait(ms);
       setGlow((g) => ({ ...g, [seat]: false }));
       if (words) (words.kind === "meal" ? setMeals : words.kind === "news" ? setNews : setListens)((heard) => ({ ...heard, [seat]: [...heard[seat], words.text] }));
@@ -800,6 +850,8 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
             {pileNote.key === "q1" && <span className="turn-tip">{flow.turn === seat ? "Your plate glows. Talk now." : "Talk when your plate glows."}</span>}</p> : null)}
         {!mergedAt && mannersCard(seat)}
       </SeatStage>
+      {/* Live captions of what the other person says, at this person's edge (Q1 to Q4 only). */}
+      {note?.spoken && <CaptionCard lines={captions.lines[seat]} faded={captions.faded} />}
       {/* Symbols from the other person's story, drawn on this side, facing this person. */}
       {symbols.filter((symbol) => symbol.seat !== seat).map((symbol) => {
         const [x, y] = (portrait ? SYMBOL_SPOTS_PORTRAIT : SYMBOL_SPOTS)[symbol.spot] ?? SYMBOL_SPOTS[symbol.spot];
@@ -932,21 +984,19 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
 
     {finished && finishedCard}
 
-    {mic !== "on" && mic !== "off" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone">
-      <p className="mic-line line-a">Use your microphone? Said Over Dinner listens while you talk. Nothing is kept unless you both choose.</p>
-      {mic === "check" ? <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
-        onStart={() => setMic("on")} onSkip={() => { void capture.stopAll(); setMic("off"); }} /> : <div className="mic-staff">
-        <button type="button" className="mic-allow" disabled={mic === "opening"} onClick={() => void allowMic()}>{mic === "opening" ? "Opening…" : "Allow microphone"}</button>
-        <button type="button" className="mic-skip" onClick={() => setMic("off")}>Continue without it</button>
-      </div>}
-      <p className="mic-line line-b">Use your microphone? Said Over Dinner listens while you talk. Nothing is kept unless you both choose.</p>
+    {/* Scene 00: one consent card per person, facing them; the table starts once both have chosen. */}
+    {!replay && (!bothChose(seats) || mic === "ask" || mic === "opening") && <SeatConsent seats={seats} opening={mic === "opening"} onLang={chooseLang} onChoose={chooseMic} />}
+    {/* Then, if either allowed the microphone, staff's check as before. */}
+    {mic === "check" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone check">
+      <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
+        onStart={() => setMic("on")} onSkip={() => { void capture.stopAll(); setMic("off"); }} />
     </div>}
     {micError && <p className="mic-error" role="status">{micError}</p>}
     {/* For staff: why no symbols are coming. Transcription first, since symbols depend on it. */}
     {!replay && !micError && (() => {
       const line = mic === "on" && snapshot.failure ? `Transcription stopped: ${snapshot.failure.message}`
         : mic === "on" && noWords ? "Voices, but no words transcribed on this question. This browser's speech recognition may not be working; try Google Chrome. A meal it didn't hear is asked for in writing before the plate."
-          : symbolTrouble;
+          : symbolTrouble || captions.trouble;
       return line ? <p className="mic-error speech-trouble" role="status">{line}</p> : null;
     })()}
     {hosted && !replay && <p className="facing-replay-label">The earlier plates are examples. This online table saves nothing.</p>}

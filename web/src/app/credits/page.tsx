@@ -15,6 +15,7 @@ const cornerReferences = [
   { what: "Index of American Design plate and bowl renderings (style reference for the gouache, pencil and marker look)", who: "National Gallery of Art, Washington", licence: "Public domain (NGA Open Access)", href: "https://www.nga.gov/collection/art-object-page.18288.html" },
 ];
 const typeface = { what: "Caveat typeface", who: "Impallari Type", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Caveat" };
+const devanagari = { what: "Kalam typeface (Devanagari captions)", who: "Indian Type Foundry", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Kalam" };
 
 const reference = (item: typeof typeface) => <li key={item.href}>
   <a href={item.href} target="_blank" rel="noreferrer">{item.what}</a>
@@ -32,13 +33,14 @@ export default function CreditsPage() {
     <ul className="credits-list">
       <li>While each person talks about a meal and their good news, it picks up to four things from their story (never food) and draws each as a single line beside the other person&apos;s place. When its drawing doesn&apos;t pass the table&apos;s checks, the table draws the same word from a set of line drawings made for this project.</li>
       <li>It writes the line that joins the two meal stories, a line on each plate, the speech bubbles and the ingredients line.</li>
+      <li>While one person talks, it translates each finished phrase into the other person&apos;s language (English, Marathi or Spanish) for a small caption card by their plate. Nothing it translates is kept.</li>
       <li>It paints the dish on the shared plate from both meals, using an authored library of painted food forms, and helps choose the MoMA work.</li>
     </ul>
     <p>Speech is turned into text by the browser&apos;s own speech recognition (in Chrome, that audio goes to Google). Nothing is kept unless both people choose to keep their plate.</p>
     <h2>MoMA collection</h2>
     <p>Each finished plate shows one work from The Museum of Modern Art&apos;s collection that connects to its foods, found through MoMA&apos;s collection data. The plate credits the work by title, artist and year, and the work&apos;s page on moma.org has its full credit line.</p>
     <h2>Type</h2>
-    <ul>{reference(typeface)}</ul>
+    <ul>{reference(typeface)}{reference(devanagari)}</ul>
     <h2>Public-domain images and references</h2>
     <p>Used by the earlier corner layout of the table, which is kept as a fallback.</p>
     <ul>{cornerReferences.map(reference)}</ul>

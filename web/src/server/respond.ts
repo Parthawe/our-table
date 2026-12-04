@@ -1,11 +1,12 @@
 import { LiveError } from "./errors.ts";
 import { createHash } from "node:crypto";
 import { requireLocalRequest, requirePublicPasscode, requireSameOrigin } from "./request-policy.ts";
+import type { LimitBucket } from "./visitor-limit.ts";
 
 // Route handler wrapper: JSON in, JSON out, no story text in logs.
-export async function handle(request: Request, work: (body: Record<string, unknown>) => Promise<unknown>, options: { publicRead?: boolean } = {}) {
+export async function handle(request: Request, work: (body: Record<string, unknown>) => Promise<unknown>, options: { publicRead?: boolean; bucket?: LimitBucket } = {}) {
   try {
-    if (options.publicRead) { requireSameOrigin(request); requirePublicPasscode(request); } else requireLocalRequest(request);
+    if (options.publicRead) { requireSameOrigin(request); requirePublicPasscode(request); } else requireLocalRequest(request, options.bucket);
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
       throw new LiveError("Request body must use application/json.", 415);
     }

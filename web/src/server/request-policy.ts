@@ -1,7 +1,7 @@
 import { LiveError } from "./errors.ts";
 import { passcodeMatches } from "./passcode.ts";
 import { hostedLive, openHosted } from "./public-mode.ts";
-import { limitVisitor } from "./visitor-limit.ts";
+import { limitVisitor, type LimitBucket } from "./visitor-limit.ts";
 
 // These are kiosk boundaries, not operator accounts. On the installation computer every live route
 // is local-only. A hosted copy (OUR_TABLE_HOSTED=1) is reachable on its web address instead, but only
@@ -39,11 +39,11 @@ export function requireSameOrigin(request: Request) {
   if (origin && origin !== requestOrigin(request).origin) throw new LiveError("This action must come from this table.", 403);
 }
 
-export function requireLocalRequest(request: Request) {
+export function requireLocalRequest(request: Request, bucket: LimitBucket = "paid") {
   requireSameOrigin(request);
   if (openHosted()) {
     // No passcode: reading is free, and anything else (each one may spend) counts against the limits.
-    if (request.method !== "GET") limitVisitor(request);
+    if (request.method !== "GET") limitVisitor(request, Date.now(), bucket);
     return;
   }
   if (hostedLive()) {
