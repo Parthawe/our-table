@@ -65,6 +65,9 @@ const CUE_FALLBACK = "You both shared a meal.";
 // The ten sample plates each get their own; any other plate takes one from its id.
 const RIM_HUES = [0, 35, 70, 105, 150, 185, 215, 250, 285, 320];
 const SAMPLE_RIMS = new Map(replayEarlierPlates.map((plate, i) => [plate.id, RIM_HUES[i % RIM_HUES.length]]));
+// Online, the kept plates come first and the example plates fill the ring until there are ten.
+const withSamples = (plates: SavedPlate[], current: SavedPlate[]) =>
+  [...plates, ...current.filter((plate) => SAMPLE_RIMS.has(plate.id))].slice(0, Math.max(10, plates.length));
 // The replay's scenes, for its Pause and Replay scene buttons. Seat A is Parth, Seat B Alfonssette.
 const noSubscribe = () => () => undefined;
 const ignoreKey = () => undefined; // the replay's keyboards are typed by the replay only
@@ -212,11 +215,11 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     if (replay) return;
     liveBackend.status().then((data) => {
       setStatus(data);
-      if (data?.hosted) setEarlier((current) => current.length ? current : replayEarlierPlates);
+      if (data?.hosted) setEarlier((current) => withSamples(current.filter((plate) => !SAMPLE_RIMS.has(plate.id)), replayEarlierPlates));
     }).catch(() => setStatus(null));
   }, [replay]);
   // An empty list (the online copy, or a new table) never clears what is already shown.
-  useEffect(() => { backend.listPlates().then((plates) => setEarlier((current) => plates.length ? plates : current)).catch(() => undefined); }, [backend]);
+  useEffect(() => { backend.listPlates().then((plates) => setEarlier((current) => plates.length ? withSamples(plates, current) : current)).catch(() => undefined); }, [backend]);
 
   // ---- Moving on ---------------------------------------------------------------------------------
   // On a spoken question, a turn the microphone hasn't caught can still be passed after 20 seconds,
@@ -790,7 +793,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
       if (token !== run.current) return;
       // The plate is kept the moment it's saved; the phone link is extra and may fail on its own.
       setKeep({ state: "saved", keepsake: null, plateId: plate.id });
-      backend.listPlates().then((plates) => { if (token === run.current) setEarlier(plates); }).catch(() => undefined);
+      backend.listPlates().then((plates) => { if (token === run.current) setEarlier((current) => withSamples(plates, current)); }).catch(() => undefined);
       const svg = sharedSvg.current?.querySelector("svg");
       if (!svg) return;
       dishPng(svg, 1024).then((png) => backend.keep({ plateId: plate.id, png }))
@@ -1134,7 +1137,7 @@ export default function FacingTable({ replay = false, idleSeconds = 180, stacked
     {/* Hidden at the finish: the Explore columns and the plates use that edge. */}
     {hosted && !replay && !finished && (screenOnly || examplesShown) && <p className="facing-replay-label">{screenOnly ?
       "The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code." :
-      "The earlier plates are examples until pairs here keep theirs. A plate is saved only when both people keep it."}</p>}
+      "Some earlier plates are examples, until more pairs here keep theirs. A plate is saved only when both people keep it."}</p>}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
       <h2>Said Over Dinner needs a big screen</h2>
       <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>
