@@ -167,3 +167,14 @@ body:has(.quiet-page) .site-header { display: none; }
 /* Home and credits: one quiet link to /about, the art of the table. */
 .home-about { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding-inline: 12px; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: 24px; color: #1f3d86; text-decoration: none; }
 .home-about:hover { text-decoration: underline; }
+
+/* Phones: smaller titles and text on Home and Credits (see globals.css). */
+@media (max-width: 600px) {
+  .home-title { font-size: 40px; }
+  .home-line { font-size: 17px; }
+  .credits-page { padding: 28px 18px 48px; }
+  .credits-page h1 { font-size: 34px; }
+  .credits-page h2 { font-size: 19px; margin-top: 24px; }
+  .credits-page p, .credits-page li, .credits-page a { font-size: 16px; line-height: 1.45; }
+  .credits-page li span, .credits-note { font-size: 14px; }
+}

@@ -230,3 +230,32 @@
   .about-piece, .about-links a { transition: none; }
   .about-piece:hover:not(.ap-placemat, .ap-glow), .about-links a:hover { transform: none; }
 }
+
+/* ---- Phones, for reading: body text at 17px, headings in proportion, captions small, and the example
+   notes' words sized to stay inside each note. ---- */
+@media (max-width: 600px) {
+  .about-page p { font-size: 17px; line-height: 1.45; }
+  .about-head h1 { font-size: 36px; }
+  .about-page .about-byline { font-size: 19px; }
+  .about-page .about-hint, .about-page .about-aside { font-size: 15px; }
+  .about-section { margin-top: 40px; }
+  .about-section > h2, .about-what-text h2 { font-size: 26px; margin-bottom: 12px; }
+  .about-seat figcaption, .about-page .about-fan-name { font-size: 19px; }
+  .about-page .about-plate-pair p, .about-page .about-plate-shared > p { font-size: 15px; }
+  .about-page .about-film-card p { font-size: 19px; }
+  .about-person h3 { font-size: 26px; }
+  .about-page .about-placeholder { font-size: 15px; }
+  .about-fan .about-note-text { font-size: 10.5cqi; line-height: 1.05; }
+  /* Pictures a little smaller too, so the page is quicker to scroll. */
+  .about-plates { gap: 24px; }
+  .about-plate-pair { width: min(82%, 340px); }
+  .about-plate-shared { width: min(70%, 280px); margin-inline: auto; }
+  .about-what-dish { width: min(58%, 240px); }
+  .about-frames .about-piece { width: 38%; }
+  .about-links { gap: 14px 18px; margin-top: 48px; }
+  .about-links a { width: 120px; font-size: 19px; }
+  .about-viewer-title { font-size: 22px; }
+  .about-viewer-line { font-size: 16px; }
+  .about-viewer-count { font-size: 15px; }
+  .about-viewer-controls button { font-size: 17px; }
+}
