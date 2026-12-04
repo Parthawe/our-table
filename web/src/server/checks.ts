@@ -208,7 +208,7 @@ export function cleanStoryLayer(raw: RawStory, input: StoryInput): StoryLayer {
 const workLinkSchema = z.object({
   detailInWork: z.string().describe("One detail the work's catalogue entry itself names: a word of its name, its medium, kind or year, or its description. Never a guess at what the picture shows."),
   detailInStory: z.string().describe("The detail from that person's story it meets"),
-  label: z.string().describe("At most 9 words joining the two, written about the person (her father, his mother, their aunt), never you or your"),
+  label: z.string().describe("At most 13 words: first the artist or the work (what the artist did, lived or hoped for), then the matching detail in that person's story, written about the person (her father, his mother), never you or your"),
 });
 
 export const pickSchema = z.object({
@@ -235,11 +235,11 @@ type LinkKeys = "linkA" | "linkB" | "why" | "mr";
 export type LoosePicks = { picks: (Omit<RawPick, LinkKeys> & Partial<Pick<RawPick, LinkKeys>>)[] };
 
 const words = (text: string, max: number) => text.trim().replace(/\s+/g, " ").split(" ").slice(0, max).join(" ");
-// Scene 11's links for one pick, trimmed to the card's lengths (labels 9 words, why 36), or nothing
+// Scene 11's links for one pick, trimmed to the card's lengths (labels 13 words, why 36), or nothing
 // when Claude left a label or the why-line empty.
 export function pickLinks(pick: Partial<Pick<RawPick, LinkKeys>>): Pick<MomaWork, LinkKeys> {
   const link = (value: RawPick["linkA"] | undefined) => value && value.label.trim()
-    ? { detailInWork: words(value.detailInWork, 20), detailInStory: words(value.detailInStory, 20), label: words(value.label, 9) } : null;
+    ? { detailInWork: words(value.detailInWork, 20), detailInStory: words(value.detailInStory, 20), label: words(value.label, 13) } : null;
   const linkA = link(pick.linkA), linkB = link(pick.linkB);
   const why = pick.why ? words(pick.why, 36) : "";
   if (!linkA || !linkB || !why) return {};
