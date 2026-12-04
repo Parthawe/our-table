@@ -53,7 +53,10 @@ const lineWith = (text: string, word: string) => {
 
 export function FinishPlates({ plates, tall, viewport, dish, name, symbols, texts, rimHue, lastKept, shelf, countdown }: Props) {
   const stage = tall ? TALL : WIDE;
-  const scale = Math.min(viewport.w / stage.w, viewport.h / stage.h);
+  // On a phone held upright the plates fill its height and run a little past the sides (the rows scroll
+  // anyway), so they and their names read larger.
+  const phone = tall && viewport.w <= 600 && viewport.h > viewport.w;
+  const scale = phone ? Math.min(viewport.h / stage.h, 1.3 * viewport.w / stage.w) : Math.min(viewport.w / stage.w, viewport.h / stage.h);
   const items = shelfOrder(plates, dish ? { name } : null);
   const range = scrollRange(items.length, tall);
 
@@ -148,7 +151,7 @@ export function FinishPlates({ plates, tall, viewport, dish, name, symbols, text
   const box = (x: number, y: number, w: number, h: number): CSSProperties => ({ left: x - w / 2, top: y - h / 2, width: w, height: h });
 
   return <div className={`fp${tall ? " is-tall" : ""}`} onPointerDown={(event) => down(event, null)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={onWheel}>
-    <div className="fp-stage" style={{ width: stage.w, height: stage.h, scale: String(scale) }}>
+    <div className="fp-stage" style={{ width: stage.w, height: stage.h, scale: String(scale), "--fp-crop": `${Math.max(0, (stage.w * scale - viewport.w) / 2 / scale)}px` } as CSSProperties}>
       {/* The plates, then their names, then the banner, so a name is never under a plate and the banner
           is over both. The banner and the corner card stay put; the plates scroll. */}
       {items.map((item, index) => {

@@ -8,7 +8,7 @@ import { hostedLiveTableUrl, staticDemo } from "../lib/static-demo";
 const cards = [
   ...(!staticDemo ? [{ href: "/table-mode", title: "Sit at the table", text: "Two people, face to face. Claude paints the dish you share." }] :
     hostedLiveTableUrl ? [{ href: hostedLiveTableUrl, title: "Sit at the live table", text: "Two people, face to face, on the live site. Claude paints the dish you share." }] : []),
-  { href: staticDemo ? "/replay" : "/table-mode?replay=1", title: "Watch a sample", text: "One test encounter at the table, start to finish. Nothing is sent or saved." },
+  { href: "/replay", title: "Watch a sample", text: "One test encounter at the table, start to finish. Nothing is sent or saved." },
 ];
 
 export default function Home() {

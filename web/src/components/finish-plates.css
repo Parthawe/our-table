@@ -103,3 +103,5 @@
   .fp, .fp-keep, .fp-dim, .fp-card { animation: none; }
   .facing-table.is-finished .shared-plate.is-shelved { transition: none; }
 }
+/* On a phone the stage runs past the sides (finish-plates.tsx): the corner card moves in by as much. */
+.fp-corner { margin-left: var(--fp-crop, 0px); }

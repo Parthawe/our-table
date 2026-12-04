@@ -33,10 +33,10 @@ export type ExploreDrafts = {
 };
 
 // The small fixed labels on the cards. The Marathi and Spanish are drafts for a native speaker to check.
-export const EXPLORE_UI: Record<CaptionLang, { plate: string; yours: string; theirs: string; kept: string; youKept: string; theyKept: string; listened: string; untitled: string }> = {
-  en: { plate: "On the plate", yours: "from your story", theirs: "from their story", kept: "What each of you kept", youKept: "You kept", theyKept: "They kept", listened: "Listened.", untitled: "Your dish" },
-  mr: { plate: "ताटात काय आहे", yours: "तुझ्या गोष्टीतून", theirs: "त्यांच्या गोष्टीतून", kept: "तुम्ही दोघांनी काय जपलं", youKept: "तू जपलंस", theyKept: "त्यांनी जपलं", listened: "ऐकलं.", untitled: "तुमची डिश" },
-  es: { plate: "En el plato", yours: "de tu historia", theirs: "de su historia", kept: "Lo que cada uno guardó", youKept: "Tú guardaste", theyKept: "Guardó", listened: "Escuchó.", untitled: "Su plato" },
+export const EXPLORE_UI: Record<CaptionLang, { plate: string; yours: string; theirs: string; kept: string; youKept: string; theyKept: string; listened: string; untitled: string; next: string }> = {
+  en: { plate: "On the plate", yours: "from your story", theirs: "from their story", kept: "What each of you kept", youKept: "You kept", theyKept: "They kept", listened: "Listened.", untitled: "Your dish", next: "Next work" },
+  mr: { plate: "ताटात काय आहे", yours: "तुझ्या गोष्टीतून", theirs: "त्यांच्या गोष्टीतून", kept: "तुम्ही दोघांनी काय जपलं", youKept: "तू जपलंस", theyKept: "त्यांनी जपलं", listened: "ऐकलं.", untitled: "तुमची डिश", next: "पुढची कलाकृती" },
+  es: { plate: "En el plato", yours: "de tu historia", theirs: "de su historia", kept: "Lo que cada uno guardó", youKept: "Tú guardaste", theyKept: "Guardó", listened: "Escuchó.", untitled: "Su plato", next: "Siguiente obra" },
 };
 
 // ---- The replay (Pe’je Maggi) -------------------------------------------------------------------

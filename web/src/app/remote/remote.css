@@ -1,0 +1,17 @@
+.phone-remote {
+  min-height: 100vh; min-height: 100svh; display: grid; align-content: center; gap: 18px; padding: 28px 20px 36px;
+  background: #ead9c4 url(/table/ot_background.webp) center/520px repeat; color: #27261F; text-align: center;
+  font-family: var(--font-serif, "Libre Caslon Text"), Georgia, serif;
+}
+.phone-remote h1 { margin: 0; font-size: 28px; font-weight: 400; }
+.phone-remote p { margin: 0; font-size: 17px; }
+.phone-remote .remote-room { font: 500 13px/1 var(--font-sans, Inter), system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #69675A; }
+.phone-remote button {
+  appearance: none; border: 2px solid #27261F; border-radius: 22px; background: #FBFAF5; color: #27261F; padding: 22px 12px;
+  font: 400 22px/1 var(--font-serif, "Libre Caslon Text"), Georgia, serif; touch-action: manipulation; cursor: pointer;
+}
+.phone-remote button:active { scale: .97; background: #f1e6d6; }
+.phone-remote .remote-next { min-height: 40vh; font-size: 40px; font-weight: 700; background: #2C55B5; border-color: #2C55B5; color: #fff; }
+.phone-remote .remote-next:active { background: #24489a; }
+.phone-remote .remote-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phone-remote .remote-state { min-height: 1.3em; font-size: 15px; color: #5d554a; }

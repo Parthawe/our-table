@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
 import type { CaptionLang } from "../lib/captions";
 import { EXPLORE_UI, inLang, translationJobs, type ExploreDrafts, type ExploreText, type Versions } from "../lib/explore-texts";
 import type { MomaWork, PlateShape, Slot } from "../lib/live-types";
@@ -24,6 +25,11 @@ export type ExploreCard = { kind: "dish" } | { kind: "rim" } | { kind: "symbol";
 const CX = 720, CY = 450;
 const SEATS: Slot[] = ["A", "B"];
 const RED = "#C8462D", BLUE = "#2C55B5";
+// A phone held upright between two people (facing-table.css, "On a phone"). There the scene is drawn
+// small, so a card someone opens shows full size in their own half of the screen instead (phoneCard).
+const PHONE = "(max-width: 600px) and (orientation: portrait)";
+const onResize = (change: () => void) => { window.addEventListener("resize", change); return () => window.removeEventListener("resize", change); };
+const isPhone = () => window.matchMedia(PHONE).matches;
 const seatColour = (seat: Slot) => seat === "A" ? RED : BLUE;
 const face = (seat: Slot) => seat === "A" ? 90 : -90;
 
@@ -174,6 +180,7 @@ export function ExploreScene(props: {
   }, [pool, langs, translate]);
 
   const say = (key: string, seat: Slot) => inLang(pool.get(key), langs[seat], done);
+  const phone = useSyncExternalStore(onResize, isPhone, () => false);
 
   // Each work's shape, from its image once loaded, so both sides and the open piece use the same frame.
   const [aspects, setAspects] = useState<Record<string, Aspect>>({});
@@ -261,6 +268,34 @@ export function ExploreScene(props: {
     </div>;
   };
 
+  // On a phone: the open card full size in this person's half, facing them (seat A's half is turned).
+  // Tapping it closes it; a work's card can move on to the next work.
+  const phoneCard = (seat: Slot, card: ExploreCard) => {
+    const close = () => setCards((current) => ({ ...current, [seat]: null }));
+    const at = card.kind === "work" ? card.index : 0;
+    const work = card.kind === "work" ? works[at] : null;
+    const body = work ? (() => {
+      const key = work.objectNumber;
+      const image = momaDisplayImage(work.thumbnail);
+      const who = [work.artist, work.year ?? work.date, work.kind || workKind(work)].filter(Boolean).join(" · ");
+      return <>
+        <h3>{say(`work-title-${key}`, seat)}</h3>
+        <small>{who}</small>
+        {/* eslint-disable-next-line @next/next/no-img-element -- MoMA's own image */}
+        {image && <img src={image} alt={`${work.title} by ${work.artist}`} />}
+        {work.linkA && <p className="fx-sheet-link" style={{ color: RED }}>{say(`work-a-${key}`, seat)}</p>}
+        {work.linkB && <p className="fx-sheet-link" style={{ color: BLUE }}>{say(`work-b-${key}`, seat)}</p>}
+        <p className="fx-sheet-why">{say(`work-why-${key}`, seat)}</p>
+        {works.length > 1 && <button type="button" className="fx-sheet-next" onClick={(event) => {
+          event.stopPropagation();
+          setCards((current) => ({ ...current, [seat]: { kind: "work", index: (at + 1) % works.length } }));
+        }}>{EXPLORE_UI[langs[seat]].next} ›</button>}
+      </>;
+    })() : factBody(seat, card);
+    return <div key={`sheet-${seat}`} className={`fx-sheet sheet-${seat.toLowerCase()}${langs[seat] === "mr" ? " is-mr" : ""}`} lang={langs[seat]}
+      role="dialog" aria-label="More about this" onClick={close}>{body}</div>;
+  };
+
   return <>
     {/* eslint-disable-next-line @next/next/no-img-element -- the final placemat, turned portrait */}
     <img className="fx-mat" src={tableArt("ot_placemat_final_offwhite")} alt="" style={{ left: CX - 400, top: CY - 280, width: 800, height: 560, rotate: "90deg" }} draggable={false} />
@@ -287,7 +322,7 @@ export function ExploreScene(props: {
           <p className="fx-dishname">{name || ui.untitled}</p>
           {say("ingredients", seat) && <p className="fx-ingredients">{say("ingredients", seat)}</p>}
         </div>
-        {card?.kind === "work" ? piece(seat, card.index) : <div className="fx-prints">
+        {card?.kind === "work" && !phone ? piece(seat, card.index) : <div className="fx-prints">
           {works.map((work, i) => <button key={work.objectNumber} type="button" className="fx-print" style={{ rotate: `${TILTS[i]}deg` }}
             aria-label={`${work.title}: open its link to your stories`} onClick={open({ kind: "work", index: i })}>
             <PlainFrame work={work} tone={i} aspect={aspects[work.objectNumber] ?? "vertical"} onAspect={seen(work.objectNumber)} />
@@ -298,10 +333,11 @@ export function ExploreScene(props: {
     })}
     {SEATS.map((seat) => {
       const card = cards[seat];
-      if (!card || card.kind === "work") return null;
+      if (!card || card.kind === "work" || phone) return null;
       return <Faced key={`card-${seat}`} seat={seat} cx={FACT_CX[seat]} cy={CY} w={420} h={200} className="fx-fact" lang={langs[seat]}>
         <div role="dialog" aria-label="More about this" onClick={(event) => event.stopPropagation()}>{factBody(seat, card)}</div>
       </Faced>;
     })}
+    {phone && SEATS.map((seat) => cards[seat] && createPortal(phoneCard(seat, cards[seat]!), document.body))}
   </>;
 }
