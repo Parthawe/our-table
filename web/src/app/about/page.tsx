@@ -103,7 +103,7 @@ export default function AboutPage() {
       <section className="about-section about-what" aria-labelledby="about-what">
         <div className="about-what-text">
           <h2 id="about-what">What Said Over Dinner is</h2>
-          <p>Said Over Dinner is a dinner table on a screen. Two strangers sit at it and answer questions written on post-it notes: what they ate today, a meal that reminds them of someone, something good that happened recently, and one detail from the other person&apos;s story that stayed with them.</p>
+          <p>Said Over Dinner is a dinner table on a screen. Two people sit at it and answer questions written on post-it notes: what they ate today, a meal that reminds them of someone, something good that happened recently, and one detail from the other person&apos;s story that stayed with them.</p>
           <p>Claude listens to both meal memories and paints one shared dish from them, keeping each person&apos;s foods in their own words. The plate is named from what the two of them said and matched with a work from MoMA&apos;s collection.</p>
           <p>A meal memory can give two people a concrete way into a personal conversation. Asking each person to reflect on the other&apos;s story may make listening visible. A shared plate can hold both memories while keeping their differences.</p>
         </div>
