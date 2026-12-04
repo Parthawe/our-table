@@ -216,6 +216,12 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   const dish = composition.data;
 
   useEffect(() => { flowRef.current = flow; }, [flow]);
+  // On a phone, a tiny tap of vibration when a turn passes to someone (where the browser allows it;
+  // iPhones don't). Never in the self-playing replay, and never with reduced motion.
+  useEffect(() => {
+    if (scripted || !flow.turn) return;
+    if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(14);
+  }, [scripted, flow.turn, flow.index]);
   useEffect(() => { dishRef.current = !!dish; failedRef.current = composition.state === "error"; }, [dish, composition.state]);
   useEffect(() => { keepRef.current = keep.state === "saved" ? keep.plateId ?? null : null; }, [keep]);
   useEffect(() => { micRef.current = mic; }, [mic]);

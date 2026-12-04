@@ -55,8 +55,13 @@
   position: fixed; left: 12px; right: 12px; z-index: 40; max-height: calc(50vh - 24px); overflow-y: auto; overscroll-behavior: contain;
   display: grid; gap: 8px; justify-items: start; padding: 14px 16px 16px; border: 2px solid #27261F; border-radius: 14px;
   background: #FBFAF5; color: #27261F; box-shadow: 0 8px 24px rgba(60, 40, 20, .22); text-align: left;
-  font-family: var(--font-serif, "Libre Caslon Text"), var(--font-mr, "Tiro Devanagari Marathi"), Georgia, serif; animation: fx-in 220ms ease-out both;
+  font-family: var(--font-serif, "Libre Caslon Text"), var(--font-mr, "Tiro Devanagari Marathi"), Georgia, serif;
+  animation: sheet-in 340ms cubic-bezier(.2, .8, .2, 1) both;
 }
+/* It glides in from the person's own edge (the transform is in the card's turned frame, so seat A's
+   comes down from the top). */
+@keyframes sheet-in { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-sheet { animation: fade-in 200ms ease-out both; } }
 .fx-sheet.sheet-b { bottom: 12px; }
 .fx-sheet.sheet-a { top: 12px; rotate: 180deg; }
 .fx-sheet h3 { margin: 0; font-size: 21px; font-weight: 400; line-height: 1.15; }

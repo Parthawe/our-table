@@ -716,3 +716,13 @@
   .facing-table.is-tall.is-scene-naming .name-keyboard .key-space,
   .facing-table.is-tall.is-scene-naming .name-keyboard .key-done { font-size: 15px !important; }
 }
+
+
+/* ---- Small things that answer a touch: buttons press in a little, then settle back. ---- */
+:is(.edge-button, .edge-decline, .fx-sheet-next, .consent-allow, .consent-skip, .consent-lang, .key, .phone-remote button) {
+  transition: scale 120ms ease-out, background-color 160ms ease-out, opacity 200ms ease-out;
+}
+:is(.edge-button, .edge-decline, .fx-sheet-next, .consent-allow, .consent-skip, .consent-lang):not(:disabled):active { scale: .96; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.edge-button, .edge-decline, .fx-sheet-next, .consent-allow, .consent-skip, .consent-lang, .key) { transition: none; }
+}
