@@ -14,8 +14,9 @@ const cornerReferences = [
   { what: "Plate with scalloped rim (late 17th–early 18th century), 29.100.310", who: "The Metropolitan Museum of Art", licence: "Public domain (Met Open Access, CC0)", href: "https://www.metmuseum.org/art/collection/search/48815" },
   { what: "Index of American Design plate and bowl renderings (style reference for the gouache, pencil and marker look)", who: "National Gallery of Art, Washington", licence: "Public domain (NGA Open Access)", href: "https://www.nga.gov/collection/art-object-page.18288.html" },
 ];
-const typeface = { what: "Caveat typeface", who: "Impallari Type", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Caveat" };
-const devanagari = { what: "Kalam typeface (Devanagari captions)", who: "Indian Type Foundry", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Kalam" };
+const typeface = { what: "Libre Caslon Text typeface", who: "Impallari Type", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Libre+Caslon+Text" };
+const sans = { what: "Inter typeface (small labels)", who: "Rasmus Andersson", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Inter" };
+const devanagari = { what: "Tiro Devanagari Marathi typeface (Marathi)", who: "Tiro Typeworks", licence: "SIL Open Font License", href: "https://fonts.google.com/specimen/Tiro+Devanagari+Marathi" };
 
 const reference = (item: typeof typeface) => <li key={item.href}>
   <a href={item.href} target="_blank" rel="noreferrer">{item.what}</a>
@@ -40,7 +41,7 @@ export default function CreditsPage() {
     <h2>MoMA collection</h2>
     <p>Each finished plate shows one work from The Museum of Modern Art&apos;s collection that connects to its foods, found through MoMA&apos;s collection data. The plate credits the work by title, artist and year, and the work&apos;s page on moma.org has its full credit line.</p>
     <h2>Type</h2>
-    <ul>{reference(typeface)}{reference(devanagari)}</ul>
+    <ul>{reference(typeface)}{reference(sans)}{reference(devanagari)}</ul>
     <h2>Public-domain images and references</h2>
     <p>Used by the earlier corner layout of the table, which is kept as a fallback.</p>
     <ul>{cornerReferences.map(reference)}</ul>

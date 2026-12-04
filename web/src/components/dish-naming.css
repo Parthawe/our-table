@@ -1,0 +1,85 @@
+/* Build board v44, scenes 09 (the dish) and 10 (the naming). Loaded after facing-table.css.
+   The seat plates, mats, cutlery, napkins and cups keep the website's sizes and places throughout;
+   only the shared plate, the keyboards and the bubbles are placed here, around them.
+
+   Geometry, from facing-table.css, in table units (--u) inside each half (the half's top edge is the
+   table's centre line, its bottom edge the person's near edge; --half-h is the half's height):
+   the 810 × 540 stage is centred in the half, the seat plate (418 wide) starts 12.8 % (69) down it.
+   So a seat plate's inner edge lies halfH/2 − 201 from the centre line, and its outer edge
+   halfH/2 − 217 from the near edge. --table-u keeps the table's unit where a layer redefines --u
+   (the side layout's upright .shared-centre). */
+.facing-table { --table-u: var(--u); }
+
+/* ---- 09 The dish: one element at the centre, upright, from here through the finish. ----
+   Board: about 1.15 × the seat plate (481 units). It never covers the seat plates: at most the gap
+   between them, less 12 units on each side. 1920 × 1080, 1280 × 720 and 1080 × 1920 have room for
+   (nearly) the full size; at 1440 × 900 the gap allows about 0.9 × the seat plate. At the finish
+   (.is-finished, facing-table.css) it settles to the finish's size, its centre unmoved. */
+.facing-table.is-naming:not(.is-finished):not(.is-asking) .shared-plate {
+  width: min(calc(481 * var(--table-u)), calc(var(--half-h, 50vh) - 426 * var(--table-u)));
+}
+/* The painted dish paints in over 1.2 s, once the notes have gone (400 ms): it fades up while a soft
+   round mask opens from the centre. The plate's own drop-in is for the empty plate (a live dish still
+   being painted), so the painted dish skips it. */
+.facing-table .shared-plate:has(> .piece-painted) { animation: none; }
+.shared-plate .piece-painted {
+  -webkit-mask: radial-gradient(circle closest-side, #000 70%, transparent 100%) center / 150% 150% no-repeat;
+  mask: radial-gradient(circle closest-side, #000 70%, transparent 100%) center / 150% 150% no-repeat;
+  animation: dish-paint 1200ms cubic-bezier(.45, .05, .55, .95) 400ms backwards;
+}
+@keyframes dish-paint {
+  from { opacity: 0; -webkit-mask-size: 0% 0%; mask-size: 0% 0%; }
+  45% { opacity: 1; }
+  to { opacity: 1; -webkit-mask-size: 150% 150%; mask-size: 150% 150%; }
+}
+
+/* ---- 10 Naming: a keyboard at each person's near edge, in the strip between the edge and their seat
+   plate, never over the plate or the cutlery. The keys shrink to fit that strip (at most the usual
+   54 units): four rows and three gaps, 12 units off the edge and 13 short of the plate. ---- */
+.facing-table.is-scene-naming .name-keyboard {
+  --band: calc(var(--half-h, 50vh) / 2 - 217 * var(--u));
+  --k: min(calc(54 * var(--u)), calc((var(--band) - 40 * var(--u)) / 4));
+  left: 50%; bottom: calc(12 * var(--u)); gap: calc(5 * var(--u));
+  animation-delay: 1600ms; /* after the dish has painted in */
+}
+.facing-table.is-scene-naming .name-keyboard .key-row { gap: calc(5 * var(--u)); }
+.facing-table.is-scene-naming .name-keyboard .key {
+  min-width: calc(var(--k) * 1.3); height: var(--k); padding: 0 calc(var(--k) * 0.15); border-radius: calc(var(--k) * 0.2);
+  font: 500 calc(var(--k) * 0.48) / 1 var(--font-sans, "Inter"), system-ui, sans-serif;
+}
+.facing-table.is-scene-naming .name-keyboard .key-wide { min-width: calc(var(--k) * 1.8); }
+.facing-table.is-scene-naming .name-keyboard .key-space { min-width: calc(var(--k) * 4.6); font-size: calc(var(--k) * 0.4); }
+.facing-table.is-scene-naming .name-keyboard .key-done { font-size: calc(var(--k) * 0.42) !important; }
+/* Done appears once both have typed (and goes again once this person has pressed it). */
+.facing-table.is-scene-naming .name-keyboard .key-done:disabled { visibility: hidden; }
+
+/* A bubble on each side, facing that seat, its tail towards the dish. As on the board it lies over the
+   inner part of the seat plate, between the dish and the plate's centre, and narrow enough to stay
+   clear of the fork and knife. Its top stays put; a long name makes it grow towards the person. */
+.facing-table.is-scene-naming .seat-bubble {
+  top: calc(var(--half-h, 50vh) / 2 - 191 * var(--u)); bottom: auto; left: 50%; width: calc(420 * var(--u)); translate: -50% 0;
+  padding: calc(12 * var(--u)) calc(22 * var(--u)) calc(14 * var(--u));
+  border: calc(2 * var(--u)) solid #27261F; border-radius: calc(12 * var(--u)); background: #FBFAF5; color: #27261F;
+  transform-origin: 50% 0; animation-delay: 1600ms;
+}
+.facing-table.is-scene-naming .bubble-a { animation-delay: 1750ms; }
+.facing-table.is-scene-naming .seat-bubble .bubble-text { animation-delay: 1750ms; }
+.facing-table.is-scene-naming .bubble-a .bubble-text { animation-delay: 1900ms; }
+.facing-table.is-scene-naming .seat-bubble::before { left: 50%; top: calc(-12 * var(--u)); width: calc(20 * var(--u)); height: calc(20 * var(--u)); background: #FBFAF5; border-color: #27261F; }
+.facing-table.is-scene-naming .bubble-link {
+  font-family: var(--font-serif, "Libre Caslon Text"), Georgia, serif; font-weight: 400; font-size: calc(24 * var(--u)); line-height: 1.2; color: #27261F;
+}
+.facing-table.is-scene-naming .seat-bubble .name-line {
+  min-height: calc(50 * var(--u)); margin-top: calc(4 * var(--u)); padding-bottom: calc(6 * var(--u)); background: none; animation: none;
+  font-family: var(--font-serif, "Libre Caslon Text"), Georgia, serif; font-weight: 700; font-size: calc(36 * var(--u)); line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* Each writer's letters (and cursor) in their seat's colour, in both bubbles. */
+.facing-table.is-scene-naming .seat-bubble .name-letter.by-a { color: #C8462D; }
+.facing-table.is-scene-naming .seat-bubble .name-letter.by-b { color: #2C55B5; }
+.facing-table.is-scene-naming .seat-bubble .name-cursor.cursor-a { background: #C8462D; }
+.facing-table.is-scene-naming .seat-bubble .name-cursor.cursor-b { background: #2C55B5; }
+.bubble-wait {
+  margin-top: calc(4 * var(--u)) !important;
+  font: 500 max(12px, calc(13 * var(--u))) / 1.3 var(--font-sans, "Inter"), system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #69675A;
+}

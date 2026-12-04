@@ -47,7 +47,7 @@ All routes display a sample notice. Microphone and camera remain disabled by the
 
 `public/samples/` holds two project-authored flat SVG illustrations created for this sample on November 30, 2026. They explicitly resolve the contracts' placeholder asset IDs; the original fixture media/provenance fields are retained unchanged. They are not generated participant results or verified recipes. Vegetable marks are nonspecific; no particular vegetables or regional identity are asserted. The separate pan motif is an authored cooking association. No storyboard crop, QR placeholder, or new media-generation call is used.
 
-Genuine Caveat remains self-hosted in `src/assets/fonts/`, with its official source revision, checksum, and OFL 1.1 license. Short prompts, notes, and traces use Caveat; body text and controls use the existing system sans-serif. `AGENTS.md` contains Next's version-matched documentation guidance alongside the root ownership rules.
+Type (build board v44, §1.3): Libre Caslon Text everywhere, Inter for tiny labels, Tiro Devanagari Marathi for Marathi, all loaded once through `next/font/google` in `src/app/layout.tsx` (SIL OFL). The app no longer uses Caveat; the copy in `src/assets/fonts/` stays only for the design-study build script. `AGENTS.md` contains Next's version-matched documentation guidance alongside the root ownership rules.
 
 ## Checks
 

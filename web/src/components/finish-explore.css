@@ -1,49 +1,26 @@
 /* The finish (build board scenes 11 and 12), on the board's 1440 × 900 stage. Every size here is in
    the board's own pixels; the stage is scaled as one piece, so nothing changes size against the rest. */
-.finish-explore { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; font-family: var(--font-caveat), cursive; color: #27261F; }
+.finish-explore { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; font-family: var(--font-serif), var(--font-mr), Georgia, serif; color: #27261F; }
 .fx-stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; transform-origin: center; }
 .fx-stage > *, .fx, .fx-ours > * { position: absolute; }
 .fx { display: grid; align-content: center; justify-items: start; transform-origin: center; }
 .fx-stage button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 0; }
 .fx-stage button:focus-visible { outline: 3px solid #2C55B5; outline-offset: 4px; }
 
-/* Scene 11: the final mat, the dish and the symbols */
+/* Scene 11 (explore-scene.tsx, explore-scene.css): the final mat and the places to tap on the dish */
 .fx-mat { animation: fx-in 800ms ease-out both; }
-.fx-dish { position: absolute; width: 320px; height: 320px; }
+.fx-dish { position: absolute; width: 360px; height: 360px; }
 .fx-dish .piece-shared { display: block; width: 100%; height: 100%; }
 .fx-rim { position: absolute; inset: 0; border-radius: 50% !important; }
 .fx-centre { position: absolute; inset: 24%; border-radius: 50% !important; }
-.fx-symbol { width: 84px; height: 84px; animation: fx-in 700ms ease-out 400ms both; }
-.fx-symbol img, .fx-symbol svg { display: block; width: 100%; height: 100%; object-fit: contain; }
 
-/* Each person's side: the name, the ingredients and the artworks in their frames, title only */
-.fx-column { gap: 14px; align-content: start; animation: fx-in 800ms ease-out 600ms both; }
-.fx-name { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.fx-name span { font-size: 40px; font-weight: 700; line-height: 1; }
-.fx-name small { font-size: 18px; color: #5d554a; }
-.fx-works { display: flex; gap: 30px; align-items: flex-start; }
-.fx-quiet-work { display: grid !important; gap: 8px; justify-items: start; width: 200px; text-align: left; }
-.fx-quiet-work > span { font-size: 20px; font-weight: 700; line-height: 1.05; }
+/* Framed works and the quiet lines, used by scene 12 */
 .fx-frame { position: relative; flex: none; }
 .fx-frame-art { position: absolute; background: #D9CBB0; overflow: hidden; }
 .fx-frame-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fx-frame-art span { display: grid; place-items: center; height: 100%; padding: 6px; font-size: 16px; text-align: center; }
 .fx-frame-wood { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
-
-/* A card opens on the side of whoever tapped, facing them */
-.fx-card > div { width: 100%; max-height: 100%; padding: 16px 20px; background: #fbf7ee; border: 2px solid #27261F; border-radius: 6px; display: grid; gap: 8px; align-content: start; overflow: hidden; animation: fx-in 250ms ease-out both; }
-.fx-card { z-index: 5; }
-.fx-card small { font-size: 16px; letter-spacing: 0.02em; color: #69675A; }
-.fx-card p { margin: 0; font-size: 22px; line-height: 1.2; }
-.fx-from { font-size: 16px; color: #69675A; }
 .fx-quiet { color: #5d554a; font-size: 18px !important; }
-.fx-piece { display: flex; gap: 26px; align-items: flex-start; }
-.fx-piece-words { display: grid; gap: 6px; }
-.fx-piece-title { font-size: 28px !important; font-weight: 700; line-height: 1.05 !important; }
-.fx-piece-line { font-size: 22px !important; }
-.fx-piece-story { font-size: 19px !important; font-weight: 600; }
-.fx-arrows { width: 200px; height: 46px; overflow: visible; }
-.fx-arrows path { fill: none; stroke-width: 3; stroke-linecap: round; }
 
 /* The line at each person's edge */
 .fx-edge { justify-items: center; }
@@ -90,5 +67,5 @@
 @keyframes fx-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .fx-lane-track { animation: none; }
-  .fx-mat, .fx-dish, .fx-symbol, .fx-column, .fx-card > div, .fx-focus > div, .fx-lane { animation: none; }
+  .fx-mat, .fx-dish, .fx-focus > div, .fx-lane { animation: none; }
 }

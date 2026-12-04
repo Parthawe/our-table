@@ -1,28 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import localFont from "next/font/local";
-import { Kalam } from "next/font/google";
+import { Inter, Libre_Caslon_Text, Tiro_Devanagari_Marathi } from "next/font/google";
 import "./globals.css";
 import "./curation.css";
 import { SiteChrome, SiteFooter } from "../components/site-notice";
 import { staticDemo } from "../lib/static-demo";
 import { hostedLive } from "../server/public-mode";
 
-const caveat = localFont({
-  src: "../assets/fonts/Caveat-Variable.ttf",
-  weight: "400 700",
-  display: "swap",
-  variable: "--font-caveat",
-});
-// Live captions and the language choice show Marathi, which Caveat can't draw. Kalam is a handwritten
-// Devanagari face (Indian Type Foundry, SIL OFL); only its Devanagari letters are loaded, and only on
-// a page that shows some, so Latin text stays Caveat.
-const kalam = Kalam({
-  subsets: ["devanagari"],
+// Build board v44, §1.3: one serif everywhere (Libre Caslon Text), Inter for tiny labels and the one
+// plain word in a sentence, and Tiro Devanagari Marathi for Marathi. All three are SIL OFL; next/font
+// downloads them at build time and serves them from this site.
+const serif = Libre_Caslon_Text({
   weight: ["400", "700"],
+  style: ["normal", "italic"],
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-serif",
+});
+const sans = Inter({
+  weight: ["400", "500"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
+// Only on a page that shows some Devanagari (captions, the language choice, Marathi cards).
+const marathi = Tiro_Devanagari_Marathi({
+  weight: "400",
+  subsets: ["devanagari"],
   display: "swap",
   preload: false,
-  variable: "--font-devanagari",
+  variable: "--font-mr",
 });
 
 export const metadata: Metadata = {
@@ -36,7 +43,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${caveat.variable} ${kalam.variable}`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${marathi.variable}`}>
       <body>
         <SiteChrome>
           <a className="skip-link" href="#main">Skip to content</a>

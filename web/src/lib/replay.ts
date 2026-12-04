@@ -12,54 +12,64 @@ import type { CaptionLang } from "./captions.ts";
 
 export const replayLabel = "Replay of a test encounter";
 
+// The demo lines from the build board's instructions (§4), with the seats swapped as Parth asked on
+// December 3: seat A (left, warm) is Parth, who speaks and reads Marathi; seat B (right, cool) is
+// Alfonssette, who speaks and reads English. A tells the meal first, B asks back, then B tells hers.
+// The stored texts are in English, the language the dish and the cards are written from.
+export const replayNames: Record<Slot, string> = { A: "Parth", B: "Alfonssette" };
 export const replayTexts = {
-  meal_a: "My dad fried the fish whole on Sundays and let me pick the crispy tail. He always wanted to be a chef, so every week the sauce was a little different. Coconut, tomato, whatever was left.",
-  meal_b: "Mum made vegetable Maggi when I was sick and stirred in peas. She'd sit on the edge of the bed until I finished the bowl.",
-  listening_a: "The peas. That she made something so ordinary and still stayed until you finished it. That's what looking after someone is.",
-  listening_b: "That he never stopped trying new sauces. He didn't get to be a chef, but you were his restaurant every Sunday.",
+  meal_a: "Vegetable Maggi. My mom hid peas and carrots in it so I'd eat something healthy.",
+  meal_b: "My dad's fried fish, in tomato and coconut. His dream was to be a chef.",
+  listening_a: "That her dad gives his family the dream he never got. I want to be that kind of person.",
+  listening_b: "That his mom looked after him without ever saying it. Mine does that too. I never noticed.",
 } as const;
-// Q3, the good news, for the face-to-face table only (storyboard v3 draws symbols from it).
+// Board scene 04: B asks A one question about the meal, and A answers.
+export const replayAskBack = {
+  question: "Does she still make it when you go home?",
+  answer: "Every time. Here I make it myself. It's never the same.",
+} as const;
+// Q3, the good news (board scene 06, seats swapped).
 export const replayNews = {
-  A: "I finally got my bike fixed and rode it to the park by the river this morning.",
-  B: "My sister called from the airport. She's moving back, and her cat is coming on the plane too.",
+  A: "Getting picked for this sprint. I didn't expect to make something this personal with someone I'd just met.",
+  B: "I just moved into my own apartment. The first thing I cooked there was my dad's fish.",
 } as const;
 
-// Live captions in the replay, from the team's build board (December 3): the left seat speaks English
-// and reads English, the right seat speaks Marathi and reads Marathi. Each line shows on the listener's
-// card, `at` milliseconds into that speaker's turn. No call is made. The Marathi lines are the board's
-// drafts, still to be checked by a Marathi speaker. The board's English source for the first line:
-// "My dad's fried fish, in tomato sauce and coconut. His dream was to be a chef."
-export const replayLangs: Record<Slot, CaptionLang> = { A: "en", B: "mr" };
-export const replayCaptions: { note: "q2" | "q3" | "q4"; speaker: Slot; at: number; text: string }[] = [
-  { note: "q2", speaker: "A", at: 500, text: "माझ्या बाबांचा तळलेला मासा, टोमॅटो आणि नारळाच्या रश्श्यात. त्यांचं स्वप्न शेफ होण्याचं होतं." },
-  { note: "q2", speaker: "B", at: 200, text: "Did he make this dish up himself?" },
-  { note: "q2", speaker: "B", at: 1700, text: "Vegetable Maggi. My mom used to chop peas and carrots into it so I'd eat something healthy." },
-  { note: "q3", speaker: "A", at: 400, text: "मी नुकतीच माझ्या स्वतःच्या घरात राहायला आले. तिथे मी पहिल्यांदा बाबांचा मासा बनवला." },
-  { note: "q4", speaker: "A", at: 400, text: "त्याची आई गुपचूप भाज्या घालायची, म्हणजे तो नीट खाईल." },
-  { note: "q4", speaker: "B", at: 400, text: "That cooking was her dad's dream, and he still gives it to his family every day." },
+// Captions in the replay: each line is what the listener's card shows, in the listener's language, `at`
+// milliseconds into that speaker's turn. No call is made. A's words show on B's side in English; B's
+// words show on A's side in Marathi. part "ask"/"answer": the asking back at Q2 (board scene 04),
+// played by the replay script between the two meals.
+// DRAFT MARATHI, for Parth to check before the demo: the fish line and the good-news line are the
+// board's drafts; the question back and the Q4 line were written for this replay.
+export const replayLangs: Record<Slot, CaptionLang> = { A: "mr", B: "en" };
+export const replayCaptions: { note: "q2" | "q3" | "q4"; speaker: Slot; at: number; text: string; part?: "ask" | "answer" }[] = [
+  { note: "q2", speaker: "A", at: 500, text: replayTexts.meal_a },
+  { note: "q2", speaker: "B", at: 0, part: "ask", text: "तू घरी जातोस तेव्हा तुझी आई अजूनही ती बनवते का?" }, // draft
+  { note: "q2", speaker: "A", at: 0, part: "answer", text: replayAskBack.answer },
+  { note: "q2", speaker: "B", at: 500, text: "माझ्या बाबांचा तळलेला मासा, टोमॅटो आणि नारळाच्या रश्श्यात. त्यांचं स्वप्न शेफ होण्याचं होतं." }, // board draft
+  { note: "q3", speaker: "A", at: 400, text: replayNews.A },
+  { note: "q3", speaker: "B", at: 400, text: "मी नुकतीच माझ्या स्वतःच्या घरात राहायला आले. तिथे मी पहिल्यांदा बाबांचा मासा बनवला." }, // board draft
+  { note: "q4", speaker: "A", at: 400, text: replayTexts.listening_a },
+  { note: "q4", speaker: "B", at: 400, text: "त्याच्या आईने कधी न सांगता त्याची काळजी घेतली. माझी आईसुद्धा तसंच करते. माझ्या कधी लक्षातच आलं नाही." }, // draft
 ];
 
 // What Claude would return for the replay's answers (storyboard v3): symbols drawn as line doodles
 // (here the table's own, so the replay shows the drawings the live table falls back on), the cue line
 // after the meal question, and the table's lines once the dish is out.
 const doodle = (word: string) => doodleFor(word) ?? "";
-const stroke = { bed: doodle("bed"), bike: doodle("bike"), tree: doodle("park"), river: doodle("river"), plane: doodle("plane"), cat: doodle("cat") };
+const stroke = { home: doodle("home"), hat: doodle("hat"), person: doodle("person"), apartment: doodle("apartment") };
 export const replayListening: Record<"q2" | "q3", Listening> = {
-  q2: { cue: "You both had someone who cooked.", symbols: [{ seat: "B", word: "bed", d: stroke.bed }] },
+  q2: { cue: "You both had someone who cooked.", symbols: [{ seat: "A", word: "home", d: stroke.home }, { seat: "B", word: "chef", d: stroke.hat }] },
   q3: {
     cue: null,
-    symbols: [
-      { seat: "A", word: "bike", d: stroke.bike }, { seat: "A", word: "park", d: stroke.tree }, { seat: "A", word: "river", d: stroke.river },
-      { seat: "B", word: "plane", d: stroke.plane }, { seat: "B", word: "cat", d: stroke.cat },
-    ],
+    symbols: [{ seat: "A", word: "someone new", d: stroke.person }, { seat: "B", word: "apartment", d: stroke.apartment }],
   },
 };
 export const replayWords: TableWords = {
-  messages: { A: "They carry your dad's Sunday sauces now.", B: "They're glad your sister is coming home." },
+  messages: { A: "They carry your mom's vegetable Maggi now.", B: "They're glad your own kitchen has your dad's fish." },
   signature: "Two stories. One table.",
   bubble: {
     link: "Two family kitchens, so one plate.",
-    dish: "His crisp fish on her Maggi, peas scattered on top.",
+    dish: "Her dad's crisp fish on his Maggi, peas scattered on top.",
     why: "One plate, because you listened to each other.",
   },
   ingredients: "Crisp fish · coconut-tomato sauce · vegetable Maggi · peas",
@@ -72,14 +82,14 @@ export const replayComposition: Composition = {
   status: "ok",
   review_reason: "",
   components: [
-    { id: "crisp-fish", label: "Crisp fish", source_slot: "A", evidence_quote: "fried the fish whole" },
-    { id: "sauce", label: "Coconut–tomato sauce", source_slot: "A", evidence_quote: "Coconut, tomato" },
-    { id: "maggi", label: "Vegetable Maggi", source_slot: "B", evidence_quote: "vegetable Maggi" },
-    { id: "peas", label: "Peas", source_slot: "B", evidence_quote: "stirred in peas" },
+    { id: "crisp-fish", label: "Crisp fish", source_slot: "B", evidence_quote: "fried fish" },
+    { id: "sauce", label: "Coconut–tomato sauce", source_slot: "B", evidence_quote: "tomato and coconut" },
+    { id: "maggi", label: "Vegetable Maggi", source_slot: "A", evidence_quote: "Vegetable Maggi" },
+    { id: "peas", label: "Peas", source_slot: "A", evidence_quote: "peas and carrots" },
   ],
   origins: [
-    { slot: "A", summary: "The left seat remembers a father who fried fish whole on Sundays and changed the sauce every week, still cooking like the chef he wanted to be." },
-    { slot: "B", summary: "The right seat remembers a mother's vegetable Maggi with peas, made on sick days, and her staying until the bowl was empty." },
+    { slot: "A", summary: "Parth remembers his mom's vegetable Maggi, with peas and carrots hidden in it so he would eat something healthy." },
+    { slot: "B", summary: "Alfonssette remembers her dad's fried fish in tomato and coconut, cooked by a man whose dream was to be a chef." },
   ],
   combination_explanation: "Crisp fish sits on vegetable Maggi over a coconut–tomato sauce, with peas scattered on top: two ways a parent fed someone well. It is an interpretation, not a recipe.",
   shapes: drawElements([
@@ -95,15 +105,15 @@ export const replayStory: StoryLayer = {
   status: "ok",
   review_reason: "",
   traces: [
-    { id: "trace-b", listener_slot: "A", source_slot: "B", component_id: "peas", wording: "paraphrase", text: "Something ordinary, and she stayed until it was finished.",
-      explanation: "The left seat noticed that the care was in the staying as much as in the food." },
-    { id: "trace-a", listener_slot: "B", source_slot: "A", component_id: "crisp-fish", wording: "paraphrase", text: "Every Sunday, his own small restaurant.",
-      explanation: "The right seat noticed how the father's wish to cook stayed alive in the meals he made for his family." },
+    { id: "trace-b", listener_slot: "A", source_slot: "B", component_id: "crisp-fish", wording: "paraphrase", text: "He gives his family the dream he never got.",
+      explanation: "Parth noticed how her father's wish to be a chef stays alive in the meals he makes for his family." },
+    { id: "trace-a", listener_slot: "B", source_slot: "A", component_id: "peas", wording: "paraphrase", text: "Looked after without a word about it.",
+      explanation: "Alfonssette noticed that the care was hidden in the food, and saw her own mother in it." },
   ],
   motifs: [
-    { key: "pan", near_component_id: "crisp-fish", source_slot: "A", reason: "A frying pan for the Sunday fish." },
-    { key: "spoon", near_component_id: "maggi", source_slot: "B", reason: "A spoon for the bowl finished on a sick day." },
-    { key: "steam", near_component_id: "sauce", source_slot: "A", reason: "Steam from a sauce that changed every week." },
+    { key: "pan", near_component_id: "crisp-fish", source_slot: "B", reason: "A frying pan for her dad's fish." },
+    { key: "spoon", near_component_id: "maggi", source_slot: "A", reason: "A spoon for the Maggi with vegetables hidden in it." },
+    { key: "steam", near_component_id: "sauce", source_slot: "B", reason: "Steam from the tomato and coconut sauce." },
   ],
 };
 

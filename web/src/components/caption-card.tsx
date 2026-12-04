@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { speakCaption } from "./spoken-caption";
 import "./captions.css";
 import type { Slot } from "../lib/live-types";
 import {
-  FADE_AFTER_MS, addLine, captionLabel, due, gather, listenerOf, startBatch, startCaptions,
+  FADE_AFTER_MS, addLine, captionLabel, captionWords, due, gather, listenerOf, startBatch, startCaptions,
   type CaptionLang, type CaptionLine, type Captions, type Send,
 } from "../lib/captions";
 
 // Live captions both ways (the team's build board, December 3). While one person speaks, each finished
 // phrase is translated into the other person's language and shown on a small paper card at that
-// person's edge, facing them: the last two lines, fading after a few seconds of silence. The rules
+// person's edge, facing them, one caption at a time, fading after a few seconds of silence. The rules
 // (batching, order, labels) are in lib/captions.ts.
 
 export type Translate = (text: string, from: CaptionLang, to: CaptionLang) => Promise<string>;
@@ -31,8 +32,10 @@ export const translateLive: Translate = async (text, from, to) => {
 // passcode): the table stops asking rather than paying for refusals one phrase at a time.
 const LASTING = new Set([401, 402, 403, 429, 503]);
 
-export function useLiveCaptions({ langs, topic, translate, speaking }: {
-  langs: Record<Slot, CaptionLang>; topic: string; translate: Translate | null; speaking: boolean;
+// kindOf: whether a phrase from this speaker is a question back at Q2 (lib/ask-back.ts), read when the
+// phrase is sent for translation.
+export function useLiveCaptions({ langs, topic, translate, speaking, kindOf }: {
+  langs: Record<Slot, CaptionLang>; topic: string; translate: Translate | null; speaking: boolean; kindOf?: (speaker: Slot) => "ask" | undefined;
 }) {
   const [lines, setLines] = useState<Captions>(startCaptions);
   const [faded, setFaded] = useState(true);
@@ -46,7 +49,8 @@ export function useLiveCaptions({ langs, topic, translate, speaking }: {
   useEffect(() => { fadedRef.current = faded; }, [faded]);
   const langsRef = useRef(langs);
   const topicRef = useRef(topic);
-  useEffect(() => { langsRef.current = langs; topicRef.current = topic; });
+  const kindRef = useRef(kindOf);
+  useEffect(() => { langsRef.current = langs; topicRef.current = topic; kindRef.current = kindOf; });
 
   const show = useCallback((line: CaptionLine) => {
     // After a fade the card starts again from this line.
@@ -61,7 +65,8 @@ export function useLiveCaptions({ langs, topic, translate, speaking }: {
     for (const item of items) {
       const from = langsRef.current[item.speaker], to = langsRef.current[listenerOf(item.speaker)];
       counter.current += 1;
-      const line = { id: counter.current, speaker: item.speaker, from, to, text: item.text, topic: topicRef.current };
+      const kind = kindRef.current?.(item.speaker);
+      const line: CaptionLine = { id: counter.current, speaker: item.speaker, from, to, text: item.text, topic: topicRef.current, ...(kind ? { kind } : {}) };
       // The same language on both sides: the words as spoken, with no call.
       if (from === to) { show(line); continue; }
       if (!translate || stopped.current) continue;
@@ -114,18 +119,43 @@ export function useLiveCaptions({ langs, topic, translate, speaking }: {
     setLines(startCaptions()); setFaded(true); setLastAt(0); setTrouble("");
   }, []);
 
-  return { lines, faded, trouble, heard, show: useCallback((speaker: Slot, text: string) => {
+  // A line already in the listener's language (the replay): who names the speaker on the label.
+  return { lines, faded, trouble, heard, lastAt, show: useCallback((speaker: Slot, text: string, extra?: { who?: string; kind?: "ask" }) => {
     counter.current += 1;
-    show({ id: counter.current, speaker, from: langsRef.current[speaker], to: langsRef.current[listenerOf(speaker)], text, topic: topicRef.current });
+    show({ id: counter.current, speaker, from: langsRef.current[speaker], to: langsRef.current[listenerOf(speaker)], text, topic: topicRef.current, ...extra });
   }, [show]), clear };
 }
 
-// The card on one listener's side, at their near edge, facing them.
+// The card on one listener's side, at their near edge, facing them (build board §1.4): one card at a
+// time, a new caption crossfading over the last in 200 ms. Each caption is read aloud in the listener's
+// language, and the word the voice has reached is tinted in the listener's seat colour (45%), the
+// words already said lighter (22%), the rest plain; nothing stays tinted once the voice stops.
 export function CaptionCard({ lines, faded }: { lines: CaptionLine[]; faded: boolean }) {
   const last = lines.at(-1);
+  const before = lines.length > 1 ? lines.at(-2) : undefined;
   if (!last) return null;
-  return <div className={`caption-card from-${last.speaker.toLowerCase()}${faded ? " is-faded" : ""}`} role="status" aria-live="polite">
-    <p className="caption-label">{captionLabel(last.from, last.to)}</p>
-    {lines.map((line) => <p key={line.id} className="caption-line" lang={line.to}>{line.text}</p>)}
+  return <div className={`caption-slot${faded ? " is-faded" : ""}`} role="status" aria-live="polite">
+    {before && <CaptionPaper key={before.id} line={before} leaving />}
+    <CaptionPaper key={last.id} line={last} />
+  </div>;
+}
+
+function CaptionPaper({ line, leaving = false }: { line: CaptionLine; leaving?: boolean }) {
+  const words = useMemo(() => captionWords(line.text), [line.text]);
+  const [said, setSaid] = useState(-1);
+  useEffect(() => {
+    if (leaving) return;
+    return speakCaption(line.text, line.to, words, setSaid);
+  }, [leaving, line.text, line.to, words]);
+  const at = leaving ? -1 : said;
+  const listener = listenerOf(line.speaker).toLowerCase();
+  return <div className={`cap for-${listener}${line.kind === "ask" ? " is-ask" : ""}${leaving ? " is-leaving" : ""}`} aria-hidden={leaving || undefined}>
+    <p className="cap-label">{captionLabel(line.from, line.to, line.who)}</p>
+    <p className="cap-text" lang={line.to}>
+      {words.map((word, i) => <Fragment key={word.start}>
+        {i > 0 && " "}
+        <span className={`cap-word${at >= 0 && i === at ? " is-now" : at >= 0 && i < at ? " is-said" : ""}`}>{word.text}</span>
+      </Fragment>)}
+    </p>
   </div>;
 }

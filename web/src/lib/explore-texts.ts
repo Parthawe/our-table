@@ -1,0 +1,124 @@
+import type { CaptionLang } from "./captions.ts";
+import type { MomaWork, Slot } from "./live-types.ts";
+
+// Scene 11 Explore (build board v44): every card speaks the language of the seat it opens on, never the
+// language of whoever said the line (instructions Rule 6). Both versions of each text exist before
+// anyone taps: the artworks' Marathi comes with Claude's picks, the other texts are translated once
+// when the finish opens, and the replay carries both languages here.
+
+export type Versions = Partial<Record<CaptionLang, string>>;
+// One piece of text on the explore cards: what was said or written, in the language it was written in,
+// plus any versions already known.
+export type ExploreText = { key: string; text: string; from: CaptionLang; known?: Versions };
+
+// What to translate when the finish opens: each text into each seat's language it isn't already in.
+export function translationJobs(texts: ExploreText[], langs: Record<Slot, CaptionLang>): { key: string; text: string; from: CaptionLang; to: CaptionLang }[] {
+  const targets = [...new Set([langs.A, langs.B])];
+  return texts.flatMap((item) => item.text.trim()
+    ? targets.filter((to) => to !== item.from && !item.known?.[to]?.trim()).map((to) => ({ key: item.key, text: item.text.trim(), from: item.from, to }))
+    : []);
+}
+
+// The text for a seat's language: a known or translated version, else the words as said.
+export const inLang = (item: ExploreText | undefined, lang: CaptionLang, done: Record<string, Versions>): string =>
+  !item ? "" : item.from === lang ? item.text : item.known?.[lang] || done[item.key]?.[lang] || item.text;
+
+// Texts known in both languages ahead of time (the replay): what each kept, the ingredient line, the
+// foods by component id, and each stored work's links by object number.
+export type ExploreDrafts = {
+  kept?: Record<Slot, Versions & { en: string }>;
+  ingredients?: Versions & { en: string };
+  foods?: Record<string, Versions>;
+  works?: Record<string, Pick<MomaWork, "linkA" | "linkB" | "why" | "mr">>;
+};
+
+// The small fixed labels on the cards. The Marathi and Spanish are drafts for a native speaker to check.
+export const EXPLORE_UI: Record<CaptionLang, { plate: string; yours: string; theirs: string; kept: string; youKept: string; theyKept: string; listened: string; untitled: string }> = {
+  en: { plate: "On the plate", yours: "from your story", theirs: "from their story", kept: "What each of you kept", youKept: "You kept", theyKept: "They kept", listened: "Listened.", untitled: "Your dish" },
+  mr: { plate: "ताटात काय आहे", yours: "तुझ्या गोष्टीतून", theirs: "त्यांच्या गोष्टीतून", kept: "तुम्ही दोघांनी काय जपलं", youKept: "तू जपलंस", theyKept: "त्यांनी जपलं", listened: "ऐकलं.", untitled: "तुमची डिश" },
+  es: { plate: "En el plato", yours: "de tu historia", theirs: "de su historia", kept: "Lo que cada uno guardó", youKept: "Tú guardaste", theyKept: "Guardó", listened: "Escuchó.", untitled: "Su plato" },
+};
+
+// ---- The replay (Pe’je Maggi) -------------------------------------------------------------------
+// With Parth's seat swap (December 3): Seat A is Parth (vegetable Maggi, his mom), reads Marathi; Seat
+// B is Alfonssette (her dad's fried coconut fish, his chef dream), reads English.
+// MARATHI DRAFTS: every Marathi string below was written for the demo and has not been checked by a
+// Marathi speaker. Parth checks them before they ship. The English is the board's source.
+export const EXPLORE_REPLAY_LANGS: Record<Slot, CaptionLang> = { A: "mr", B: "en" };
+export const EXPLORE_REPLAY_MARATHI_REVIEWED = false;
+
+// The ten painted symbols, at the build board's positions (§2 scene 11), with the line each stands for
+// (§3.2, drafts Alfonssette and Parth replace where untrue). `fonsi` symbols are Alfonssette's (B),
+// `parth` symbols Parth's (A).
+export type ReplaySymbol = { art: string; seat: Slot; word: Versions & { en: string }; line: Versions & { en: string } };
+export const REPLAY_EXPLORE_SYMBOLS: ReplaySymbol[] = [
+  { art: "ot_symbol_fonsi_chef-hat", seat: "B", word: { en: "chef’s hat", mr: "शेफची टोपी" },
+    line: { en: "His dream was to be a chef. He never got the restaurant, so the kitchen at home became it.", mr: "त्यांचं स्वप्न शेफ होण्याचं होतं. रेस्टॉरंट कधी झालं नाही, म्हणून घरचं स्वयंपाकघरच त्यांचं रेस्टॉरंट झालं." } },
+  { art: "ot_symbol_fonsi_domino", seat: "B", word: { en: "domino", mr: "डॉमिनो" },
+    line: { en: "In the south, after the fish, the men play dominoes on the porch until it’s dark.", mr: "दक्षिणेकडे, मासे खाऊन झाल्यावर पुरुष अंधार पडेपर्यंत ओसरीवर डॉमिनो खेळतात." } },
+  { art: "ot_symbol_fonsi_key", seat: "B", word: { en: "key", mr: "किल्ली" },
+    line: { en: "The first night in my own apartment I didn’t unpack. I cooked.", mr: "माझ्या स्वतःच्या घरातल्या पहिल्या रात्री मी सामान उघडलं नाही. मी स्वयंपाक केला." } },
+  { art: "ot_symbol_fonsi_microphone", seat: "B", word: { en: "microphone", mr: "मायक्रोफोन" },
+    line: { en: "I helped my mom start a podcast. She records it at the kitchen table.", mr: "मी आईला पॉडकास्ट सुरू करायला मदत केली. ती स्वयंपाकघरातल्या टेबलावर बसून रेकॉर्ड करते." } },
+  { art: "ot_symbol_fonsi_cocoa-pod", seat: "B", word: { en: "cocoa pod", mr: "कोकोचं फळ" },
+    line: { en: "I’m making a film about cocoa farms back home. The farmers feed you before they talk to you.", mr: "मी माझ्या देशातल्या कोकोच्या शेतांवर एक फिल्म बनवतेय. तिथले शेतकरी बोलण्याआधी आधी जेवू घालतात." } },
+  { art: "ot_symbol_parth_school-bag", seat: "A", word: { en: "school bag", mr: "दप्तर" },
+    line: { en: "The Maggi was always after school. Bag on the floor, bowl on the table, ten minutes.", mr: "मॅगी नेहमी शाळेनंतर असायची. दप्तर जमिनीवर, वाटी टेबलावर, दहा मिनिटं." } },
+  { art: "ot_symbol_parth_lunchbox", seat: "A", word: { en: "lunchbox", mr: "डबा" },
+    line: { en: "She packed the same steel box every day. I only noticed the vegetables once I had to cook for myself.", mr: "ती रोज तोच स्टीलचा डबा भरायची. स्वतःसाठी स्वयंपाक करायला लागल्यावरच मला त्या भाज्या लक्षात आल्या." } },
+  { art: "ot_symbol_parth_envelope", seat: "A", word: { en: "envelope", mr: "पाकीट" },
+    line: { en: "When the sprint email came I read it twice. I didn’t expect to make something this personal with a stranger.", mr: "स्प्रिंटचा ईमेल आला तेव्हा मी तो दोनदा वाचला. एका अनोळखी व्यक्तीसोबत इतकं वैयक्तिक काहीतरी बनवेन असं वाटलं नव्हतं." } },
+  { art: "ot_symbol_parth_train-ticket", seat: "A", word: { en: "train ticket", mr: "ट्रेनचं तिकीट" },
+    line: { en: "Every time I go home she makes it the first night. I still keep the ticket from the last trip.", mr: "मी घरी जातो तेव्हा दर वेळी पहिल्या रात्री ती हेच बनवते. मागच्या प्रवासाचं तिकीट मी अजून जपून ठेवलंय." } },
+  { art: "ot_symbol_parth_sketchbook", seat: "A", word: { en: "sketchbook", mr: "स्केचबुक" },
+    line: { en: "I draw the things I can’t explain. This table started as a sketch of two plates.", mr: "जे मला समजावून सांगता येत नाही ते मी काढतो. हे टेबल दोन ताटांच्या एका स्केचपासून सुरू झालं." } },
+];
+
+// What each kept at Q4 (instructions §4, demo lines), with the seats swapped: Parth (A) kept her dad's
+// dream; Alfonssette (B) kept his mom's quiet care.
+export const REPLAY_KEPT: Record<Slot, Versions & { en: string }> = {
+  A: { en: "That her dad gives his family the dream he never got. I want to be that kind of person.", mr: "तिचे बाबा त्यांना न मिळालेलं स्वप्न आपल्या कुटुंबाला देतात. मलाही तसंच माणूस व्हायचंय." },
+  B: { en: "That his mom looked after him without ever saying it. Mine does that too. I never noticed.", mr: "त्याच्या आईने कधी न सांगता त्याची काळजी घेतली. माझी आईही तसंच करते. माझ्या कधी लक्षातच आलं नव्हतं." },
+};
+
+// The replay plate's foods in Marathi, by component id (lib/replay.ts), and its ingredient line.
+export const REPLAY_FOODS: Record<string, Versions> = {
+  "crisp-fish": { mr: "कुरकुरीत मासा" }, sauce: { mr: "नारळ-टोमॅटोचा रस्सा" }, maggi: { mr: "भाज्यांची मॅगी" }, peas: { mr: "मटार" },
+};
+export const REPLAY_INGREDIENTS: Versions & { en: string } = {
+  en: "crisp fish · coconut-tomato sauce · vegetable Maggi · peas",
+  mr: "कुरकुरीत मासा · नारळ-टोमॅटोचा रस्सा · भाज्यांची मॅगी · मटार",
+};
+
+// The replay's three stored works (fixtures/public/moma-snapshot.json), linked to the two stories in
+// the shape Claude returns for a live table (§3.3). Each detail in a work comes from its catalogue
+// entry (title, medium, year), never from what the picture is guessed to show.
+type Links = Pick<MomaWork, "linkA" | "linkB" | "why" | "mr">;
+export const REPLAY_WORK_LINKS: Record<string, Links> = {
+  // Olalekan Jeyifous, Made With Love: Noodles, 2019, digital drawing
+  "7.2024.13": {
+    linkA: { detailInWork: "“Made With Love” in its name", detailInStory: "his mom hid peas and carrots in his Maggi", label: "Made with love: a mother’s Maggi, peas hidden in" },
+    linkB: { detailInWork: "noodles", detailInStory: "her dad’s fried fish now lies on the Maggi", label: "Her father’s fish now sits on these noodles" },
+    why: "A drawing that calls noodles made with love: the plainest food, the way both parents said what they never said aloud.",
+    mr: { title: "मेड विथ लव्ह: नूडल्स", labelA: "प्रेमाने बनवलेलं: आईची मॅगी, आत लपवलेले मटार", labelB: "तिच्या बाबांचा मासा आता या नूडल्सवर",
+      why: "नूडल्सना प्रेमाने बनवलेलं म्हणणारं चित्र: अगदी साधं अन्न, ज्यातून दोन्ही पालकांनी न बोलता सगळं सांगितलं." },
+  },
+  // Andy Warhol, Heinz Tomato Ketchup Box [Prototype], 1963–64, synthetic polymer paint and silkscreen ink on wood
+  "527.1998": {
+    linkA: { detailInWork: "a box of a shop-bought food", detailInStory: "a packet of Maggi his mom made healthy", label: "A shop-bought staple, made his own by his mother" },
+    linkB: { detailInWork: "tomato", detailInStory: "her dad’s fish in tomato and coconut", label: "Tomato: the base of her father’s coconut sauce" },
+    why: "A grocery box, painted and silkscreened on wood: ordinary food made into something kept, like these two parents’ dinners.",
+    mr: { title: "हाइन्झ टोमॅटो केचप बॉक्स [प्रोटोटाइप]", labelA: "दुकानातली रोजची वस्तू, आईने आपलीशी केलेली", labelB: "टोमॅटो: तिच्या बाबांच्या नारळाच्या रश्श्याचा पाया",
+      why: "लाकडावर रंगवलेला आणि सिल्कस्क्रीन केलेला किराणा डबा: साधं अन्न, जपून ठेवलेलं, या दोन पालकांच्या जेवणासारखं." },
+  },
+  // Jean Painlevé, Mouth of a Fish, 1930, gelatin silver print
+  "1772.2001": {
+    linkA: { detailInWork: "a photograph taken close up", detailInStory: "the peas and carrots his mom slipped into the bowl", label: "Looking closely: the peas a mother slipped in" },
+    linkB: { detailInWork: "a fish", detailInStory: "her dad’s fried fish", label: "A fish up close, like her father’s fried fish" },
+    why: "A photograph that looks hard at one small thing, the way each of you noticed the other’s parent.",
+    mr: { title: "माशाचं तोंड", labelA: "जवळून पाहणं: आईने गुपचूप घातलेले मटार", labelB: "जवळून पाहिलेला मासा, तिच्या बाबांच्या तळलेल्या माशासारखा",
+      why: "एका छोट्या गोष्टीकडे निरखून पाहणारा फोटो, जसं तुम्ही दोघांनी एकमेकांच्या आई-बाबांकडे पाहिलं." },
+  },
+};
+
+export const REPLAY_DRAFTS: ExploreDrafts = { kept: REPLAY_KEPT, ingredients: REPLAY_INGREDIENTS, foods: REPLAY_FOODS, works: REPLAY_WORK_LINKS };

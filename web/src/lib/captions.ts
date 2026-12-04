@@ -16,12 +16,20 @@ export const LANGS: Record<CaptionLang, { own: string; english: string; speech: 
   es: { own: "Español", english: "Spanish", speech: "es-ES" },
 };
 
-export const captionLabel = (from: CaptionLang, to: CaptionLang) => from === to ? LANGS[from].own : `${LANGS[from].own} → ${LANGS[to].own}`;
+// The tiny label on top of the card (build board §1.4): "Parth · मराठी → English". A live table doesn't know
+// the speaker's name, so it shows the language pair alone; the replay adds the name.
+export const captionLabel = (from: CaptionLang, to: CaptionLang, who?: string) => {
+  const pair = from === to ? LANGS[from].own : `${LANGS[from].own} → ${LANGS[to].own}`;
+  return who ? `${who} · ${pair}` : pair;
+};
 
 // topic: the question it was said on. A line from an earlier question leaves the card when the next one arrives.
-export type CaptionLine = { id: number; speaker: Slot; from: CaptionLang; to: CaptionLang; text: string; topic?: string };
+// who: the speaker's name, when it is known (the replay). kind "ask": the listener's question back at Q2
+// (board scene 04), shown as a smaller one-line card.
+export type CaptionLine = { id: number; speaker: Slot; from: CaptionLang; to: CaptionLang; text: string; topic?: string; who?: string; kind?: "ask" };
 // Keyed by the listener: the seat whose card shows the line.
 export type Captions = Record<Slot, CaptionLine[]>;
+// One card per side shows at a time; the line before it is kept only while it crossfades out (200 ms).
 export const KEEP_LINES = 2;
 export const FADE_AFTER_MS = 6000;
 export const startCaptions = (): Captions => ({ A: [], B: [] });
@@ -90,3 +98,29 @@ export const bothChose = (seats: Record<Slot, SeatChoice>) => !!seats.A.mic && !
 export const anyAllowed = (seats: Record<Slot, SeatChoice>) => seats.A.mic === "allow" || seats.B.mic === "allow";
 // The recognizer listens in the speaker's language, and not at all for someone who said no.
 export const listenLang = (seats: Record<Slot, SeatChoice>, speaker: Slot) => seats[speaker].mic === "allow" ? LANGS[seats[speaker].lang].speech : null;
+
+// ---- Spoken captions (build board §1.4) -----------------------------------------------------------
+// The caption is read aloud in the listener's language, and each word is tinted as the voice reaches
+// it. The words keep their own spacing; `start` is each word's first character, to match the speech
+// engine's word boundaries (charIndex) against.
+export type CaptionWord = { text: string; start: number };
+export function captionWords(text: string): CaptionWord[] {
+  const out: CaptionWord[] = [];
+  for (const match of text.matchAll(/\S+/g)) out.push({ text: match[0], start: match.index ?? 0 });
+  return out;
+}
+// The word a boundary event at this character falls in.
+export function wordAt(words: CaptionWord[], charIndex: number): number {
+  let at = 0;
+  for (let i = 0; i < words.length; i += 1) if (words[i].start <= charIndex) at = i;
+  return at;
+}
+// How long the voice will take, for the even timing used when the engine sends no word boundaries
+// (or there is no voice for the language, or the page hasn't had a tap yet).
+export const MS_PER_WORD: Record<CaptionLang, number> = { en: 400, mr: 520, es: 400 };
+export const estimateMs = (words: number, lang: CaptionLang) => Math.max(1500, words * MS_PER_WORD[lang]);
+// Even timing: the word being said `elapsed` ms in, or -1 once the time is up.
+export function evenWord(words: number, elapsed: number, total: number): number {
+  if (words <= 0 || elapsed >= total || elapsed < 0) return -1;
+  return Math.min(words - 1, Math.floor((elapsed / total) * words));
+}

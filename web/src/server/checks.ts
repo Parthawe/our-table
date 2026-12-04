@@ -205,14 +205,49 @@ export function cleanStoryLayer(raw: RawStory, input: StoryInput): StoryLayer {
 
 // ---------- MoMA picks ----------
 
+const workLinkSchema = z.object({
+  detailInWork: z.string().describe("One detail the work's catalogue entry itself names: a word of its name, its medium, kind or year, or its description. Never a guess at what the picture shows."),
+  detailInStory: z.string().describe("The detail from that person's story it meets"),
+  label: z.string().describe("At most 9 words joining the two, written about the person (her father, his mother, their aunt), never you or your"),
+});
+
 export const pickSchema = z.object({
   picks: z.array(z.object({
     object_number: z.string(),
     linked_component_id: z.string(),
     connection: z.string().describe("One sentence of at most 24 words, to the two people: the specific detail from one person's story (the left seat's or the right seat's) and what the work is, with its year when given, using only the listed catalogue entry. Never say title, metadata or ingredient."),
+    // Scene 11 (build board §3.3): the arrows from the work to each story, the why-line, and Marathi.
+    linkA: workLinkSchema.describe("How the work meets the left seat's story"),
+    linkB: workLinkSchema.describe("How the work meets the right seat's story"),
+    why: z.string().describe("One sentence of at most 24 words to both people: why this work belongs with their two stories together. Sentimental and specific, never a literal object match."),
+    mr: z.object({
+      title: z.string().describe("The work's name in Marathi (Devanagari); names of people and brands kept as they are"),
+      labelA: z.string().describe("linkA.label in Marathi"),
+      labelB: z.string().describe("linkB.label in Marathi"),
+      why: z.string().describe("why in Marathi"),
+    }),
   })).describe("Up to 4 works, closest link first; fewer is better than a weak link"),
 });
 export type RawPicks = z.infer<typeof pickSchema>;
+type RawPick = RawPicks["picks"][number];
+type LinkKeys = "linkA" | "linkB" | "why" | "mr";
+// Picks written before scene 11's links existed (and test fixtures) may leave the links out.
+export type LoosePicks = { picks: (Omit<RawPick, LinkKeys> & Partial<Pick<RawPick, LinkKeys>>)[] };
+
+const words = (text: string, max: number) => text.trim().replace(/\s+/g, " ").split(" ").slice(0, max).join(" ");
+// Scene 11's links for one pick, trimmed to the board's lengths (labels 9 words, why 24), or nothing
+// when Claude left a label or the why-line empty.
+export function pickLinks(pick: Partial<Pick<RawPick, LinkKeys>>): Pick<MomaWork, LinkKeys> {
+  const link = (value: RawPick["linkA"] | undefined) => value && value.label.trim()
+    ? { detailInWork: words(value.detailInWork, 20), detailInStory: words(value.detailInStory, 20), label: words(value.label, 9) } : null;
+  const linkA = link(pick.linkA), linkB = link(pick.linkB);
+  const why = pick.why ? words(pick.why, 24) : "";
+  if (!linkA || !linkB || !why) return {};
+  const mr = pick.mr && pick.mr.why.trim() && pick.mr.labelA.trim() && pick.mr.labelB.trim()
+    ? { title: pick.mr.title.trim().slice(0, 160), labelA: pick.mr.labelA.trim().slice(0, 140), labelB: pick.mr.labelB.trim().slice(0, 140), why: pick.mr.why.trim().slice(0, 320) }
+    : undefined;
+  return { linkA, linkB, why, ...(mr ? { mr } : {}) };
+}
 
 export type SearchResult = { search: CollectionSearch; works: MomaCandidate[] };
 
@@ -303,11 +338,11 @@ export function pickPool(results: SearchResult[], perSearch = 8): PickPool {
 
 // Only works Claude was actually shown survive, once each, at most four.
 // Mood picks link by feeling, so they never point at one food.
-export function acceptPicks(raw: RawPicks, pool: PickPool, components: { id: string }[], match: "claude" | "mood" = "claude"): MomaWork[] {
+export function acceptPicks(raw: LoosePicks, pool: PickPool, components: { id: string }[], match: "claude" | "mood" = "claude"): MomaWork[] {
   const ids = new Set(components.map((item) => item.id));
   return raw.picks.flatMap((pick) => {
     const entry = pool.get(pick.object_number);
-    return entry ? [{ ...publicWork(entry.work), term: entry.term, match, linked_component_id: match === "claude" && ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220) }] : [];
+    return entry ? [{ ...publicWork(entry.work), term: entry.term, match, linked_component_id: match === "claude" && ids.has(pick.linked_component_id) ? pick.linked_component_id : "", connection: pick.connection.trim().slice(0, 220), ...pickLinks(pick) }] : [];
   }).filter((work, index, all) => all.findIndex((other) => other.objectNumber === work.objectNumber) === index).slice(0, FINISH_WORKS);
 }
 

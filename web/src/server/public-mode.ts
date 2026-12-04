@@ -8,7 +8,7 @@ export function publicDemo() {
 }
 
 // Hosted live mode for a passcode-protected web link (OUR_TABLE_HOSTED=1 on the host). Live Claude
-// calls and browser speech work; nothing is written to the host's disk except the spending ledger.
+// calls and browser speech work; nothing is written to the host's disk except the spending ledger and the dish pictures a pair keeps for their phones (keepsakes.ts: picture and name only, seven days).
 // It never applies together with the public demo, which stays locked.
 export function hostedLive() {
   return process.env.OUR_TABLE_HOSTED === "1" && !publicDemo();

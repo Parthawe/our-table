@@ -40,7 +40,8 @@ export function NameKeyboard({ slot, name, onKey, sentence = false, onDone, canD
         const ch = capital ? key : key.toLowerCase();
         return <button key={key} type="button" className="key" {...press({ type: "letter", ch })}>{ch}</button>;
       })}
-      {sentence && row === "ZXCVBNM" && marks.map((ch) => <button key={ch} type="button" className="key" aria-label={ch === "'" ? "Apostrophe" : ch === "," ? "Comma" : "Full stop"}
+      {/* A dish name can need an apostrophe too ("Pe'je Maggi"); a typed meal also gets the comma and full stop. */}
+      {row === "ZXCVBNM" && (sentence ? marks : ["'"]).map((ch) => <button key={ch} type="button" className="key" aria-label={ch === "'" ? "Apostrophe" : ch === "," ? "Comma" : "Full stop"}
         {...press({ type: "letter", ch })}>{ch}</button>)}
     </div>)}
     <div className="key-row">
