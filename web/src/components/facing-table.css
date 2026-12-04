@@ -170,7 +170,7 @@
 .shared-status.is-error { width: 70%; font-family: inherit; font-size: calc(21 * var(--u)); color: #8a2f1d; background: rgba(255, 253, 248, 0.95); padding: calc(12 * var(--u)); border-radius: calc(12 * var(--u)); pointer-events: auto; }
 .shared-status.is-error p { margin: 0 0 calc(10 * var(--u)); }
 .shared-retry { display: flex; gap: calc(10 * var(--u)); justify-content: center; }
-.shared-retry button { min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: 99px; border: 1.5px solid #2c55b5; background: #fff; color: #1f3d86; font-size: calc(22 * var(--u)); font-weight: 600; }
+.shared-retry button { min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: 99px; border: 1.5px solid #2c55b5; background: #fff; color: #1f3d86; font-size: calc(22 * var(--u)); font-weight: 400; }
 .shared-retry button:first-child { background: #2c55b5; color: #fff; }
 @keyframes plate-in { from { opacity: 0; scale: 0.9; } to { opacity: 1; scale: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -202,7 +202,7 @@
 .key-row { display: flex; justify-content: center; gap: calc(6 * var(--u)); }
 .key {
   min-width: calc(54 * var(--u)); height: calc(54 * var(--u)); padding: 0 calc(8 * var(--u));
-  border-radius: calc(10 * var(--u)); background: #fffdf8; font: 600 calc(27 * var(--u)) / 1 var(--font-serif), var(--font-mr), Georgia, serif;
+  border-radius: calc(10 * var(--u)); background: #fffdf8; font: 400 calc(27 * var(--u)) / 1 var(--font-serif), var(--font-mr), Georgia, serif;
   touch-action: manipulation; transition: scale 120ms ease, background-color 120ms ease;
 }
 .keyboard-a .key { border: 1.5px solid var(--a); color: var(--a-dark); }
@@ -230,9 +230,9 @@
 .memory-row { display: flex; align-items: flex-end; gap: calc(14 * var(--u)); }
 .memory-row .name-line { flex: 1; min-height: calc(46 * var(--u)); font-size: calc(30 * var(--u)); }
 .memory-row .name-placeholder { font-size: calc(24 * var(--u)); }
-.memory-done { flex: none; min-height: calc(48 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-size: calc(22 * var(--u)); font-weight: 600; pointer-events: auto; }
+.memory-done { flex: none; min-height: calc(48 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-size: calc(22 * var(--u)); font-weight: 400; pointer-events: auto; }
 .memory-done:disabled { background: #b9b2a5; }
-.memory-waiting { position: absolute; left: 50%; bottom: calc(120 * var(--u)); translate: -50% 0; margin: 0; padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.9); font-size: calc(22 * var(--u)); font-weight: 600; color: #5d554a; }
+.memory-waiting { position: absolute; left: 50%; bottom: calc(120 * var(--u)); translate: -50% 0; margin: 0; padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: 99px; background: rgba(255, 250, 240, 0.9); font-size: calc(22 * var(--u)); font-weight: 400; color: #5d554a; }
 
 /* The last notes wait at each person's edge, to their right, once the shared plate is out. */
 /* Build board v44 §1.5: a note at an edge is never cut by a corner. Its box takes the note's own size
@@ -252,7 +252,7 @@
    vertical, the framed work's caption reaches the bottom edge, so there it stays to the right. */
 /* At the finish each person's column runs along their edge (finish-explore), so the keep note waits at
    the far end of that edge: the bottom of the screen for A, the top for B, facing them. */
-.facing-table.is-finished .edge-note { right: calc(28 * var(--u)); bottom: calc(22 * var(--u)); left: auto; translate: none; pointer-events: auto; } /* in the free corner past the column, fully on screen */
+.facing-table.is-finished .edge-note { right: calc(14 * var(--u)); bottom: calc(22 * var(--u)); left: auto; translate: none; pointer-events: auto; } /* in the free corner past the column (board 11's frames), fully on screen */
 /* At the finish the seat halves are empty but for the keep note: they sit above the finish so the note is
    never under an artwork, and let every other tap through to the finish below. */
 .facing-table.is-finished .facing-half { z-index: 6; pointer-events: none; }
@@ -290,12 +290,12 @@
 .moma-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .moma-connection { display: block; margin-bottom: calc(4 * var(--u)); font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(22 * var(--u)); line-height: 1.15; color: #3b3128; }
 .finished-moma figcaption { position: absolute; left: -10%; right: -10%; top: calc(100% + 12 * var(--u)); text-align: center; font-size: calc(19 * var(--u)); line-height: 1.4; color: #4b4036; }
-.finished-credits { pointer-events: auto; font-size: calc(18 * var(--u)); font-weight: 600; color: var(--b-dark); }
+.finished-credits { pointer-events: auto; font-size: calc(18 * var(--u)); font-weight: 400; color: var(--b-dark); }
 .finished-credits.is-alone { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; }
 .finished-keep { position: absolute; left: calc(50% + 640 * var(--u)); top: calc(50% - 170 * var(--u)); translate: -50% -50%; margin: 0; width: calc(170 * var(--u)); text-align: center; animation: qr-in 520ms cubic-bezier(.2, .8, .3, 1.25) both; }
 @keyframes qr-in { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
 .finished-keep svg { width: 100%; height: auto; }
-.finished-keep figcaption { font-size: calc(19 * var(--u)); font-weight: 600; color: #4b4036; }
+.finished-keep figcaption { font-size: calc(19 * var(--u)); font-weight: 400; color: #4b4036; }
 .finished-next { position: absolute; left: calc(50% + 280 * var(--u)); top: calc(50% + 178 * var(--u)); translate: -50% 0; margin: 0; width: calc(420 * var(--u)); text-align: center; font-size: calc(22 * var(--u)); color: #5d554a; animation: fade-in 600ms ease-out 800ms both; }
 /* "Both chose to keep it." (or a failed keep), once in each half: at that person's near edge, in the
    middle of it, turned with the half to face them. In the side layout A's copy reads from the left edge
@@ -303,11 +303,11 @@
 .seat-finished-note {
   position: absolute; left: 50%; bottom: calc(56 * var(--u)); translate: -50% 0; margin: 0; max-width: calc(420 * var(--u)); z-index: 3;
   padding: calc(6 * var(--u)) calc(18 * var(--u)); border-radius: calc(16 * var(--u)); background: rgba(255, 250, 240, 0.9);
-  text-align: center; font-size: calc(21 * var(--u)); font-weight: 600; line-height: 1.3; color: #4b4036;
+  text-align: center; font-size: calc(21 * var(--u)); font-weight: 400; line-height: 1.3; color: #4b4036;
   animation: fade-in 700ms ease-out 900ms both;
 }
 .seat-finished-note.is-retry { pointer-events: auto; color: #8a2f1d; }
-.seat-finished-note button { margin-top: calc(6 * var(--u)); min-height: calc(44 * var(--u)); padding: 0 calc(18 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 600; }
+.seat-finished-note button { margin-top: calc(6 * var(--u)); min-height: calc(44 * var(--u)); padding: 0 calc(18 * var(--u)); border-radius: 99px; border: 0; background: #2c55b5; color: #fff; font-weight: 400; }
 
 .finished-invite { margin: calc(14 * var(--u)) 0 0; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(22 * var(--u)); color: #6b6253; }
 
@@ -338,7 +338,7 @@
 /* The plate the pair before left settles into its place, then breathes with the others. */
 .facing-table:not(.is-naming) .earlier-plate.is-new .piece-shared { animation: ring-settle 900ms cubic-bezier(.3, 1.4, .5, 1) both, ring-breathe 18s ease-in-out 2s infinite; }
 @keyframes ring-settle { 0% { scale: 1.12; } 100% { scale: 1; } }
-.earlier-before { display: block; font-size: calc(16 * var(--u)); font-weight: 600; letter-spacing: 0.02em; color: #a8402f; }
+.earlier-before { display: block; font-size: calc(16 * var(--u)); font-weight: 400; letter-spacing: 0.02em; color: #a8402f; }
 .moma-untitled { position: absolute; display: grid; place-items: center; padding: 6%; text-align: center; background: #fffaf1; font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(24 * var(--u)); line-height: 1.1; color: #4b4036; }
 .earlier-plate .piece-shared { display: block; width: 100%; height: auto; }
 .earlier-name { display: block; margin-top: calc(2 * var(--u)); font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(21 * var(--u)); line-height: 1.1; white-space: nowrap; color: #4b4036; }
@@ -355,7 +355,7 @@
 .earlier-card.faces-a { rotate: 180deg; }
 .earlier-card p { margin: 0; }
 .earlier-card-name { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-size: calc(32 * var(--u)); line-height: 1.1; }
-.earlier-card-foods { margin-top: calc(6 * var(--u)) !important; font-size: calc(19 * var(--u)); font-weight: 600; }
+.earlier-card-foods { margin-top: calc(6 * var(--u)) !important; font-size: calc(19 * var(--u)); font-weight: 400; }
 .earlier-card-foods .by-a { color: var(--a-dark); }
 .earlier-card-foods .by-b { color: var(--b-dark); }
 .earlier-card-how { margin-top: calc(8 * var(--u)) !important; font-size: calc(18 * var(--u)); line-height: 1.4; color: #5d554a; }
@@ -377,12 +377,12 @@
   position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
   background: rgba(250, 247, 240, 0.74); backdrop-filter: blur(2px);
 }
-.mic-allow { padding: calc(14 * var(--u)) calc(30 * var(--u)); border-radius: 99px; background: #2c55b5; color: #fff; font-size: calc(25 * var(--u)); font-weight: 600; border: 0; }
+.mic-allow { padding: calc(14 * var(--u)) calc(30 * var(--u)); border-radius: 99px; background: #2c55b5; color: #fff; font-size: calc(25 * var(--u)); font-weight: 400; border: 0; }
 .mic-skip { background: none; border: 0; color: #5b5348; font-size: calc(20 * var(--u)); text-decoration: underline; }
 .mic-error { position: absolute; left: 50%; bottom: calc(10 * var(--u)); translate: -50% 0; margin: 0; font-size: calc(19 * var(--u)); color: #8a2f1d; }
 
 .facing-replay-label { position: absolute; right: calc(16 * var(--u)); bottom: calc(10 * var(--u)); margin: 0; font-size: 13px; color: #6d655a; }
-.facing-replay-label button { background: none; border: 0; padding: 0; color: #1f3d86; font: inherit; font-weight: 600; text-decoration: underline; }
+.facing-replay-label button { background: none; border: 0; padding: 0; color: #1f3d86; font: inherit; text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
   .facing-table *, .facing-table *::before { animation: none !important; transition: none !important; }
@@ -456,7 +456,7 @@
 /* 08: a line on each seat plate, in its white centre, below where the shared plate overlaps it. */
 .seat-message { position: absolute; left: 50%; top: 60%; width: 58%; translate: -50% -50%; text-align: center; z-index: 2; }
 .seat-message p { margin: 0; animation: fade-in 600ms ease-out 1800ms both; }
-.seat-message-line { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.08; }
+.seat-message-line { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-weight: 400; font-size: calc(30 * var(--u)); line-height: 1.08; }
 .seat-message-signature { margin-top: calc(10 * var(--u)) !important; font-size: calc(19 * var(--u)); color: #4b4036; animation-delay: 2100ms !important; }
 .half-a .seat-message-line { color: var(--a-dark); }
 .half-b .seat-message-line { color: var(--b-dark); }
@@ -475,7 +475,7 @@
 @keyframes bubble-in { 0% { scale: 0.6; opacity: 0; } 70% { scale: 1.05; opacity: 1; } 100% { scale: 1; } }
 .bubble-text { position: relative; animation: fade-in 300ms ease-out 150ms both; }
 .bubble-text p { margin: 0; }
-.bubble-link { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-weight: 700; font-size: calc(30 * var(--u)); line-height: 1.1; }
+.bubble-link { font-family: var(--font-serif), var(--font-mr), Georgia, serif; font-weight: 400; font-size: calc(30 * var(--u)); line-height: 1.1; }
 .bubble-line { margin-top: calc(4 * var(--u)) !important; font-size: calc(20 * var(--u)); line-height: 1.35; color: #3b3128; }
 .seat-bubble .name-line { min-height: calc(52 * var(--u)); font-size: calc(40 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .symbol-art path { animation: none; stroke-dashoffset: 0; } .seat-bubble, .cue-line p { animation: none; } }
@@ -500,14 +500,14 @@
   .small-screen-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
   .small-screen-actions a, .small-screen-actions button {
     min-height: 48px; padding: 0 22px; border-radius: 99px; border: 1.5px solid #2c55b5; background: #fffaf0; color: #1f3d86;
-    font: 700 22px/45px var(--font-serif), var(--font-mr), Georgia, serif; text-decoration: none;
+    font: 400 22px/45px var(--font-serif), var(--font-mr), Georgia, serif; text-decoration: none;
   }
   .small-screen-actions a { background: #2c55b5; color: #fff; }
-  .small-screen-actions .small-screen-about { flex-basis: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #1f3d86; font-weight: 600; }
+  .small-screen-actions .small-screen-about { flex-basis: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #1f3d86; font-weight: 400; }
   /* The replay plays at phone size; its label grows to a readable size and offers a way home. */
   .facing-replay-label { right: 12px; bottom: 6px; max-width: calc(100% - 24px); text-align: right; font-size: 18px; line-height: 1.2; }
   .facing-replay-label button, .facing-replay-label a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; }
-  .facing-replay-label a { color: #1f3d86; font-weight: 600; }
+  .facing-replay-label a { color: #1f3d86; font-weight: 400; }
   .replay-home { display: inline; }
 }
 
@@ -565,7 +565,7 @@
 /* Done / Keep it: the same as sliding the waiting note, for people who look for a button. */
 .edge-button {
   position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; min-height: calc(48 * var(--u)); padding: 0 calc(22 * var(--u));
-  border-radius: 99px; border: 0; font: 700 calc(23 * var(--u)) / 1 var(--font-serif), var(--font-mr), Georgia, serif; color: #fff; pointer-events: auto; white-space: nowrap;
+  border-radius: 99px; border: 0; font: 400 calc(23 * var(--u)) / 1 var(--font-serif), var(--font-mr), Georgia, serif; color: #fff; pointer-events: auto; white-space: nowrap;
 }
 .half-a .edge-button { background: var(--a-dark); }
 .half-b .edge-button { background: var(--b-dark); }
@@ -611,4 +611,20 @@
 
 /* While a caption card lies at a person's near edge, their "Your turn" / "Listening" label moves to the
    far side of the note (towards the centre), so the card never covers it. */
-.facing-half:has(.caption-slot .cap) .seat-turn { top: auto; bottom: calc(100% + 8 * var(--u)); }
+.facing-table:not(.is-tall) .facing-half:has(.caption-slot .cap) .seat-turn { top: auto; bottom: calc(100% + 8 * var(--u)); }
+
+/* ---- Build board v44 positions (Drive "Said Over Dinner" board, scenes 00-10), sizes unchanged ----
+   On the board's 1440 x 900 table each place setting sits toward its person: the mat's centre 300 px
+   from that edge (333 units), so the gap between the two settings is wider than a centred stage gives.
+   --seat-shift moves the whole setting (mat, plate, notes, cutlery, glow) by that much towards the
+   person; everything inside the stage moves with it. */
+.facing-table.is-tall { --seat-shift: calc(var(--half-h) / 2 - 333 * var(--u)); }
+.is-tall .seat-stage { top: calc(50% + var(--seat-shift)); }
+/* Board labels ("Talk when your plate glows.", "Your turn", "Listening"): 70 px from the person's edge,
+   just past the mat's near edge; they hang from the seat plate, 19 units past its rim. */
+.is-tall .seat-plate > .seat-waiting { top: calc(100% + 19 * var(--u)); }
+/* Board captions: between the two settings, 40 px past the listener's mat (its far edge is 548 units
+   from the person's edge), facing the listener, growing towards the middle. */
+.is-tall .caption-slot { bottom: calc(594 * var(--u)); }
+/* Board 10: the naming bubble lies over the inner part of the seat plate, so it moves with the setting. */
+.facing-table.is-tall.is-scene-naming .seat-bubble { top: calc(var(--half-h) / 2 - 191 * var(--u) + var(--seat-shift)); }
