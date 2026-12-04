@@ -15,7 +15,7 @@ export default function Home() {
   return <div className="home">
     <HomeSetting />
     <h1 className="home-title">Said Over Dinner</h1>
-    <p className="home-line">Two strangers, one shared plate.</p>
+    <p className="home-line">Two people, one shared plate.</p>
     <ul className={cards.length === 1 ? "home-choices single" : "home-choices"}>
       {cards.map((card) => <li key={card.href}>
         <Link className="home-choice" href={card.href} prefetch={!card.href.startsWith("http")}>
