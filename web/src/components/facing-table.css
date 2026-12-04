@@ -634,3 +634,18 @@
 /* Replaying a scene runs the replay quickly up to it, behind this cover. */
 .replay-rewind { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #ead9c4 url(/table/ot_background.webp) center/520px repeat; color: #27261F; font: 400 22px/1.3 var(--font-serif, "Libre Caslon Text"), Georgia, serif; }
 .facing-replay-label button:disabled { opacity: .45; }
+
+/* The replay's controls, like a video player's: a bar along the bottom that fades while the mouse is still. */
+.replay-player {
+  position: fixed; left: 50%; bottom: 14px; translate: -50% 0; z-index: 70; display: flex; align-items: center; gap: 6px;
+  max-width: calc(100vw - 32px); padding: 6px 8px; border-radius: 12px; background: rgba(39, 38, 31, .82); color: #fbfaf5;
+  font: 500 12px/1 var(--font-sans, "Inter"), system-ui, sans-serif; letter-spacing: .02em;
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.replay-player.is-shown { opacity: 1; pointer-events: auto; }
+.replay-player button { appearance: none; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; padding: 7px 9px; cursor: pointer; white-space: nowrap; }
+.replay-player button:hover, .replay-player button:focus-visible { background: rgba(251, 250, 245, .16); outline: none; }
+.replay-player .replay-play { min-width: 58px; background: rgba(251, 250, 245, .14); }
+.replay-scenes { display: flex; gap: 2px; margin: 0 0 0 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.replay-scenes .is-past { opacity: .6; }
+.replay-scenes .is-current { background: #fbfaf5; color: #27261F; }
