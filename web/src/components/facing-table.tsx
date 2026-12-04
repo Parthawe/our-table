@@ -103,10 +103,8 @@ const turnFor = (key: string) => key === "q1" ? "listening_b" as const : key ===
 export default function FacingTable({ replay = false, drive = false, idleSeconds = 180, stacked = false }: { replay?: boolean; drive?: boolean; idleSeconds?: number; stacked?: boolean }) {
   // The replay plays itself, unless it is driven by hand.
   const scripted = replay && !drive;
-  // /replay?controls shows the scene bar (for filming); visitors get the replay alone. /replay?frame is
-  // the replay inside a phone's scaled frame (replay-fit.tsx), which carries its own name and Home link.
+  // /replay?controls shows the scene bar (for filming); visitors get the replay alone.
   const filming = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).has("controls"), () => false);
-  const framed = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).has("frame"), () => false);
   const [backend] = useState<TableBackend>(() => replay ? createReplayBackend() : liveBackend);
   const { capture, snapshot } = useSpeechCapture();
   const [status, setStatus] = useState<LiveStatus | null>(null);
@@ -1231,9 +1229,10 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     {hosted && !replay && !finished && (screenOnly || examplesShown) && <p className="facing-replay-label">{screenOnly ?
       "The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code." :
       "Some earlier plates are examples, until more pairs here keep theirs. A plate is saved only when both people keep it."}</p>}
+    {/* A phone held sideways is too short for two places at the table: upright, it works (facing-table.css, "On a phone"). */}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">
-      <h2>Said Over Dinner needs a big screen</h2>
-      <p>It&apos;s made for one large screen that two people share, sitting face to face. On a phone everything is too small to read or slide.</p>
+      <h2>Hold your phone upright</h2>
+      <p>Lay it flat between the two of you, one at each end, facing each other.</p>
       <div className="small-screen-actions">
         <Link href="/replay">Watch the sample</Link>
         <button type="button" onClick={() => setSmallOk(true)}>Open the table anyway</button>
@@ -1244,7 +1243,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     {replay && <RemotePairing room={remote.room} shown={remote.shown} phone={remote.phone} />}
     {scripted && filming && <ReplayPlayer scenes={REPLAY_SCENES} current={rewinding ? replayFrom.scene : replayScene} paused={paused} done={replayDone}
       onToggle={() => setPaused((p) => !p)} onScene={playFrom} />}
-    {scripted && !framed && <p className="facing-replay-label">Replay of a test encounter
+    {scripted && <p className="facing-replay-label">Replay of a test encounter
       {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
       <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
   </main>;

@@ -48,3 +48,23 @@
 @media (prefers-reduced-motion: reduce) {
   .fx-mat-symbol, .fx-side, .fx-fact > div, .fx-piece-open { animation: none; }
 }
+
+/* On a phone (explore-scene.tsx, phoneCard): an open card full size in the person's own half, facing
+   them. Seat A sits at the top end, so their card is turned round. Tap it to close. */
+.fx-sheet {
+  position: fixed; left: 12px; right: 12px; z-index: 40; max-height: calc(50vh - 24px); overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: 8px; justify-items: start; padding: 14px 16px 16px; border: 2px solid #27261F; border-radius: 14px;
+  background: #FBFAF5; color: #27261F; box-shadow: 0 8px 24px rgba(60, 40, 20, .22); text-align: left;
+  font-family: var(--font-serif, "Libre Caslon Text"), var(--font-mr, "Tiro Devanagari Marathi"), Georgia, serif; animation: fx-in 220ms ease-out both;
+}
+.fx-sheet.sheet-b { bottom: 12px; }
+.fx-sheet.sheet-a { top: 12px; rotate: 180deg; }
+.fx-sheet h3 { margin: 0; font-size: 21px; font-weight: 400; line-height: 1.15; }
+.fx-sheet small { font-family: var(--font-sans, Inter, system-ui, sans-serif); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #69675A; }
+.fx-sheet img { justify-self: center; max-width: 100%; max-height: 18vh; object-fit: contain; border: 6px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+.fx-sheet p { margin: 0; font-size: 17px; line-height: 1.3; }
+.fx-sheet .fx-sheet-link { padding-left: 12px; border-left: 4px solid currentColor; }
+.fx-sheet .fx-sheet-why { font-size: 16px; color: #3a352c; }
+.fx-sheet .fx-sheet-next { justify-self: end; appearance: none; border: 0; border-radius: 99px; padding: 9px 16px; background: #27261F; color: #FBFAF5;
+  font: 400 16px/1 var(--font-serif, "Libre Caslon Text"), Georgia, serif; }
+.fx-sheet .fx-from { font-size: 12px; }

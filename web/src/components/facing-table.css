@@ -483,7 +483,7 @@
 /* On a phone the table is too small to use: say so, and offer the sample or the table anyway. It sits on
    the site's paper with the two seats' plates and the shared plate, as on the home page. */
 .small-screen, .replay-home { display: none; }
-@media (max-width: 760px), (max-height: 460px) {
+@media (max-height: 460px) and (orientation: landscape) {
   .small-screen {
     position: fixed; inset: 0; z-index: 20; display: grid; place-content: safe center; gap: 14px; padding: 24px 20px; overflow-y: auto;
     text-align: center; background: #ead9c4 url("../../public/table/ot_background.webp") center / 640px repeat; color: #2b241d;
@@ -657,9 +657,56 @@
 .remote-pairing figcaption { display: grid; gap: 3px; text-align: center; font: 400 15px/1.2 var(--font-serif, "Libre Caslon Text"), Georgia, serif; }
 .remote-pairing small { font: 500 12px/1.2 var(--font-sans, Inter), system-ui, sans-serif; letter-spacing: .04em; color: #69675A; }
 
-/* The sample on a phone (replay-fit.tsx): the whole table, scaled down to fit, on the table's paper. */
-.replay-fit { position: fixed; inset: 0; overflow: hidden; background: #ead9c4 url(/table/ot_background.webp) center/520px repeat; }
-.replay-fit iframe { position: absolute; left: 50%; top: 50%; border: 0; transform-origin: center; background: transparent; }
-.replay-fit-home { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top)); translate: -50% 0; z-index: 2; padding: 6px 12px;
-  border-radius: 99px; background: rgba(251, 250, 245, .85); color: #27261F; text-decoration: none;
-  font: 500 12px/1 var(--font-sans, Inter), system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---- On a phone: laid flat between two people, one at each end, upright. The table is laid out for a
+   big shared screen; here each person's mat and plate fill the width, and the cutlery, napkin and cup
+   run off the edges. Everything is sized in --u, so this scales the whole table together. ---- */
+@media (max-width: 600px) and (orientation: portrait) {
+  .facing-table.is-tall { --u: min(calc(100vw / 560), calc(100vh / 1300)); }
+
+  /* Naming: the dish large in the middle, each bubble just beyond it, and each keyboard across the
+     whole width at its person's end. The seat plates are empty by now, so the settings make way.
+     --dish-r is the dish's radius: as large as fits between the two bubbles, each half holding a
+     keyboard (about 160px), a bubble (about 90px) and two gaps. */
+  .facing-table.is-tall.is-scene-naming { --dish-r: max(64px, min(36vw, calc(50vh - 262px))); }
+  .facing-table.is-tall.is-scene-naming:not(.is-finished):not(.is-asking) .shared-plate { width: calc(2 * var(--dish-r)); }
+  .facing-table.is-tall.is-scene-naming :is(.art-placemat, .seat-plate, .art-glow, .setting-left, .setting-right) { opacity: 0; transition: opacity 600ms ease-out; }
+  .facing-table.is-tall.is-scene-naming .seat-bubble {
+    top: calc(var(--dish-r) + 12px); width: min(92vw, 420px); padding: 8px 16px 10px; border-width: 2px; border-radius: 12px;
+  }
+  .facing-table.is-tall.is-scene-naming .seat-bubble::before { top: -11px; width: 18px; height: 18px; }
+  .facing-table.is-tall.is-scene-naming .bubble-link { font-size: 17px; }
+  .facing-table.is-tall.is-scene-naming .seat-bubble .name-line { min-height: 34px; font-size: 26px; }
+  .facing-table.is-tall.is-scene-naming .name-keyboard {
+    --k: calc((100vw - 12px - 9 * 4px) / 13); bottom: max(8px, env(safe-area-inset-bottom)); gap: 5px;
+  }
+  .facing-table.is-tall.is-scene-naming .name-keyboard .key-row { gap: 4px; }
+  .facing-table.is-tall.is-scene-naming .name-keyboard .key { height: 34px; font-size: 17px; border-radius: 7px; }
+  /* The opening cards and the turn tips: within the screen's width, centred, wrapping if they must. */
+  .facing-table.is-tall .consent-card { width: calc(100vw - 28px); max-width: none; justify-self: center; translate: 0 calc(30 * var(--u)); padding: 16px 18px 14px; gap: 12px; }
+  .facing-table.is-tall .consent-question { font-size: 19px; }
+  .facing-table.is-tall .seat-waiting { width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; line-height: 1.25; }
+  .facing-table.is-tall .seat-tip { font-size: 17px; }
+  /* The replay's small label would sit on the buttons at a person's end; on a phone it stays off. */
+  .facing-table.is-tall .facing-replay-label { display: none; }
+
+  /* The finish: each person's "Keep it" and "Not this time" side by side at their own end, in the room
+     Explore leaves there, without the big note over the corner. Explore's own captions read larger, and
+     the credits stay on the home page. */
+  .facing-table.is-tall:not(.is-side).is-finished .edge-note {
+    left: 50%; right: auto; bottom: max(12px, env(safe-area-inset-bottom)); translate: -50% 0; scale: 1;
+    display: flex; flex-direction: row-reverse; align-items: center; gap: 10px;
+  }
+  .facing-table.is-tall:not(.is-side).is-finished .edge-note .note-pile { display: none; }
+  .facing-table.is-tall:not(.is-side).is-finished .edge-note :is(.edge-button, .edge-decline) {
+    position: static; translate: none; min-height: 44px; padding: 0 20px; font-size: 18px;
+  }
+  .facing-table.is-tall:not(.is-side).is-finished .edge-note .edge-decline { border-width: 2px; }
+  .facing-table.is-tall:not(.is-side).is-finished .edge-note .seat-waiting { position: static; translate: none; font-size: 16px; }
+  .facing-table.is-tall.is-finished .finished-credits { display: none; }
+  .fx-print-title { max-width: 240px; font-size: 30px; }
+  .fx-dishname { font-size: 46px; }
+  .fx-ingredients { font-size: 21px; }
+  .facing-table.is-tall.is-scene-naming .name-keyboard .key-space,
+  .facing-table.is-tall.is-scene-naming .name-keyboard .key-done { font-size: 15px !important; }
+}
