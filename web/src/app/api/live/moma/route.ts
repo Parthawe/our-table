@@ -27,7 +27,12 @@ export async function POST(request: Request) {
       const { slot, summary } = (item ?? {}) as Record<string, unknown>;
       return (slot === "A" || slot === "B") && typeof summary === "string" ? [{ slot: slot as "A" | "B", summary: summary.slice(0, 400) }] : [];
     }).slice(0, 2) : [];
-    const input = { searches, components, combination, moods, origins };
+    // What else each said (the good news, what stayed with them), so the search can follow the stories, not only the food.
+    const said = Array.isArray(body.said) ? body.said.flatMap((item) => {
+      const { slot, text } = (item ?? {}) as Record<string, unknown>;
+      return (slot === "A" || slot === "B") && typeof text === "string" && text.trim() ? [{ slot: slot as "A" | "B", text: text.slice(0, 400) }] : [];
+    }).slice(0, 6) : [];
+    const input = { searches, components, combination, moods, origins, said };
     return once(body.requestId, () => findCollectionWorks(input), { scope: "moma", input });
   }, { publicRead: publicDemo() });
 }

@@ -124,38 +124,38 @@ test("without a Claude key the collection shelf uses free title matches", async 
   assert.deepEqual(result.works.map((item) => [item.objectNumber, item.linked_component_id]), [["1.2026", "fish"], ["3.2026", "sauce"], ["2.2026", "fish"]]);
 });
 
-// ---------- Always a work: food, then mood, then broad words, then a stored work ----------
+// ---------- Always a work: the stories, then mood, then food, then broad words, then a stored work ----------
 
 const plate = { components: [{ id: "dal", label: "Dal" }, { id: "egg", label: "Fried egg" }], combination: "Dal and rice with an egg on top." };
 const searchFor = (terms: Record<string, unknown[]>) => (url: URL) => Response.json({ objects: terms[url.searchParams.get("search") ?? ""] ?? [] });
 const searchedTerms = () => requests.map((url) => url.searchParams.get("search"));
 
-test("a food match goes to the normal pick and never searches by mood", async () => {
+test("when neither the stories nor the mood find a work, a food match goes to the normal pick", async () => {
   mockFetch(searchFor({ dal: [raw(1, "Dal Bowl")] }));
   const calls: string[] = [];
   const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["comfort"] }, {
     choose: async (by, results) => { calls.push(by); return results[0].works.map((work) => ({ ...work, term: "dal", match: "claude", linked_component_id: "dal", connection: "Your dal shares this print's bowl." })); },
   });
   assert.deepEqual(calls, ["food"]);
-  assert.deepEqual(searchedTerms(), ["dal"]);
+  assert.deepEqual(searchedTerms(), ["comfort", "dal"]);
   assert.equal(result.matcher, "claude");
   assert.equal(result.fallback, undefined);
   assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match]), [["1.2026", "claude"]]);
 });
 
-test("with no food match, the stories' mood words are searched and the work is marked mood", async () => {
+test("the stories' mood words are searched before the food, and the work is marked mood", async () => {
   mockFetch(searchFor({ comfort: [raw(2, "Comforter"), raw(3, "Comfort"), raw(4, "Small Comforts")], homecoming: [raw(5, "Homecoming", { classification: "Photograph" })] }));
   const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["Comfort", "homecoming", "!!"] });
-  assert.deepEqual(searchedTerms(), ["dal", "comfort", "homecoming"]);
+  assert.deepEqual(searchedTerms(), ["comfort", "homecoming"]);
   assert.equal(result.fallback, "mood");
   assert.equal(result.matcher, "title");
-  assert.deepEqual(result.searched, ["dal", "comfort", "homecoming"]);
+  assert.deepEqual(result.searched, ["comfort", "homecoming"]);
   // "Comforter" is not the word comfort; "Small Comforts" isn't either.
   assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match, item.term]), [["3.2026", "mood", "comfort"], ["5.2026", "mood", "homecoming"]]);
   assert.equal(result.works[1].connection, "For two stories of homecoming, a photograph called Homecoming.");
 });
 
-test("when Claude finds no food link, it is asked again by feeling", async () => {
+test("Claude chooses by feeling before it is asked about the food", async () => {
   mockFetch(searchFor({ dal: [raw(1, "Dal Bowl")], family: [raw(6, "Family")] }));
   const calls: string[] = [];
   const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["family"] }, {
@@ -164,7 +164,8 @@ test("when Claude finds no food link, it is asked again by feeling", async () =>
       return by === "food" ? [] : results[0].works.map((work) => ({ ...work, term: "family", match: "mood", linked_component_id: "", connection: "A print called Family, for two stories of being cooked for." }));
     },
   });
-  assert.deepEqual(calls, ["food", "mood"]);
+  assert.deepEqual(calls, ["mood"]);
+  assert.deepEqual(searchedTerms(), ["family"]);
   assert.equal(result.matcher, "claude");
   assert.equal(result.fallback, "mood");
   assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match]), [["6.2026", "mood"]]);
@@ -173,10 +174,36 @@ test("when Claude finds no food link, it is asked again by feeling", async () =>
 test("when the mood words find nothing, broad table words are searched", async () => {
   mockFetch(searchFor({ "still life": [raw(7, "Still Life with Lemons")] }));
   const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["longing"] });
-  assert.deepEqual(searchedTerms(), ["dal", "longing", "table", "still life", "family", "home", "garden"]);
+  assert.deepEqual(searchedTerms(), ["longing", "dal", "table", "still life", "family", "home", "garden"]);
   assert.equal(result.fallback, "broad");
   assert.deepEqual(result.works.map((item) => [item.objectNumber, item.match]), [["7.2026", "mood"]]);
   assert.equal(result.works[0].connection, "Set beside your two stories, a print called Still Life with Lemons.");
+});
+
+test("first, words from the stories find artists who lived the same things, chosen by Claude", async () => {
+  mockFetch(searchFor({ mother: [raw(8, "My Mother")], homecoming: [raw(9, "Homecoming")], dal: [raw(1, "Dal Bowl")] }));
+  const calls: string[] = [];
+  const result = await findCollectionWorks({
+    ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["comfort"],
+    origins: [{ slot: "A", summary: "His mom hid peas in his Maggi." }],
+    said: [{ slot: "B", text: "I just booked a ticket home." }],
+  }, {
+    themes: async () => ["homecoming", "rice"],
+    choose: async (by, results) => { calls.push(by); return results.flatMap((r) => r.works).map((work) => ({ ...work, term: "mother", match: "claude", linked_component_id: "", connection: "An artist's mother, like his." })); },
+  });
+  // Claude's words first, then the ones read from the stories; never the food.
+  assert.deepEqual(searchedTerms(), ["homecoming", "rice", "mother", "home", "journey"]);
+  assert.deepEqual(calls, ["story"]);
+  assert.equal(result.matcher, "claude");
+  assert.equal(result.fallback, undefined);
+  assert.deepEqual(result.works.map((item) => item.objectNumber).sort(), ["8.2026", "9.2026"]);
+});
+
+test("without Claude, a story word's title match alone isn't enough: the search goes on", async () => {
+  mockFetch(searchFor({ mother: [raw(8, "My Mother")], comfort: [raw(3, "Comfort")] }));
+  const result = await findCollectionWorks({ ...plate, searches: [{ term: "dal", component_id: "dal" }], moods: ["comfort"], origins: [{ slot: "A", summary: "His mother cooked." }] });
+  assert.deepEqual(searchedTerms(), ["mother", "kitchen", "comfort"]);
+  assert.equal(result.fallback, "mood");
 });
 
 test("when every search is empty, a stored work chosen by mood stands in", async () => {

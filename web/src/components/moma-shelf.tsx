@@ -61,7 +61,7 @@ export function MomaShelf({ searches, components, combination, thumbnail, onBack
         result.data?.matcher === "claude" ? "Claude chose these from MoMA catalogue entries. Its reasons are interpretation, not curatorial statements." :
         result.state === "ready" ? `Plain title matches for ${terms}, from the MoMA Collection API. No AI was used to choose them.` : ""}
     </p>
-    {result.data?.fallback && result.data.fallback !== "stored" && <p className="supporting-copy">No title matched a food on your plate, so {result.data.fallback === "mood" ? "these were found by the feeling your stories share" : "these were found by broad words for a shared table"}.</p>}
+    {result.data?.fallback && result.data.fallback !== "stored" && <p className="supporting-copy">{result.data.fallback === "mood" ? "These were found by the feeling your stories share." : "These were found by broad words for a shared table."}</p>}
     {result.data?.note && <p className="supporting-copy">{result.data.note}</p>}
     <div className="table-scene">
       <div className="moma-works">

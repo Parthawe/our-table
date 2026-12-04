@@ -83,7 +83,7 @@ export type MomaWork = {
 export type WorkLink = { detailInWork: string; detailInStory: string; label: string };
 
 export type CollectionSearch = { term: string; component_id: string };
-// fallback says how far the search had to go: the stories' mood words, broad terms, or a stored work.
+// fallback says how far the search had to go past the stories: their mood words, broad terms, or a stored work.
 export type CollectionResult = { works: MomaWork[]; searched: string[]; matcher: "title" | "claude"; note?: string; fallback?: "mood" | "broad" | "stored" };
 // Dated title-match results for the static GitHub Pages copy, written by scripts/moma-snapshot.ts.
 export type MomaSnapshot = CollectionResult & { captured_on: string; source: string };
