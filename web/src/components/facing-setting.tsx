@@ -35,9 +35,10 @@ export const arrowArt = (slot: Slot) => tableArt(seatFiles[slot].arrow);
 
 // Each question has its own drawn note. The keep note reuses the naming note's paper.
 const noteNumber: Record<NoteKey, string> = { intro: "0-instruction", q1: "1-q1", q2: "2-q2", q3: "3-q3", q4: "4-q4", q5: "5-q5", keep: "5-q5" };
-// Width over height of each drawing, so the paper keeps its shape.
+// Width over height of each drawing, so the paper keeps its shape. Seat A's instruction and Q5 notes
+// were trimmed of scan leftovers below the paper (Dec 16), so they are a little shorter.
 const noteAspect: Record<Slot, Record<Exclude<NoteKey, "keep">, number>> = {
-  A: { intro: 277 / 247, q1: 267 / 223, q2: 266 / 216, q3: 294 / 255, q4: 284 / 257, q5: 269 / 280 },
+  A: { intro: 277 / 234, q1: 267 / 223, q2: 266 / 216, q3: 294 / 255, q4: 284 / 257, q5: 269 / 229 },
   B: { intro: 229 / 221, q1: 257 / 247, q2: 224 / 223, q3: 252 / 247, q4: 241 / 225, q5: 228 / 223 },
 };
 // Each paper has its own writing colour, chosen to pass WCAG AA on it (lib/note-ink.ts).
