@@ -24,7 +24,7 @@ test("an online keepsake keeps only the picture and the name, and is gone after 
   const now = Date.parse("2026-12-04T12:00:00.000Z");
   const code = saveHostedKeepsake("Pe'je\u0007 Maggi", PNG, now);
   assert.equal(keepsakeName(code, now), "Pe'je Maggi", "control characters are dropped");
-  assert.equal(keepsakePlateId(code), "", "no plate store is involved");
+  assert.equal(keepsakePlateId(code, now), "", "no plate store is involved");
   assert.ok(keepsakeImage(code, now + (HOSTED_KEEP_DAYS * DAY) - 1000));
   assert.equal(keepsakeImage(code, now + HOSTED_KEEP_DAYS * DAY), null);
   assert.equal(keepsakeName(code, now + HOSTED_KEEP_DAYS * DAY), null);

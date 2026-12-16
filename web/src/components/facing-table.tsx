@@ -742,9 +742,10 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dish, q4Settled, backend]);
 
-  // What each said beyond the meal (the good news, what stayed with them), for the MoMA search.
+  // What each said, in their words (the meal, the good news, what stayed with them), for the MoMA search
+  // and so its connections can quote one of them.
   const saidRef = useRef<{ slot: Slot; text: string }[]>([]);
-  useEffect(() => { saidRef.current = (["A", "B"] as Slot[]).flatMap((slot) => [heardText(news, slot), heardText(listens, slot)].filter(Boolean).map((text) => ({ slot, text }))); });
+  useEffect(() => { saidRef.current = (["A", "B"] as Slot[]).flatMap((slot) => [heardText(meals, slot), heardText(news, slot), heardText(listens, slot)].filter(Boolean).map((text) => ({ slot, text }))); });
   // The MoMA work for the finished card: live search, or the dated snapshot offline. There is always one:
   // if the search fails or finds nothing, a stored work chosen by the stories' mood stands in.
   useEffect(() => {

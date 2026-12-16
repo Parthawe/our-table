@@ -112,8 +112,8 @@ function entryFor(code: string, now = Date.now()): Entry | null {
 }
 
 // Which plate a keepsake belongs to, so its page can show the dish's name ("" for a hosted keepsake).
-export function keepsakePlateId(code: string): string | null {
-  return entryFor(code)?.plate_id ?? null;
+export function keepsakePlateId(code: string, now = Date.now()): string | null {
+  return entryFor(code, now)?.plate_id ?? null;
 }
 
 // The name kept with a hosted keepsake.
