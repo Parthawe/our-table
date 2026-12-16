@@ -79,3 +79,23 @@ export async function searchCollection(term: string, limit = 40): Promise<MomaCa
     return [];
   }
 }
+
+// Small pictures of the candidate works, so Claude can name one concrete visual detail it can see (a
+// colour, an object, a gesture, how it's composed) instead of guessing. Only MoMA's own API thumbnails,
+// at most `max`, each with a short timeout; one that fails is left out. They are a few hundred pixels
+// across, so each costs little.
+export type CandidateImage = { objectNumber: string; mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string };
+export async function candidateImages(works: MomaCandidate[], max = 12): Promise<CandidateImage[]> {
+  const picked = works.filter((work) => work.thumbnail).slice(0, max);
+  const loaded = await Promise.all(picked.map(async (work): Promise<CandidateImage | null> => {
+    try {
+      const response = await fetch(work.thumbnail!, { signal: AbortSignal.timeout(4000) });
+      const type = (response.headers.get("content-type") ?? "").split(";")[0].trim();
+      if (!response.ok || !["image/jpeg", "image/png", "image/webp"].includes(type)) return null;
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (!bytes.length || bytes.length > 600_000) return null;
+      return { objectNumber: work.objectNumber, mediaType: type as CandidateImage["mediaType"], data: bytes.toString("base64") };
+    } catch { return null; }
+  }));
+  return loaded.filter((item): item is CandidateImage => !!item);
+}

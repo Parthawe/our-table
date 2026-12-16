@@ -283,8 +283,8 @@ export function ExploreScene(props: {
         <small>{who}</small>
         {/* eslint-disable-next-line @next/next/no-img-element -- MoMA's own image */}
         {image && <img src={image} alt={`${work.title} by ${work.artist}`} />}
-        {work.linkA && <p className="fx-sheet-link" style={{ color: RED }}>{say(`work-a-${key}`, seat)}</p>}
-        {work.linkB && <p className="fx-sheet-link" style={{ color: BLUE }}>{say(`work-b-${key}`, seat)}</p>}
+        {/* On a phone the why carries the whole connection (what was said, the work, the artist), so the two
+            arrow lines of the big screen are left off to keep the card short. */}
         <p className="fx-sheet-why">{say(`work-why-${key}`, seat)}</p>
         {works.length > 1 && <button type="button" className="fx-sheet-next" onClick={(event) => {
           event.stopPropagation();
