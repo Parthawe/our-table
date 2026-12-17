@@ -67,7 +67,7 @@ export const REPLAY_EXPLORE_SYMBOLS: ReplaySymbol[] = [
   { art: "ot_symbol_parth_lunchbox", seat: "A", word: { en: "lunchbox", mr: "डबा" },
     line: { en: "She packed the same steel box every day. I only noticed the vegetables once I had to cook for myself.", mr: "ती रोज तोच स्टीलचा डबा भरायची. स्वतःसाठी स्वयंपाक करायला लागल्यावरच मला त्या भाज्या लक्षात आल्या." } },
   { art: "ot_symbol_parth_envelope", seat: "A", word: { en: "envelope", mr: "पाकीट" },
-    line: { en: "When the sprint email came I read it twice. I didn’t expect to make something this personal with a stranger.", mr: "स्प्रिंटचा ईमेल आला तेव्हा मी तो दोनदा वाचला. एका अनोळखी व्यक्तीसोबत इतकं वैयक्तिक काहीतरी बनवेन असं वाटलं नव्हतं." } },
+    line: { en: "When the sprint email came I read it twice. I didn’t expect to make something this personal at a sprint.", mr: "स्प्रिंटचा ईमेल आला तेव्हा मी तो दोनदा वाचला. स्प्रिंटमध्ये इतकं वैयक्तिक काहीतरी बनवेन असं वाटलं नव्हतं." } },
   { art: "ot_symbol_parth_train-ticket", seat: "A", word: { en: "train ticket", mr: "ट्रेनचं तिकीट" },
     line: { en: "Every time I go home she makes it the first night. I still keep the ticket from the last trip.", mr: "मी घरी जातो तेव्हा दर वेळी पहिल्या रात्री ती हेच बनवते. मागच्या प्रवासाचं तिकीट मी अजून जपून ठेवलंय." } },
   { art: "ot_symbol_parth_sketchbook", seat: "A", word: { en: "sketchbook", mr: "स्केचबुक" },
@@ -135,29 +135,30 @@ export const REPLAY_WORK_LINKS: Record<string, Links> = {
 // The Marathi is a draft for Parth to check.
 Object.assign(REPLAY_WORK_LINKS, {
   // Carolina Caycedo, Spiral for Shared Dreams, 2022. MoMA's page: made with four fishing collectives from
-  // Mexico; one cooperative was founded by a member's mother and grandmothers.
+  // Mexico; one cooperative was founded by a member's mother and grandmothers. Medium as MoMA gives it.
   "770.2022": {
     linkA: { detailInWork: "“Shared Dreams” in its name", detailInStory: "his ticket home, a surprise for his mom", label: "Caycedo shared dreams with fishing families, like his dream of going home" },
-    linkB: { detailInWork: "fishing nets, in its description", detailInStory: "her dad’s fried fish and his dream of cooking", label: "Their nets carry a grandfather’s craft, like her father’s fish" },
-    why: "You said your dad’s dream was to be a chef. In Spiral for Shared Dreams (2022, nylon, hemp and dye), a red cast net hangs open like a bell. Caycedo made it with Mexican fishing families, whose craft passes down from grandparents.",
-    mr: { title: "सामायिक स्वप्नांसाठी सर्पिल", labelA: "कायसेदोने मासेमारी कुटुंबांसोबत स्वप्नं वाटली, त्याच्या घरी जाण्याच्या स्वप्नासारखी", labelB: "त्यांच्या जाळ्यांत आजोबांची कला आहे, तिच्या बाबांच्या माशासारखी",
-      why: "ती म्हणाली, तिच्या बाबांचं स्वप्न शेफ होण्याचं होतं. ‘स्पायरल फॉर शेअर्ड ड्रीम्स’ (2022, नायलॉन, हेम्प आणि रंग) मध्ये एक लाल जाळं घंटेसारखं उघडं लटकतं. कायसेदोने ते मेक्सिकोतल्या मासेमारी कुटुंबांसोबत बनवलं, ज्यांची कला आजोबांकडून पुढे येते." },
+    linkB: { detailInWork: "fishing nets, in its description", detailInStory: "her dad’s fried fish and his dream of cooking", label: "Their nets carry a family craft, like her father’s fish" },
+    why: "You said your dad’s dream was to be a chef. Spiral for Shared Dreams (2022, nylon, polypropylene, hemp, dye and metal) hangs a red net open like a bell. Caycedo made it with fishing families who pass their craft down, like your dad’s fish.",
+    mr: { title: "सामायिक स्वप्नांसाठी सर्पिल", labelA: "कायसेदोने मासेमारी कुटुंबांसोबत स्वप्नं वाटली, त्याच्या घरी जाण्याच्या स्वप्नासारखी", labelB: "त्यांच्या जाळ्यांत घराण्याची कला आहे, तिच्या बाबांच्या माशासारखी",
+      why: "ती म्हणाली, तिच्या बाबांचं स्वप्न शेफ होण्याचं होतं. ‘स्पायरल फॉर शेअर्ड ड्रीम्स’ (2022, नायलॉन, पॉलिप्रॉपिलीन, हेम्प, रंग, धातू) मध्ये लाल जाळं घंटेसारखं लटकतं. कायसेदोने ते मासेमारी कुटुंबांसोबत बनवलं; त्यांची कला पिढीजात आहे, तिच्या बाबांच्या माशासारखी." },
   },
   // Plastic Food "Soba Noodles", c. 1975, made in Kappabashi, Tokyo's street of kitchen and restaurant suppliers.
   "SC6.1977.7": {
-    linkA: { detailInWork: "noodles", detailInStory: "his mom’s vegetable Maggi", label: "A Tokyo workshop made noodles that last, like his mother’s Maggi" },
+    linkA: { detailInWork: "noodles", detailInStory: "his mom’s vegetable Maggi", label: "A Kappabashi workshop shows every noodle; his mom hid peas in his Maggi" },
     linkB: { detailInWork: "plastic food, made in Kappabashi for restaurants", detailInStory: "her dad’s dream to be a chef", label: "Made for a restaurant window, the chef’s life her father dreamed of" },
-    why: "He said his mom hid peas and carrots in his Maggi. In Plastic Food “Soba Noodles” (c. 1975, plastic), chopsticks lift the noodles mid-air, forever. A workshop in Kappabashi, Tokyo, made it for a restaurant window: a meal kept, like his.",
-    mr: { title: "प्लास्टिकचं अन्न “सोबा नूडल्स”", labelA: "टोकियोतल्या कारखान्याने कायम टिकणारे नूडल्स बनवले, त्याच्या आईच्या मॅगीसारखे", labelB: "रेस्टॉरंटच्या खिडकीसाठी बनवलेलं, तिच्या बाबांनी स्वप्न पाहिलेलं शेफचं आयुष्य",
-      why: "तू म्हणालास, तुझी आई मॅगीत मटार आणि गाजर लपवायची. ‘सोबा नूडल्स’ (सुमारे 1975, प्लास्टिक) मध्ये चॉपस्टिक्स नूडल्स हवेतच, कायमचे उचलून धरतात. टोकियोच्या कप्पाबाशीतल्या कारखान्याने ते रेस्टॉरंटच्या खिडकीसाठी बनवलं: जपून ठेवलेलं जेवण, तुझ्यासारखंच." },
+    why: "He said his mom hid peas and carrots in his Maggi. Plastic Food “Soba Noodles” (c. 1975, plastic) holds noodles mid-air on chopsticks. A Tokyo workshop in Kappabashi made it for a restaurant window, to show the dish; his mom hid what was in hers.",
+    mr: { title: "प्लास्टिकचं अन्न “सोबा नूडल्स”", labelA: "कप्पाबाशीचा कारखाना प्रत्येक नूडल दाखवतो; त्याच्या आईने मॅगीत मटार लपवले", labelB: "रेस्टॉरंटच्या खिडकीसाठी बनवलेलं, तिच्या बाबांनी स्वप्न पाहिलेलं शेफचं आयुष्य",
+      why: "तू म्हणालास, तुझी आई मॅगीत मटार आणि गाजर लपवायची. ‘सोबा नूडल्स’ (सुमारे 1975, प्लास्टिक) मध्ये चॉपस्टिक्स नूडल्स हवेत धरतात. कप्पाबाशी, टोकियोतल्या कारखान्याने ते रेस्टॉरंटच्या खिडकीत पदार्थ दाखवायला बनवलं; तुझ्या आईने आतलं लपवलं." },
   },
-  // Louise Bourgeois, Overseas Letter, 1943–45, lithograph. She moved from Paris to New York in 1938.
+  // Louise Bourgeois, Overseas Letter, 1943–45, lithograph. She moved from Paris to New York in 1938. MoMA's
+// catalogue gives it the other title "Mother and Two Children; 63 Park".
   "241.1992": {
     linkA: { detailInWork: "“Letter” in its name", detailInStory: "the ticket home his mom doesn’t know about yet", label: "Bourgeois’s family was an ocean away, like the mother he’ll surprise" },
-    linkB: { detailInWork: "made 1943–45, far from her family", detailInStory: "the first thing she cooked in her own apartment", label: "Bourgeois grew up in her parents’ workshop, like her father’s kitchen" },
-    why: "He said he just booked a ticket home, and his mom doesn’t know yet. Overseas Letter (1943–45, lithograph) shows two figures at a table in a dark room, lit by one window. Bourgeois made it in New York in the war, her family in France.",
+    linkB: { detailInWork: "Bourgeois grew up in her parents’ tapestry workshop", detailInStory: "her dad’s fried fish, cooked at home", label: "Bourgeois grew up in her parents’ workshop, like her father’s kitchen" },
+    why: "He said he just booked a ticket home, and his mom doesn’t know yet. Overseas Letter (1943–45, lithograph) shows a mother and children at a table in a dark room, lit by one window. Bourgeois made it in wartime New York, an ocean from home.",
     mr: { title: "परदेशी पत्र", labelA: "बूर्ज्वांचं कुटुंब समुद्रापलीकडे होतं, तो सरप्राईज देणार असलेल्या आईसारखं", labelB: "बूर्ज्वा आई-वडिलांच्या कारखान्यात वाढल्या, तिच्या बाबांच्या स्वयंपाकघरासारखं",
-      why: "तू म्हणालास, तू घरी जायचं तिकीट काढलंस आणि आईला अजून माहीत नाही. ‘ओव्हरसीज लेटर’ (1943–45, लिथोग्राफ) मध्ये अंधाऱ्या खोलीत एकाच खिडकीच्या उजेडात दोन जण टेबलापाशी बसले आहेत. बूर्ज्वांनी ते युद्धकाळात न्यूयॉर्कमध्ये बनवलं, कुटुंब फ्रान्समध्ये असताना." },
+      why: "तू म्हणालास, तू घरी जायचं तिकीट काढलंस आणि आईला अजून माहीत नाही. ‘ओव्हरसीज लेटर’ (1943–45, लिथोग्राफ) मध्ये अंधाऱ्या खोलीत एकाच खिडकीच्या उजेडात एक आई आणि मुलं टेबलापाशी बसली आहेत. बूर्ज्वांनी ते युद्धकाळात न्यूयॉर्कमध्ये बनवलं, घरापासून समुद्रापलीकडे." },
   },
 } satisfies Record<string, Links>);
 

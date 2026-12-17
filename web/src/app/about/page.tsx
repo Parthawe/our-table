@@ -87,7 +87,7 @@ export default function AboutPage() {
     <article className="about-page">
       <header className="about-head">
         <h1>The art of Said Over Dinner</h1>
-        <p className="about-byline">Built by <span className="about-coral">Alfonssette</span> and <span className="about-cobalt">Parth</span></p>
+        <p className="about-byline">Built by <span className="about-cobalt">Alfonssette</span> and <span className="about-coral">Parth</span></p>
         <p className="about-hint">Every piece of the table was generated with AI from public-domain references, in a gouache, coloured-pencil and marker look. Tap any of them to see it closer.</p>
       </header>
 
@@ -152,11 +152,11 @@ export default function AboutPage() {
       <section className="about-section" aria-labelledby="about-who">
         <h2 id="about-who">Who made it</h2>
         <div className="about-people">
-          <div className="about-person about-person-a">
+          <div className="about-person about-person-b">
             <h3>Alfonssette</h3>
             <PersonLine who="alfonssette" />
           </div>
-          <div className="about-person about-person-b">
+          <div className="about-person about-person-a">
             <h3>Parth</h3>
             <PersonLine who="parth" />
           </div>

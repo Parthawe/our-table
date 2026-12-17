@@ -17,6 +17,6 @@ export async function GET(request: Request) {
     const status: LiveStatus = { claude: claudeConfigured(), moma: momaConfigured(), model: MODEL, budget: budgetStatus(), speech: speechStatus(), hosted: hostedLive(), saves: !hostedLive() || databaseConfigured() };
     return Response.json(status, { headers: { "cache-control": "no-store" } });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "Status unavailable." }, { status: error instanceof LiveError ? error.status : 500, headers: { "cache-control": "no-store" } });
+    return Response.json({ error: error instanceof LiveError ? error.message : "Status unavailable." }, { status: error instanceof LiveError ? error.status : 500, headers: { "cache-control": "no-store" } });
   }
 }

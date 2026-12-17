@@ -65,7 +65,7 @@ export async function structuredCall<Schema extends z.ZodType>(options: {
     const unbilled = error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.BadRequestError ||
       error instanceof Anthropic.PermissionDeniedError || error instanceof Anthropic.RateLimitError || error instanceof Anthropic.NotFoundError;
     await settle(reservation, unbilled ? "unbilled" : "unknown");
-    if (error instanceof Anthropic.AuthenticationError) throw new LiveError("Claude rejected the API key in web/.env.local.", 503);
+    if (error instanceof Anthropic.AuthenticationError) throw new LiveError("Claude rejected this table's API key.", 503);
     if (error instanceof Anthropic.RateLimitError) throw new LiveError("Claude is rate-limiting this workspace. Try again shortly.", 429);
     if (error instanceof Anthropic.APIError) throw new LiveError(`Claude request failed (${error.status ?? "network"}).`);
     throw new LiveError("Claude couldn't be reached.");

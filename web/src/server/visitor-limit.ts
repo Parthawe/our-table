@@ -6,12 +6,19 @@ import { LiveError } from "./errors.ts";
 // whole visit makes about twenty of these calls (symbols are asked for as people talk), and pairs at
 // a venue share one address.
 
-export const PER_VISITOR = 60; // paid requests per visitor per hour
-export const PER_SITE = 240; // paid requests per hour from everyone together
+// Guests on a venue's Wi-Fi share one address, so the per-visitor cap is half the site's. Each can be
+// changed on the host without a code change: OUR_TABLE_LIMIT_VISITOR, OUR_TABLE_LIMIT_SITE,
+// OUR_TABLE_LIMIT_CAPTIONS_VISITOR and OUR_TABLE_LIMIT_CAPTIONS_SITE (requests per hour).
+function fromEnv(name: string, fallback: number) {
+  const value = Number(process.env[name]);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+export const PER_VISITOR = fromEnv("OUR_TABLE_LIMIT_VISITOR", 120); // paid requests per visitor per hour
+export const PER_SITE = fromEnv("OUR_TABLE_LIMIT_SITE", 240); // paid requests per hour from everyone together
 // Live captions make one small call per finished phrase, so a conversation makes far more of them
 // than of anything else. They count in their own bucket, so they can't use up the dish's allowance.
-export const CAPTIONS_PER_VISITOR = 240;
-export const CAPTIONS_PER_SITE = 960;
+export const CAPTIONS_PER_VISITOR = fromEnv("OUR_TABLE_LIMIT_CAPTIONS_VISITOR", 480);
+export const CAPTIONS_PER_SITE = fromEnv("OUR_TABLE_LIMIT_CAPTIONS_SITE", 960);
 const WINDOW_MS = 60 * 60 * 1000;
 
 export type LimitBucket = "paid" | "captions";

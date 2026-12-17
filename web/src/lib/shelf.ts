@@ -119,7 +119,7 @@ export const SYMBOL_LINES: Record<string, string> = {
   "ot_symbol_fonsi_cocoa-pod": "I'm making a film about cocoa farms back home. The farmers feed you before they talk to you.",
   "ot_symbol_parth_school-bag": "The Maggi was always after school. Bag on the floor, bowl on the table, ten minutes.",
   "ot_symbol_parth_lunchbox": "She packed the same steel box every day. I only noticed the vegetables once I had to cook for myself.",
-  "ot_symbol_parth_envelope": "When the sprint email came I read it twice. I didn't expect to make something this personal with a stranger.",
+  "ot_symbol_parth_envelope": "When the sprint email came I read it twice. I didn't expect to make something this personal at a sprint.",
   "ot_symbol_parth_train-ticket": "Every time I go home she makes it the first night. I still keep the ticket from the last trip.",
   "ot_symbol_parth_sketchbook": "I draw the things I can't explain. This table started as a sketch of two plates.",
 };
