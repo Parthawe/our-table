@@ -141,7 +141,7 @@ Object.assign(REPLAY_WORK_LINKS, {
     linkB: { detailInWork: "fishing nets, in its description", detailInStory: "her dad’s fried fish and his dream of cooking", label: "Their nets carry a family craft, like her father’s fish" },
     why: "You said your dad’s dream was to be a chef. Spiral for Shared Dreams (2022, nylon, polypropylene, hemp, dye and metal) hangs a red net open like a bell. Caycedo made it with fishing families who pass their craft down, like your dad’s fish.",
     mr: { title: "सामायिक स्वप्नांसाठी सर्पिल", labelA: "कायसेदोने मासेमारी कुटुंबांसोबत स्वप्नं वाटली, त्याच्या घरी जाण्याच्या स्वप्नासारखी", labelB: "त्यांच्या जाळ्यांत घराण्याची कला आहे, तिच्या बाबांच्या माशासारखी",
-      why: "ती म्हणाली, तिच्या बाबांचं स्वप्न शेफ होण्याचं होतं. ‘स्पायरल फॉर शेअर्ड ड्रीम्स’ (2022, नायलॉन, पॉलिप्रॉपिलीन, हेम्प, रंग आणि धातू) मध्ये एक लाल जाळं घंटेसारखं उघडं लटकतं. कायसेदोने ते मासेमारी कुटुंबांसोबत बनवलं, जी आपली कला पुढच्या पिढीला देतात, तिच्या बाबांच्या माशासारखी." },
+      why: "ती म्हणाली, तिच्या बाबांचं स्वप्न शेफ होण्याचं होतं. ‘स्पायरल फॉर शेअर्ड ड्रीम्स’ (2022, नायलॉन, पॉलिप्रॉपिलीन, हेम्प, रंग, धातू) मध्ये लाल जाळं घंटेसारखं लटकतं. कायसेदोने ते मासेमारी कुटुंबांसोबत बनवलं; त्यांची कला पिढीजात आहे, तिच्या बाबांच्या माशासारखी." },
   },
   // Plastic Food "Soba Noodles", c. 1975, made in Kappabashi, Tokyo's street of kitchen and restaurant suppliers.
   "SC6.1977.7": {
@@ -149,7 +149,7 @@ Object.assign(REPLAY_WORK_LINKS, {
     linkB: { detailInWork: "plastic food, made in Kappabashi for restaurants", detailInStory: "her dad’s dream to be a chef", label: "Made for a restaurant window, the chef’s life her father dreamed of" },
     why: "He said his mom hid peas and carrots in his Maggi. Plastic Food “Soba Noodles” (c. 1975, plastic) holds noodles mid-air on chopsticks. A Tokyo workshop in Kappabashi made it for a restaurant window, to show the dish; his mom hid what was in hers.",
     mr: { title: "प्लास्टिकचं अन्न “सोबा नूडल्स”", labelA: "कप्पाबाशीचा कारखाना प्रत्येक नूडल दाखवतो; त्याच्या आईने मॅगीत मटार लपवले", labelB: "रेस्टॉरंटच्या खिडकीसाठी बनवलेलं, तिच्या बाबांनी स्वप्न पाहिलेलं शेफचं आयुष्य",
-      why: "तू म्हणालास, तुझी आई मॅगीत मटार आणि गाजर लपवायची. ‘सोबा नूडल्स’ (सुमारे 1975, प्लास्टिक) मध्ये चॉपस्टिक्स नूडल्स हवेत धरून ठेवतात. टोकियोच्या कप्पाबाशीतल्या कारखान्याने ते रेस्टॉरंटच्या खिडकीसाठी बनवलं, पदार्थ दाखवण्यासाठी; तुझ्या आईने आत काय आहे ते लपवलं." },
+      why: "तू म्हणालास, तुझी आई मॅगीत मटार आणि गाजर लपवायची. ‘सोबा नूडल्स’ (सुमारे 1975, प्लास्टिक) मध्ये चॉपस्टिक्स नूडल्स हवेत धरतात. कप्पाबाशी, टोकियोतल्या कारखान्याने ते रेस्टॉरंटच्या खिडकीत पदार्थ दाखवायला बनवलं; तुझ्या आईने आतलं लपवलं." },
   },
   // Louise Bourgeois, Overseas Letter, 1943–45, lithograph. She moved from Paris to New York in 1938. MoMA's
 // catalogue gives it the other title "Mother and Two Children; 63 Park".
