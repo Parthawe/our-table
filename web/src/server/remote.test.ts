@@ -18,6 +18,19 @@ test("the phone's presses reach the screen in order, and only valid rooms and bu
 
 test("a room forgets after two hours", () => {
   const room = "zzz999";
-  sendRemote(room, "next", 0);
+  readRemote(room, "0", 0);
+  assert.ok(sendRemote(room, "next", 0));
   assert.equal(readRemote(room, "0", 3 * 60 * 60 * 1000)?.items.length, 0);
+});
+
+test("only a screen opens a room, and a room in use outlasts a flood of new ones", () => {
+  assert.equal(sendRemote("nnn000", "next"), null, "a phone can't open a room");
+  assert.equal(greetRemote("nnn000"), false);
+  const screen = "scr001";
+  readRemote(screen, "0");
+  for (let i = 0; i < 400; i += 1) {
+    readRemote(`f${String(i).padStart(5, "0")}`, "0");
+    if (i % 50 === 0) readRemote(screen, "0"); // the screen keeps polling
+  }
+  assert.ok(sendRemote(screen, "next"), "the screen's room is still open");
 });

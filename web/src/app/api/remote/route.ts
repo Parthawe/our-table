@@ -23,11 +23,11 @@ export async function POST(request: Request) {
     requireSameOrigin(request);
     const body = await request.json().catch(() => null) as { room?: unknown; cmd?: unknown } | null;
     if (body?.cmd === "hello") {
-      if (!greetRemote(body.room)) throw new LiveError("That room code isn't valid.", 400);
+      if (!greetRemote(body.room)) throw new LiveError("That screen isn't open. Scan the code on the screen again.", 404);
       return Response.json({ ok: true }, { headers: noStore });
     }
     const seq = sendRemote(body?.room, body?.cmd);
-    if (seq === null) throw new LiveError("That room or button isn't valid.", 400);
+    if (seq === null) throw new LiveError("That screen isn't open. Scan the code on the screen again.", 404);
     return Response.json({ seq }, { headers: noStore });
   } catch (error) { return fail(error); }
 }

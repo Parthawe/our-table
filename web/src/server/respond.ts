@@ -2,6 +2,7 @@ import { LiveError } from "./errors.ts";
 import { createHash } from "node:crypto";
 import { requireLocalRequest, requirePublicPasscode, requireSameOrigin } from "./request-policy.ts";
 import type { LimitBucket } from "./visitor-limit.ts";
+import { hostedLive } from "./public-mode.ts";
 
 const MAX_BODY_BYTES = 7 * 1024 * 1024;
 
@@ -22,7 +23,7 @@ export async function handle(request: Request, work: (body: Record<string, unkno
   } catch (error) {
     if (error instanceof LiveError) return Response.json({ error: error.message }, { status: error.status, headers: { "cache-control": "no-store" } });
     console.error("Live route failed:", error instanceof Error ? error.name : "unknown error");
-    return Response.json({ error: "Something went wrong on the local server." }, { status: 500 });
+    return Response.json({ error: hostedLive() ? "Something went wrong at the table. Try again in a minute." : "Something went wrong on the local server." }, { status: 500, headers: { "cache-control": "no-store" } });
   }
 }
 

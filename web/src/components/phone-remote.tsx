@@ -29,7 +29,7 @@ export function PhoneRemote() {
       <button type="button" onClick={() => send("back")}>Back</button>
       <button type="button" onClick={() => send("pause")}>Pause / Play</button>
     </div>
-    <p className="remote-state" role="status">{state === "error" ? "Couldn't reach the screen. Check the connection and try again." : state === "sending" ? "Sending…" : state === "sent" ? "Sent." : "Connected."}</p>
+    <p className="remote-state" role="status">{state === "error" ? "Couldn't reach the screen. Scan the code on it again." : state === "sending" ? "Sending…" : state === "sent" ? "Sent." : "Connected."}</p>
   </main>;
 }
 

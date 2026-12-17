@@ -14,6 +14,8 @@ const noStore = { "cache-control": "no-store" };
 function failure(error: unknown) {
   if (error instanceof PlateStoreError || error instanceof LiveError) return Response.json({ error: error.message }, { status: error.status, headers: noStore });
   console.error("Plates route failed:", error instanceof Error ? error.name : "unknown error", error instanceof Error && "code" in error ? error.code : "");
+  // Online, an unexpected failure is almost always the database out of reach for a moment.
+  if (hostedLive()) return Response.json({ error: "The table couldn't reach its kept plates just now. Try again in a minute." }, { status: 503, headers: noStore });
   return Response.json({ error: "Something went wrong on the local server." }, { status: 500, headers: noStore });
 }
 
