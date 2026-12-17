@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-// A symbol in Alfonssette's coloured-pencil hand, like the arrows on the notes in public/table: a
+// A symbol in the table's coloured-pencil look, like the arrows on the notes in public/table: a
 // wide, grainy stroke in the seat's colour with a thinner, darker line pressed along it. The rough
 // edge and the paper's tooth come from one pair of filters, drawn once on the table (SymbolPencil).
 

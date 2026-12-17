@@ -1,4 +1,4 @@
-/* The face-to-face table, drawn by Alfonssette. One unit, --u, sizes everything: 1px at 1920×1080 or
+/* The face-to-face table, laid out from Alfonssette's board. One unit, --u, sizes everything: 1px at 1920×1080 or
    larger, smaller below, so a laptop shows the same table smaller. The top half is seat A's, turned
    180°. Each half holds a 3:2 stage laid out in the storyboard's own percentages. */
 .facing-table {
@@ -86,7 +86,7 @@
 .post-it.nudge-0, .post-it.nudge-1 { animation: note-nudge 420ms ease-in-out; }
 .post-it.nudge-1 { animation-name: note-nudge-again; }
 .post-it:focus-visible { outline: 3px solid #2c55b5; outline-offset: 4px; }
-/* Every note carries Alfonssette's arrow, pointing right as drawn, nudging right. §1.5: it sits outside
+/* Every note carries the table's arrow, pointing right as drawn, nudging right. §1.5: it sits outside
    the note, just under its bottom-right corner. Tap it, tap the note or slide it right to pass it on; its
    tap area reaches 64 px (§1.8) and belongs to the note, so a drag from it moves the note. */
 .note-arrow {

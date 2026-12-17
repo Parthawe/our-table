@@ -19,7 +19,7 @@ export default function Home() {
     <ul className={cards.length === 1 ? "home-choices single" : "home-choices"}>
       {cards.map((card) => <li key={card.href}>
         <Link className="home-choice" href={card.href} prefetch={!card.href.startsWith("http")}>
-          {/* Build board v44 §1.5: the paper is Alfonssette's note, an <img> at its own proportions. */}
+          {/* Build board v44 §1.5: the paper is the table's note art, an <img> at its own proportions. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- a fixed drawing under the words */}
           <img className="note-paper home-choice-paper" src={tableArt("ot_note_seatA_0-instruction")} alt="" draggable={false} />
           <span className="home-choice-words">

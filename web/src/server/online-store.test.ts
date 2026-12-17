@@ -69,3 +69,34 @@ test("past the limit, the oldest plates are removed", { skip }, async () => {
   const names = (await store.listPlatesOnline(1000)).map((item) => item.name);
   assert.ok(!names.includes("P0") && !names.includes("P1") && names.includes(`P${store.MAX_ONLINE_PLATES + 1}`));
 });
+
+test("Claude spending carries over a restart of the online copy", { skip }, async () => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const path = await import("node:path");
+  const dir = mkdtempSync(path.join(tmpdir(), "said-spend-"));
+  const saved = { hosted: process.env.OUR_TABLE_HOSTED, ledger: process.env.OUR_TABLE_LEDGER_FILE };
+  process.env.OUR_TABLE_HOSTED = "1";
+  process.env.DATABASE_URL = url;
+  try {
+    const { db } = await import("./db.ts");
+    await (await db()).query("delete from said_spend");
+    const spend = await import("./spend-online.ts");
+    const ledger = await import("./ledger.ts");
+    // First run: one call that cost $0.40.
+    spend.resetCarriedSpend();
+    process.env.OUR_TABLE_LEDGER_FILE = path.join(dir, "run-1.json");
+    const id = await ledger.reserve("compose", 0.5);
+    await ledger.settle(id, { model: "claude-haiku-5-5", input_tokens: 0, output_tokens: 800_000 });
+    // A restart wipes the ledger file; the database still has the $0.40.
+    spend.resetCarriedSpend();
+    process.env.OUR_TABLE_LEDGER_FILE = path.join(dir, "run-2.json");
+    assert.equal(ledger.budgetStatus(await spend.carriedSpend()).spent, 0.4);
+    await assert.rejects(ledger.reserve("compose", 1.2), ledger.BudgetError, "the limit counts the earlier run");
+    await ledger.reserve("compose", 1.0);
+  } finally {
+    if (saved.hosted === undefined) delete process.env.OUR_TABLE_HOSTED; else process.env.OUR_TABLE_HOSTED = saved.hosted;
+    if (saved.ledger === undefined) delete process.env.OUR_TABLE_LEDGER_FILE; else process.env.OUR_TABLE_LEDGER_FILE = saved.ledger;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

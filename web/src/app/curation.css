@@ -1,7 +1,7 @@
 /* December 1, Parth: every page curated, with white space that means something.
    Loaded after globals.css, so these rules win where they overlap. */
 
-/* Every page sits on the table's paper: Alfonssette's background drawing (December 2). Headings and
+/* Every page sits on the table's paper: the AI-generated background paper (December 2). Headings and
    links take the table's cobalt; the table's coral marks the other seat. */
 html, body {
   background: #ead9c4 url("../../public/table/ot_background.webp") center / 640px repeat;
@@ -50,7 +50,7 @@ main:has(> .home), main:has(> .quiet-page) { padding-block: 0; min-height: 0; }
 .home-choices.single { width: min(100%, 370px); grid-template-columns: 1fr; }
 .home-choice {
   display: grid; color: var(--ink); text-decoration: none;
-  /* Each choice is one of Alfonssette's paper notes, laid a little askew: the drawing at its own
+  /* Each choice is one of the table's paper notes, laid a little askew: the drawing at its own
      proportions (build board v44 §1.5), the words on it. If the words ever need more room than the
      paper, the card grows and the paper stays its shape. */
   rotate: -1.2deg; transition: rotate 200ms ease, translate 200ms ease;

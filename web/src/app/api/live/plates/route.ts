@@ -50,7 +50,12 @@ export async function POST(request: Request) {
       // Only the dish this server composed can be saved, so no one can post their own to every visitor's screen.
       const plate = (body.plate && typeof body.plate === "object" ? body.plate : {}) as Record<string, unknown>;
       checkSaveTicket(body.saveTicket, plate, contributionId(body.contributionId));
-      return Response.json({ plate: await savePlateOnline(body.plate, body.contributionId) }, { status: 201, headers: noStore });
+      // The ticket covers what compose made. The listening lines, symbols and MoMA work come from other
+      // calls and aren't covered, so the online copy doesn't keep them (the face-to-face table never
+      // sends them). Only the name is the pair's own text, up to 40 characters.
+      const kept = { ...plate, traces: [], motifs: [] };
+      delete (kept as Record<string, unknown>).moma;
+      return Response.json({ plate: await savePlateOnline(kept, body.contributionId) }, { status: 201, headers: noStore });
     }
     const plate = savePlate(body.plate, new Date(), contributionId(body.contributionId));
     return Response.json({ plate }, { status: 201, headers: noStore });

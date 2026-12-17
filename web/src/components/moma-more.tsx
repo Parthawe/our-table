@@ -52,7 +52,7 @@ export function MomaMore({ works }: { works: MomaWork[] }) {
           }} />
         : <span key={work.objectNumber} className="moma-more-untitled" style={hole(0)}>{work.title}</span>}
       {timeBased(work.kind) && <span className="moma-more-kind">{work.kind}</span>}
-      {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn frame */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- the table's frame art */}
       <img className="moma-more-frame" src={tableArt(frame.file)} alt="" draggable={false} />
     </figure>
     <p className="moma-more-caption">

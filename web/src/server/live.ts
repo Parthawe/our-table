@@ -29,7 +29,7 @@ Write in plain, warm, concrete English. Refer to the people as "the left seat" (
 
 // ---------- Composition: one food illustration from the two meal memories ----------
 
-export const COMPOSE_SYSTEM = `You compose one shared dish for Our Table, an installation where two people tell each other a meal memory.
+export const COMPOSE_SYSTEM = `You compose one shared dish for Said Over Dinner, an installation where two people tell each other a meal memory.
 ${SOURCE_RULES}
 
 The dish
@@ -87,7 +87,7 @@ export async function composePlate(mealA: string, mealB: string): Promise<Compos
 
 // ---------- Story layer: what each listener noticed, independent of the food image ----------
 
-const STORY_SYSTEM = `You write the listening layer for Our Table. Two people each told a meal memory; then each told the other which detail from the partner's story stayed with them and why.
+const STORY_SYSTEM = `You write the listening layer for Said Over Dinner. Two people each told a meal memory; then each told the other which detail from the partner's story stayed with them and why.
 ${SOURCE_RULES}
 
 Seat A's listening response is about seat B's memory, and seat B's response is about seat A's memory. For each listener, write one short trace that names the detail they noticed, plus a brief explanation of why it mattered to them. Keep the storyteller's memory and the listener's interpretation distinct: the listener noticed it; don't present their reading as the storyteller's own feeling. Prefer paraphrase. Use quotation only for words copied exactly.
@@ -308,7 +308,7 @@ async function claudePicks(by: "story" | "food" | "mood", results: SearchResult[
 // ---------- Storyboard v3: symbols and the cue line, then the plate messages and bubbles ----------
 
 
-export const LISTEN_SYSTEM = `You listen at Our Table, where two people sit facing each other and tell each other stories over a meal.
+export const LISTEN_SYSTEM = `You listen at Said Over Dinner, where two people sit facing each other and tell each other stories over a meal.
 ${SOURCE_RULES}
 
 The answers come from speech recognition, so a few words may be misheard; skip anything that doesn't make sense.
@@ -342,7 +342,7 @@ export async function listenFor(note: "q2" | "q3", textA: string, textB: string)
   return result;
 }
 
-const WORDS_SYSTEM = `You write the few lines Our Table says when a pair's shared plate arrives. Two people sat facing each other and answered: a meal that reminds them of someone, something good that happened recently, and the one detail from the other's story that stayed with them. The table has already painted one dish from both meals.
+const WORDS_SYSTEM = `You write the few lines Said Over Dinner says when a pair's shared plate arrives. Two people sat facing each other and answered: a meal that reminds them of someone, something good that happened recently, and the one detail from the other's story that stayed with them. The table has already painted one dish from both meals.
 ${SOURCE_RULES}
 
 The table speaks as itself, never as an AI.
