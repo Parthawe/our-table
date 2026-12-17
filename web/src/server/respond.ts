@@ -3,15 +3,21 @@ import { createHash } from "node:crypto";
 import { requireLocalRequest, requirePublicPasscode, requireSameOrigin } from "./request-policy.ts";
 import type { LimitBucket } from "./visitor-limit.ts";
 
+const MAX_BODY_BYTES = 7 * 1024 * 1024;
+
 // Route handler wrapper: JSON in, JSON out, no story text in logs.
 export async function handle(request: Request, work: (body: Record<string, unknown>) => Promise<unknown>, options: { publicRead?: boolean; bucket?: LimitBucket } = {}) {
   try {
-    if (options.publicRead) { requireSameOrigin(request); requirePublicPasscode(request); } else requireLocalRequest(request, options.bucket);
+    requireSameOrigin(request);
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
       throw new LiveError("Request body must use application/json.", 415);
     }
+    // Bodies here are small (the largest is a dish picture); anything bigger is refused unread.
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw new LiveError("Request body is too large.", 413);
     const body = await request.json().catch(() => { throw new LiveError("Request body must be JSON.", 400); });
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new LiveError("Request body must be an object.", 400);
+    // Counted against the visitor limits only once the body is valid, so junk requests can't use them up.
+    if (options.publicRead) requirePublicPasscode(request); else requireLocalRequest(request, options.bucket);
     return Response.json(await work(body as Record<string, unknown>), { headers: { "cache-control": "no-store" } });
   } catch (error) {
     if (error instanceof LiveError) return Response.json({ error: error.message }, { status: error.status, headers: { "cache-control": "no-store" } });

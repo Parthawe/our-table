@@ -272,7 +272,7 @@ export default function LiveEncounter({ tableMode = false, idleSeconds = 180, ab
     const token = run.current;
     setShare("saving"); setShareError("");
     backend.savePlate({
-      contributionId: requestIds.current.contribution, agreement: "both_seats",
+      contributionId: requestIds.current.contribution, agreement: "both_seats", saveTicket: plate.save_ticket,
       plate: {
         components: plate.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
         shapes: plate.shapes, origins: plate.origins, combination_explanation: plate.combination_explanation,

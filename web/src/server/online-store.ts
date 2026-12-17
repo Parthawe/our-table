@@ -13,6 +13,7 @@ import { PlateStoreError, contributionId, plateFingerprint, toSavedPlate } from 
 // said_plates (Supabase's table editor), and its picture goes with it.
 
 export const MAX_ONLINE_PLATES = 300;
+export const MAX_ONLINE_PNG_BYTES = 1536 * 1024;
 // The ring of earlier plates shows the newest ones.
 const LIST_LIMIT = 60;
 const plateIdPattern = /^plate-[0-9a-f-]{36}$/;
@@ -52,13 +53,17 @@ export async function listPlatesOnline(limit = LIST_LIMIT): Promise<SavedPlate[]
 export async function saveKeepsakeOnline(plateId: unknown, pngBase64: unknown): Promise<string> {
   if (typeof plateId !== "string" || !plateIdPattern.test(plateId)) throw new LiveError("That plate id isn't valid.", 400);
   const png = pngOf(pngBase64);
+  // The table sends a 1024px picture, well under this; the cap keeps the free database from filling up.
+  if (png.length > MAX_ONLINE_PNG_BYTES) throw new LiveError("The dish image is too large.", 413);
   const code = randomBytes(16).toString("hex");
   const pool = await db();
-  // Inserts only when the plate exists, so a picture never outlives its plate.
+  // Inserts only when the plate exists and has no picture yet, so a picture never outlives its plate
+  // and no one can pile pictures onto a plate from the public list.
   const result = await pool.query(
-    "insert into said_keepsakes (code, plate_id, png) select $1, id, $3 from said_plates where id = $2",
+    `insert into said_keepsakes (code, plate_id, png) select $1, id, $3 from said_plates p
+     where id = $2 and not exists (select 1 from said_keepsakes k where k.plate_id = p.id)`,
     [code, plateId, png]);
-  if (!result.rowCount) throw new LiveError("That plate isn't on the table.", 404);
+  if (!result.rowCount) throw new LiveError("That plate isn't on the table, or already has its picture.", 404);
   return code;
 }
 

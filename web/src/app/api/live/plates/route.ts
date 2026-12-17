@@ -5,6 +5,7 @@ import { LiveError } from "../../../../server/errors.ts";
 import { removeKeepsakesFor } from "../../../../server/keepsakes.ts";
 import { onlineStore } from "../../../../server/db.ts";
 import { listPlatesOnline, savePlateOnline } from "../../../../server/online-store.ts";
+import { checkSaveTicket } from "../../../../server/save-ticket.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,12 @@ export async function POST(request: Request) {
     requireLocalRequest(request);
     const body = await readBody(request);
     if (body.agreement !== "both_seats") throw new PlateStoreError("A plate is saved only when both seats agree.");
-    if (onlineStore()) return Response.json({ plate: await savePlateOnline(body.plate, body.contributionId) }, { status: 201, headers: noStore });
+    if (onlineStore()) {
+      // Only the dish this server composed can be saved, so no one can post their own to every visitor's screen.
+      const plate = (body.plate && typeof body.plate === "object" ? body.plate : {}) as Record<string, unknown>;
+      checkSaveTicket(body.saveTicket, plate, contributionId(body.contributionId));
+      return Response.json({ plate: await savePlateOnline(body.plate, body.contributionId) }, { status: 201, headers: noStore });
+    }
     const plate = savePlate(body.plate, new Date(), contributionId(body.contributionId));
     return Response.json({ plate }, { status: 201, headers: noStore });
   } catch (error) { return failure(error); }

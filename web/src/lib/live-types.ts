@@ -29,6 +29,8 @@ export type Composition = {
   collection_search_terms: string[];
   // 2 or 3 words for the feeling the two stories share. Missing on plates composed before it existed.
   mood?: string[];
+  // Online only: lets this pair save this dish (server/save-ticket.ts).
+  save_ticket?: string;
 };
 
 export const motifKeys = ["pan", "spoon", "pot", "steam", "leaf", "cup", "flame", "fork"] as const;

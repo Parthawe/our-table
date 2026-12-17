@@ -799,7 +799,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     }
     setKeep({ state: "saving" });
     backend.savePlate({
-      contributionId: contribution.current, agreement: "both_seats",
+      contributionId: contribution.current, agreement: "both_seats", saveTicket: dish.save_ticket,
       plate: {
         ...(nameText(name) ? { name: nameText(name) } : {}),
         components: dish.components.map(({ id, label, source_slot }) => ({ id, label, source_slot })),
@@ -1153,7 +1153,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
       {/* What became of the plate, once for each person, at their own edge and facing them. The two
           copies say the same thing, so a screen reader hears it once. */}
       {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
-        {replay ? "Both chose to keep it." : screenOnly ? "Left on this table. The online copy keeps only a picture of the dish and its name, for seven days." : "Kept on the table."}</p>}
+        {replay ? "Both chose to keep it." : screenOnly ? "Left on this table. The online copy keeps only a picture of the dish and its name, for up to seven days. Save it from the QR code now." : "Kept on the table."}</p>}
       {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={scripted ? ignoreKey : onKey} pressed={scripted && pressedKey?.seat === seat ? pressedKey.key : null}
         onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
@@ -1234,7 +1234,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     })()}
     {/* Hidden at the finish: the Explore columns and the plates use that edge. */}
     {hosted && !replay && !finished && (screenOnly || examplesShown) && <p className="facing-replay-label">{screenOnly ?
-      "The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for seven days, for the QR code." :
+      "The earlier plates are examples. This online table saves nothing, except a dish both people keep: its picture and name, for up to seven days, for the QR code." :
       "Some earlier plates are examples, until more pairs here keep theirs. A plate is saved only when both people keep it."}</p>}
     {/* A phone held sideways is too short for two places at the table: upright, it works (facing-table.css, "On a phone"). */}
     {!replay && !smallOk && <div className="small-screen" role="dialog" aria-label="Screen size">

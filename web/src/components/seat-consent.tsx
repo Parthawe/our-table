@@ -9,7 +9,7 @@ import { CAPTION_LANGS, LANGS, type CaptionLang, type SeatChoice } from "../lib/
 // sits in a half laid out like the table's own halves (top half turned to face the top seat; on a wide
 // screen the whole table is turned, so the cards face the left and right ends).
 
-const QUESTION = "Use your microphone? Said Over Dinner listens while you talk. Nothing is kept unless you both choose.";
+const QUESTION = "Use your microphone? Your browser turns what you say into text, and Claude reads it to make your dish. Nothing is kept unless you both choose.";
 
 export function SeatConsent({ seats, opening, onLang, onChoose }: {
   seats: Record<Slot, SeatChoice>; opening: boolean;

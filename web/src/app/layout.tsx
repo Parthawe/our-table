@@ -39,6 +39,10 @@ export const metadata: Metadata = {
     ? "Two people sit face to face and tell each other about a meal. Claude paints the dish they share."
     : "A local sample encounter for Said Over Dinner using stored, labeled example content.",
   robots: { index: false, follow: false },
+  // The picture a shared link shows (the home page's plates and title).
+  metadataBase: new URL("https://saidoverdinner.com"),
+  openGraph: { siteName: "Said Over Dinner", type: "website", images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Said Over Dinner: three painted plates, two with question notes" }] },
+  twitter: { card: "summary_large_image", images: ["/og.jpg"] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
