@@ -23,6 +23,7 @@ import { REPLAY_WORKS } from "../lib/replay-works";
 import { RemotePairing, useRemoteControl, type RemoteCommand } from "./remote-pairing";
 import { createReplayBackend, replayAskBack, replayCaptions, replayEarlierPlates, replayLangs, replayNames, replayNews, replayTexts } from "../lib/replay";
 import { SeatConsent, TableResting } from "./seat-consent";
+import { hasBrowserRecognition } from "../lib/speech/browser-recognition";
 import { CaptionCard, translateLive, useLiveCaptions } from "./caption-card";
 import { anyAllowed, bothChose, listenLang, startSeats, type SeatChoice } from "../lib/captions";
 import { askFrom, askKind, askTick, heardIn, speakerNow, startAskBack, type AskBack } from "../lib/ask-back";
@@ -130,6 +131,8 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   useEffect(() => { speakingRef.current = speaking; }, [speaking]);
   // A caption is being read aloud: the recognizer stops meanwhile, so the voice isn't transcribed.
   const voiced = useSyncExternalStore(voicing.subscribe, voicing.get, voicing.server);
+  // Whether this browser can transcribe at all (seat-consent.tsx says so on the cards if not).
+  const hears = useSyncExternalStore(noSubscribe, hasBrowserRecognition, () => true);
   const voicedAt = useRef(0); // when the last spoken caption ended, so the quiet after it counts from then
   useEffect(() => { if (!voiced) voicedAt.current = Date.now(); }, [voiced]);
   const kindOf = useCallback((speaker: Slot) => askKind(askBackRef.current, speaker), []);
@@ -1225,7 +1228,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
 
     {/* Scene 00: one consent card per person, facing them; the table starts once both have chosen. */}
     {resting && <TableResting />}
-    {!replay && !resting && (!bothChose(seats) || mic === "ask" || mic === "opening") && <SeatConsent seats={seats} opening={mic === "opening"} onLang={chooseLang} onChoose={chooseMic} />}
+    {!replay && !resting && (!bothChose(seats) || mic === "ask" || mic === "opening") && <SeatConsent seats={seats} opening={mic === "opening"} hears={hears} onLang={chooseLang} onChoose={chooseMic} />}
     {/* Then, if either allowed the microphone, staff's check as before. */}
     {mic === "check" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone check">
       <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
