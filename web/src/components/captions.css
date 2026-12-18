@@ -50,6 +50,7 @@
   min-height: calc(64 * var(--u)); padding: 0 calc(38 * var(--u)); border: 0; border-radius: 99px; background: var(--seat); color: #fff;
   font: 400 calc(26 * var(--u)) / 1 var(--serif);
 }
+a.consent-allow { display: inline-flex; align-items: center; text-decoration: none; }
 .consent-skip {
   min-height: calc(64 * var(--u)); padding: 0 calc(10 * var(--u)); border: 0; background: none; color: var(--ink);
   font: 400 calc(22 * var(--u)) / 1 var(--serif); text-decoration: underline; text-underline-offset: 0.18em;

@@ -11,7 +11,7 @@ import { NameKeyboard, NameLine, type KeyAction } from "./name-keyboard";
 import { useSpeechCapture } from "./speech-capture";
 import { FacingMicCheck } from "./facing-mic-check";
 import {
-  NOTES, advance, attribute, canSlide, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
+  NOTES, advance, attribute, canSlide, clipWords, deleteLetter, emptyName, gatherPhrase, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, startPhrases, typeLetter, type FlowState, type Heard, type Phrases, type SharedName, type SlideContext,
 } from "../lib/facing-flow";
 import { liveBackend, type Keepsake, type ListenRequest, type TableBackend } from "../lib/table-backend";
@@ -22,7 +22,7 @@ import { EXPLORE_REPLAY_LANGS, REPLAY_DRAFTS, REPLAY_EXPLORE_SYMBOLS } from "../
 import { REPLAY_WORKS } from "../lib/replay-works";
 import { RemotePairing, useRemoteControl, type RemoteCommand } from "./remote-pairing";
 import { createReplayBackend, replayAskBack, replayCaptions, replayEarlierPlates, replayLangs, replayNames, replayNews, replayTexts } from "../lib/replay";
-import { SeatConsent } from "./seat-consent";
+import { SeatConsent, TableResting } from "./seat-consent";
 import { CaptionCard, translateLive, useLiveCaptions } from "./caption-card";
 import { anyAllowed, bothChose, listenLang, startSeats, type SeatChoice } from "../lib/captions";
 import { askFrom, askKind, askTick, heardIn, speakerNow, startAskBack, type AskBack } from "../lib/ask-back";
@@ -49,7 +49,8 @@ const SEATS: Slot[] = ["A", "B"];
 const GLOW_DB = -42; // a seat glows while its channel is louder than this
 const GLOW_HOLD_MS = 450;
 
-type Job<T> = { state: "idle" | "pending" | "ready" | "error"; data?: T; error?: string };
+// final: retrying can't help (the budget is used up), so no "Try again".
+type Job<T> = { state: "idle" | "pending" | "ready" | "error"; data?: T; error?: string; final?: boolean };
 type KeepState = { state: "none" | "saving" | "saved" | "error"; keepsake?: Keepsake | null; plateId?: string; error?: string };
 // When the table didn't hear a meal memory (no microphone, or nothing transcribed), that person types it
 // in a few words on their own keyboard before the plate is painted.
@@ -209,6 +210,9 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   // The online copy without a database keeps a kept plate on this screen only (and its picture for
   // seven days, for the QR code). With one, a kept plate is saved like on the table computer.
   const screenOnly = hosted && !status?.saves;
+  // Online, a table that can't paint says so before anyone starts: Claude is off, or less is left than
+  // a pair's calls are likely to need (two cents). Only before the first question.
+  const resting = !replay && hosted && !!status && (!status.claude || status.budget.remaining < 0.02) && flow.index === 0;
   const index = flow.index;
   const note = NOTES[index] ?? null;
   const naming = index >= noteIndex("q5");
@@ -686,9 +690,11 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     // What stayed with each listener travels with the memory it came from (storyboard frame 07). Only a
     // dish made at the naming (the early try failed or was skipped) has it; the early dish has the meals.
     const told = (seat: Slot) => ask?.done[seat] ? nameText(ask.text[seat]) : heardText(meals, seat);
+    // The server takes 2,500 characters a turn; a long talker's meal is shortened here first, so what
+    // stayed with the listener still fits after it.
     const memory = (seat: Slot, listener: Slot) => {
-      const stayed = heardText(listens, listener);
-      return stayed ? `${told(seat)}\nWhat stayed with the other person: ${stayed}` : told(seat);
+      const stayed = clipWords(heardText(listens, listener), 600);
+      return stayed ? `${clipWords(told(seat), 1800)}\nWhat stayed with the other person: ${stayed}` : clipWords(told(seat), 2400);
     };
     const missing = SEATS.filter((seat) => told(seat).length < 3);
     // The early try never interrupts the questions: a meal the microphone missed is asked for at the naming.
@@ -704,7 +710,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     setComposition({ state: "pending" });
     backend.compose({ requestId: newId("compose"), mealA, mealB })
       .then((data) => { if (token === run.current) setComposition({ state: "ready", data }); })
-      .catch((error: Error) => {
+      .catch((error: Error & { status?: number }) => {
         if (token !== run.current) return;
         // An early try that fails stays quiet: the naming asks again (at once, if it is already there).
         if (early) {
@@ -712,7 +718,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
           if (flowRef.current.index >= noteIndex("q5")) setComposeRequested((n) => n + 1);
           return;
         }
-        setComposition({ state: "error", error: error.message });
+        setComposition({ state: "error", error: error.message, final: error.status === 402 });
       });
     // meals and listens are read once, when the request is made.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1208,7 +1214,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
         {composition.state === "error" && <div className="shared-status is-error" role="alert">
           <p>{composition.error}</p>
           <div className="shared-retry">
-            <button type="button" onClick={() => setComposeRequested((n) => n + 1)}>Try again</button>
+            {!composition.final && <button type="button" onClick={() => setComposeRequested((n) => n + 1)}>Try again</button>}
             <button type="button" onClick={reset}>Start again</button>
           </div>
         </div>}
@@ -1218,7 +1224,8 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     {finished && finishedCard}
 
     {/* Scene 00: one consent card per person, facing them; the table starts once both have chosen. */}
-    {!replay && (!bothChose(seats) || mic === "ask" || mic === "opening") && <SeatConsent seats={seats} opening={mic === "opening"} onLang={chooseLang} onChoose={chooseMic} />}
+    {resting && <TableResting />}
+    {!replay && !resting && (!bothChose(seats) || mic === "ask" || mic === "opening") && <SeatConsent seats={seats} opening={mic === "opening"} onLang={chooseLang} onChoose={chooseMic} />}
     {/* Then, if either allowed the microphone, staff's check as before. */}
     {mic === "check" && <div className="mic-overlay" role="dialog" aria-modal="true" aria-label="Microphone check">
       <FacingMicCheck capture={capture} snapshot={snapshot} glowAt={GLOW_DB}
