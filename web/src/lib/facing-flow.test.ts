@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  clipWords,
   NOTES, advance, attribute, canSlide, gatherPhrase, startPhrases, deleteLetter, emptyName, NAME_MAX, hear, heardText, moveCursor, nameText, noteIndex, slide, startFlow,
   startHeard, typeLetter, type SlideContext,
 } from "./facing-flow.ts";
@@ -137,4 +138,13 @@ test("phrases gather until a few words of a thought, then ask; four asks per per
   assert.equal(state.asked.A, 4);
   assert.equal(gatherPhrase(state, "A", "a bike, a train, a long walk to the river").ask, null);
   assert.equal(gatherPhrase(state, "B", "my mum sat on the edge of my bed").ask, "my mum sat on the edge of my bed");
+});
+
+test("a long answer is shortened at a word, never refused", () => {
+  const words = Array.from({ length: 800 }, (_, i) => `word${i}`).join(" ");
+  const short = clipWords(words, 2500);
+  assert.ok(short.length <= 2500 && short.length > 2000);
+  assert.ok(words.startsWith(short) && !short.endsWith(" "));
+  assert.ok(/word\d+$/.test(short), "ends on a whole word");
+  assert.equal(clipWords("a short meal", 2500), "a short meal");
 });

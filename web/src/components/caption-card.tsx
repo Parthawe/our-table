@@ -22,8 +22,8 @@ const newId = () => `caption-${Date.now().toString(36)}-${Math.random().toString
 export const translateLive: Translate = async (text, from, to) => {
   const response = await fetch("/api/live/translate", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ requestId: newId(), text, from, to }),
-  }).catch(() => { throw new Error("the local server couldn't be reached."); });
-  const json = await response.json().catch(() => ({ error: "the local server sent an unreadable answer." }));
+  }).catch(() => { throw new Error("the connection dropped."); });
+  const json = await response.json().catch(() => ({ error: "the answer couldn't be read." }));
   if (!response.ok) throw Object.assign(new Error(json.error ?? "the request failed."), { status: response.status });
   return typeof json.text === "string" ? json.text : "";
 };

@@ -34,8 +34,11 @@ export type TableBackend = {
 export type Keepsake = { url: string; qr: { size: number; d: string } };
 
 async function post<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const json = await response.json().catch(() => ({ error: "The local server sent an unreadable answer." }));
+  // A dropped connection reads "Failed to fetch" (or "Load failed" on an iPhone); say what happened instead.
+  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => { throw Object.assign(new Error("The table couldn't be reached. Check the connection and try again."), { status: 0 }); });
+  // A server waking up or restarting can answer with an error page instead of JSON.
+  const json = await response.json().catch(() => ({ error: "The table didn't answer properly. Try again in a moment." }));
   // The status travels with the error, so a caller can retry only what might work a second time.
   if (!response.ok) throw Object.assign(new Error(json.error ?? "The request failed."), { status: response.status });
   return json as T;

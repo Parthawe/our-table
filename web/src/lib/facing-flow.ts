@@ -105,6 +105,13 @@ export function attribute(heard: Heard, text: string, energy: [number, number], 
   return { ...heard, [seat]: [...heard[seat], words], monoSeat, monoWords, lastAt: at };
 }
 export const heardText = (heard: Heard, seat: Slot) => heard[seat].join(" ").trim();
+// The first `max` characters of what someone said, cut at a word where one is near.
+export function clipWords(text: string, max: number) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return (space > max * 0.8 ? cut.slice(0, space) : cut).trim();
+}
 
 // ---- The shared name -----------------------------------------------------------------------------
 // Both people type into one name at once, like a shared document: each has a cursor, each letter keeps

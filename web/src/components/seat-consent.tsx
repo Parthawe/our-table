@@ -42,3 +42,16 @@ export function SeatConsent({ seats, opening, onLang, onChoose }: {
     })}
   </div>;
 }
+
+// Online, when the table can't paint (its Claude budget is used up, or Claude is off), each person is
+// told before they start, in the same card, and pointed to the sample instead of answering for nothing.
+export function TableResting() {
+  return <div className="seat-consent" role="dialog" aria-modal="true" aria-label="The table is resting">
+    {(["A", "B"] as const).map((seat) => <div key={seat} className={`consent-half for-${seat.toLowerCase()}`}>
+      <section className="consent-card">
+        <p className="consent-question">The table has painted all the plates it can for now.</p>
+        <div className="consent-actions"><a className="consent-allow" href="/table-mode?replay=1">Watch the sample</a></div>
+      </section>
+    </div>)}
+  </div>;
+}
