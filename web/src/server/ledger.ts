@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { serialized } from "./file-lock.ts";
+import { carriedSpend, recordSpend } from "./spend-online.ts";
 
 // Cumulative Claude spend for the pilot. It never resets monthly, counts
 // in-flight work as reserved, and blocks a request whose worst case would
@@ -112,8 +113,10 @@ function totals(ledger: Ledger) {
   return { spent, reserved };
 }
 
-export function budgetStatus() {
-  const { spent, reserved } = totals(load());
+// carried: what earlier runs of the online copy spent (spend-online.ts). 0 everywhere else.
+export function budgetStatus(carried = 0) {
+  const { spent: thisRun, reserved } = totals(load());
+  const spent = thisRun + carried;
   const limit = budgetLimit();
   return { limit, spent: round(spent), reserved: round(reserved), remaining: round(Math.max(0, limit - spent - reserved)) };
 }
@@ -132,12 +135,15 @@ export function worstCase(inputBytes: number, maxTokens: number) {
   return (inputTokens * price.input + maxTokens * price.output) / 1_000_000;
 }
 
-export function reserve(route: string, amount: number) {
+export async function reserve(route: string, amount: number) {
+  let carried: number;
+  try { carried = await carriedSpend(); }
+  catch { throw new BudgetError("The spending record couldn't be read, so this request wasn't sent."); }
   return locked(() => {
     if (!isMoney(amount) || amount <= 0) throw new BudgetError("Invalid request reservation. Nothing was sent.");
     const ledger = load();
     const { spent, reserved } = totals(ledger);
-    if (spent + reserved + amount > budgetLimit()) {
+    if (carried + spent + reserved + amount > budgetLimit()) {
       throw new BudgetError("The Claude pilot allowance can't cover this request, so it wasn't sent.");
     }
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -152,8 +158,16 @@ export function reserve(route: string, amount: number) {
 export type Attempt = { model?: string | null; input_tokens?: number; output_tokens?: number };
 export type Usage = Attempt & { iterations?: Attempt[] | null };
 
-export function settle(id: string, result: Usage | "unbilled" | "unknown") {
-  return locked(() => {
+export async function settle(id: string, result: Usage | "unbilled" | "unknown") {
+  const settled = await settleLocally(id, result);
+  if (!settled) return;
+  // Also kept in the database, so the next run starts from this total rather than zero.
+  try { await recordSpend(settled.id, settled.route, settled.actual); }
+  catch (error) { console.error("Couldn't record Claude spending in the database:", (error as Error).name); }
+}
+
+function settleLocally(id: string, result: Usage | "unbilled" | "unknown") {
+  return locked((): { id: string; route: string; actual: number } | undefined => {
     const ledger = load();
     const entry = ledger.entries.find((item) => item.id === id);
     if (!entry || entry.actual !== null) return;
@@ -181,6 +195,7 @@ export function settle(id: string, result: Usage | "unbilled" | "unknown") {
       }
     }
     save(ledger);
+    return { id: entry.id, route: entry.route, actual: entry.actual ?? 0 };
   });
 }
 

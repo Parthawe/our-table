@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { noteArt, SharedPlateArt, tableArt } from "./facing-setting";
 import { useNoteFit } from "./note-fit";
 
-// The home page's decoration, in Alfonssette's drawings: two stories, one table. The warm seat's plate
+// The home page's decoration, in the table's art: two stories, one table. The warm seat's plate
 // and the cool seat's plate sit either side, each with a question on its post-it, and the shared
 // plate lies empty across both in front: the dish is what the pair make, and the replay's Dish C is
 // kept as its surprise (Alfonssette, December 2).
@@ -14,7 +14,7 @@ function HomeNote({ seat, text }: { seat: "A" | "B"; text: string }) {
   useNoteFit(ref, text);
   const paper = noteArt(seat, seat === "A" ? "q2" : "q4");
   return <div ref={ref} className={`home-note home-note-${seat.toLowerCase()}`} style={{ color: paper.ink }}>
-    {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn note */}
+    {/* eslint-disable-next-line @next/next/no-img-element -- the table's note art */}
     <img className="note-paper" src={paper.src} alt="" draggable={false} />
     <div className="note-words"><span>{text}</span></div>
   </div>;

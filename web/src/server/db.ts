@@ -49,8 +49,15 @@ create table if not exists said_keepsakes (
   saved_at timestamptz not null default now()
 );
 create index if not exists said_keepsakes_plate on said_keepsakes (plate_id);
+create table if not exists said_spend (
+  id text primary key,
+  at timestamptz not null default now(),
+  route text not null,
+  amount double precision not null check (amount >= 0)
+);
 alter table said_plates enable row level security;
-alter table said_keepsakes enable row level security;`;
+alter table said_keepsakes enable row level security;
+alter table said_spend enable row level security;`;
 
 export async function db(): Promise<pg.Pool> {
   if (!pool) {

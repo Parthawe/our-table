@@ -35,9 +35,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const { code } = await params;
   // Online with a database, the picture and name come from there and the link doesn't expire.
   const online = onlineStore();
-  const kept = online ? await keepsakeOnline(code).catch(() => null) : null;
+  const valid = codePattern.test(code);
+  let kept: Awaited<ReturnType<typeof keepsakeOnline>> = null;
+  if (online && valid) {
+    try { kept = await keepsakeOnline(code); }
+    // The database being out of reach isn't the dish being gone: the link should be tried again.
+    catch { return page(`${head("Said Over Dinner")}<body><h1>The table can't reach its kept dishes right now.</h1><p>Your dish is still kept. Try this link again in a minute.</p></body></html>`, 503); }
+  }
   // A removed or mistyped code gets the same page style and one line. Nothing from the request goes into it.
-  if (!codePattern.test(code) || (online ? !kept : !keepsakeImage(code))) return page(`${head("Said Over Dinner")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
+  if (!valid || (online ? !kept : !keepsakeImage(code))) return page(`${head("Said Over Dinner")}<body><h1>This dish is no longer kept at the table.</h1></body></html>`, 404);
   const name = online ? kept?.name ?? null : dishName(code);
   const title = name ? escape(name) : "Your dish from Said Over Dinner";
   return page(`${head(name ? `${escape(name)} · Said Over Dinner` : "Your dish · Said Over Dinner")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Said Over Dinner" width="480" height="480">

@@ -6,7 +6,7 @@ import type { Slot } from "../lib/live-types";
 import { NOTES, noteIndex, type Note } from "../lib/facing-flow";
 import { arrowArt, noteArt } from "./facing-setting";
 
-// A seat's pile of post-it notes, each one Alfonssette's drawing for that question. The top note is the
+// A seat's pile of post-it notes, each one the table's art for that question. The top note is the
 // current question; the person slides it off to the right with a finger (or taps it) when they're ready. The notes
 // still to come lie under it, a little askew, so the pile thins as the meal goes on. After a slide, the
 // next note waits dimmed until the other person has slid theirs.
@@ -35,7 +35,7 @@ const offset = (slot: Slot, key: string, depth: number) => {
 const ink = (slot: Slot, note: Note) => ({ "--ink": noteArt(slot, note.key).ink } as React.CSSProperties);
 // The drawing itself, at its own proportions (never a stretched background).
 const Paper = ({ slot, note }: { slot: Slot; note: Note }) =>
-  // eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn note, at its natural size
+  // eslint-disable-next-line @next/next/no-img-element -- the table's note art, at its natural size
   <img className="note-paper" src={noteArt(slot, note.key).src} alt="" draggable={false} />;
 
 export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlide, onSlide, flyTo, angle }: {
@@ -56,7 +56,7 @@ export function NotePile({ slot, note, next, pile = true, slid, waiting, canSlid
   return <div className={`note-pile${waiting ? " is-waiting" : ""}`}>
     {/* The notes under the top one: as wide as it (--pile-fit), each turned and set a little off. */}
     {under.map((item, i) =>
-      // eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn notes, at their natural proportions
+      // eslint-disable-next-line @next/next/no-img-element -- the table's note art, at their natural proportions
       <img key={item.key} className="note-under" src={noteArt(slot, item.key).src} alt="" aria-hidden="true" draggable={false}
         style={{ rotate: `${tilt(slot, item.key)}deg`, translate: offset(slot, item.key, under.length - i + (slid ? 1 : 0)) }} />)}
     {next && slid && <NextNote slot={slot} note={next} />}
@@ -152,9 +152,9 @@ function TopNote({ slot, note, slid, canSlide, onSlide, flyTo, angle }: {
     <Paper slot={slot} note={note} />
     {/* The words sit inside 70 % of the note's width (§1.5); the note grows until they fit. */}
     <div className="note-words"><p>{note.text}</p></div>
-    {/* Alfonssette's arrow, outside the note at its bottom-right, pointing right: tap it (or the note) or
+    {/* the table's arrow, outside the note at its bottom-right, pointing right: tap it (or the note) or
         swipe right to pass the note on. Its tap area is at least 64 px (§1.8). */}
-    {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawn arrow */}
+    {/* eslint-disable-next-line @next/next/no-img-element -- the table's arrow art */}
     {canSlide && <span className="note-arrow"><img src={arrowArt(slot)} alt="" draggable={false} /></span>}
     {hint && <SwipeHint />}
   </div>;

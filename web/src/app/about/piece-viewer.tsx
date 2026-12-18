@@ -48,7 +48,7 @@ export function PieceViewer({ children }: { children: React.ReactNode }) {
         }}>
         <div className={piece.note ? "about-viewer-art is-note" : "about-viewer-art"}
           style={{ aspectRatio: `${piece.w} / ${piece.h}`, "--wide": piece.w / piece.h } as React.CSSProperties}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawings, shown at their own size */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- the table's art, shown at its own size */}
           <img src={art(piece.file)} alt="" draggable={false} />
           <NoteWriting piece={piece} />
         </div>
@@ -91,7 +91,7 @@ export function Piece({ id, className = "", i = 0, eager = false }: { id: string
   return <button type="button" className={`about-piece ${piece.note ? "is-note " : ""}${className}`}
     style={{ "--i": i, aspectRatio: `${piece.w} / ${piece.h}` } as React.CSSProperties}
     aria-label={`${piece.title}. See it larger`} onClick={() => open(id)}>
-    {/* eslint-disable-next-line @next/next/no-img-element -- Alfonssette's drawings, laid out by percentage */}
+    {/* eslint-disable-next-line @next/next/no-img-element -- the table's art, laid out by percentage */}
     <img src={art(piece.file)} alt="" draggable={false} loading={eager ? "eager" : "lazy"} />
     <NoteWriting piece={piece} />
   </button>;

@@ -39,11 +39,11 @@ export default function CreditsPage() {
     </ul>
     <p>Speech is turned into text by the browser&apos;s own speech recognition (in Chrome, that audio goes to Google). Nothing is kept unless both people choose to keep their plate.</p>
     <h2>MoMA collection</h2>
-    <p>Each finished plate shows one work from The Museum of Modern Art&apos;s collection that connects to its foods, found through MoMA&apos;s collection data. The plate credits the work by title, artist and year, and the work&apos;s page on moma.org has its full credit line.</p>
+    <p>Each finished plate shows one work from The Museum of Modern Art&apos;s collection, found through MoMA&apos;s collection data. Claude chooses a work whose subject or artist&apos;s life connects to something the two people said, and names the detail in the work, the fact about the artist and the words it is answering. The plate credits the work by title, artist and year, and the work&apos;s page on moma.org has its full credit line.</p>
     <h2>Type</h2>
     <ul>{reference(typeface)}{reference(sans)}{reference(devanagari)}</ul>
     <h2>Public-domain images and references</h2>
-    <p>Used by the earlier corner layout of the table, which is kept as a fallback.</p>
+    <p>The live table&apos;s plate rims are cut from these museum plates. The earlier corner layout, kept as a fallback, also uses the tablecloth.</p>
     <ul>{cornerReferences.map(reference)}</ul>
     <p className="credits-note">The visual direction follows Alfonssette&apos;s moodboard. The Pinterest images in it were references only; none of them is reproduced here.</p>
     <p><Link href="/">Back to Said Over Dinner</Link></p>

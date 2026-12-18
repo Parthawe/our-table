@@ -11,11 +11,11 @@ export const metadata: Metadata = {
   description: "The art of Said Over Dinner, generated with AI from public-domain references, in a gouache, coloured-pencil and marker look, and what the table is.",
 };
 
-// A side page about the art of Our Table, not part of the table's flow. Every drawing is Alfonssette's
-// (web/public/table); tap one to see it larger. The prose comes from the project's own documents
+// A side page about the art of Said Over Dinner, not part of the table's flow. Every piece is AI-generated art
+// from public-domain references (web/public/table); tap one to see it larger. The prose comes from the project's own documents
 // (README, planning/02-thesis.md, credits). The film and the two people's lines are in about-config.ts.
 
-// A link written on one of Alfonssette's post-its: the drawing as an <img> at its own proportions
+// A link written on one of the table's post-its: the art as an <img> at its own proportions
 // (build board v44 §1.5), the words on it.
 function Paper({ file, children }: { file: string; children: React.ReactNode }) {
   return <>

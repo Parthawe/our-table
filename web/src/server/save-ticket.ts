@@ -4,7 +4,8 @@ import { LiveError } from "./errors.ts";
 // Online, a plate may be saved only with the dish this server composed for it. The compose route hands
 // out a save ticket: a signature over the dish's foods, drawing, stories and explanation. Saving checks
 // the ticket against the plate it's given, so a script can't post its own text or drawing to the ring
-// of earlier plates that every visitor sees. The plate's name is the pair's own words and isn't bound.
+// of earlier plates that every visitor sees. The plate's name is the pair's own words and isn't bound;
+// the listening lines, symbols and MoMA work aren't kept online (api/live/plates).
 // The signature key is derived from the server's Anthropic key, so tickets survive a restart without a
 // new setting. A ticket is good for three hours and for one contribution id while this server runs.
 
