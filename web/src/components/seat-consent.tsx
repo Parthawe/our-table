@@ -10,9 +10,12 @@ import { CAPTION_LANGS, LANGS, type CaptionLang, type SeatChoice } from "../lib/
 // screen the whole table is turned, so the cards face the left and right ends).
 
 const QUESTION = "Use your microphone? Your browser turns what you say into text, and Claude reads it to make your dish. Nothing is kept unless you both choose.";
+// Firefox and many in-app browsers (opened from a social app's link) have no speech recognition. The
+// microphone would open and then hear nothing, so the card says so and the meals are typed instead.
+const NO_EARS = "This browser can't turn speech into text, so the table won't hear you. You'll each type your meal before the plate. To be heard, use Chrome or Safari.";
 
-export function SeatConsent({ seats, opening, onLang, onChoose }: {
-  seats: Record<Slot, SeatChoice>; opening: boolean;
+export function SeatConsent({ seats, opening, hears = true, onLang, onChoose }: {
+  seats: Record<Slot, SeatChoice>; opening: boolean; hears?: boolean;
   onLang: (seat: Slot, lang: CaptionLang) => void; onChoose: (seat: Slot, mic: "allow" | "skip") => void;
 }) {
   return <div className="seat-consent" role="dialog" aria-modal="true" aria-label="Microphone and language">
@@ -22,7 +25,7 @@ export function SeatConsent({ seats, opening, onLang, onChoose }: {
       const id = `consent-${seat.toLowerCase()}`;
       return <div key={seat} className={`consent-half for-${seat.toLowerCase()}`}>
         <section className={`consent-card${choice.mic ? " is-chosen" : ""}`} aria-labelledby={`${id}-question`}>
-          <p className="consent-question" id={`${id}-question`}>{QUESTION}</p>
+          <p className="consent-question" id={`${id}-question`}>{hears ? QUESTION : NO_EARS}</p>
           <fieldset className="consent-langs" disabled={!!choice.mic}>
             <legend>Your language. What the other person says appears by your plate in it.</legend>
             {CAPTION_LANGS.map((lang) => <label key={lang} className={`consent-lang${choice.lang === lang ? " is-on" : ""}`}>
@@ -33,9 +36,11 @@ export function SeatConsent({ seats, opening, onLang, onChoose }: {
           </fieldset>
           {choice.mic
             ? <p className="consent-waiting" role="status">{opening ? "Opening the microphone…" : other.mic ? "Starting…" : "Waiting for the other"}</p>
-            : <div className="consent-actions">
+            : hears ? <div className="consent-actions">
               <button type="button" className="consent-allow" onClick={() => onChoose(seat, "allow")}>Allow</button>
               <button type="button" className="consent-skip" onClick={() => onChoose(seat, "skip")}>Continue without it</button>
+            </div> : <div className="consent-actions">
+              <button type="button" className="consent-allow" onClick={() => onChoose(seat, "skip")}>Sit down</button>
             </div>}
         </section>
       </div>;
