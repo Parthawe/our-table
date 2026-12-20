@@ -17,6 +17,8 @@
 // on the way doesn't. In development everything stays no-store, as before, so edits show at once.
 const HASHED = /^\/_next\/static\//;
 const PUBLIC_FILE = /^\/(table|rims|textures|samples|about)\/[^/]+\.(webp|jpe?g|png|svg|mp4|webm)$/;
+// The tab and home-screen icons (src/app/icon.svg, apple-icon.png) and the shared-link picture: same rule.
+const SITE_IMAGE = /^\/(icon\.svg|apple-icon\.png|og\.jpg)$/;
 
 const ART_MAX_AGE = "max-age=86400, stale-while-revalidate=604800";
 
@@ -24,6 +26,6 @@ export function cacheControlFor(pathname: string, { gated, dev }: { gated: boole
   if (dev) return "no-store";
   const scope = gated ? "private" : "public";
   if (HASHED.test(pathname)) return `${scope}, max-age=31536000, immutable`;
-  if (PUBLIC_FILE.test(pathname)) return `${scope}, ${ART_MAX_AGE}`;
+  if (PUBLIC_FILE.test(pathname) || SITE_IMAGE.test(pathname)) return `${scope}, ${ART_MAX_AGE}`;
   return "no-store";
 }
