@@ -691,6 +691,11 @@
   /* The opening cards and the turn tips: within the screen's width, centred, wrapping if they must. */
   .facing-table.is-tall .consent-card { width: calc(100vw - 28px); max-width: none; justify-self: center; translate: 0 calc(30 * var(--u)); padding: 16px 18px 14px; gap: 12px; }
   .facing-table.is-tall .consent-question { font-size: 19px; }
+  .facing-table.is-tall .consent-skip { font-size: 15px; min-height: 44px; }
+  /* Captions: the board's spot (594 units out) leaves a phone only a sliver at the middle, so both
+     people's cards, growing towards the middle, covered each other. Here each starts at the middle
+     line and grows towards its reader, inside their own half. */
+  .facing-table.is-tall .caption-slot { bottom: auto; top: 8px; }
   .facing-table.is-tall .seat-waiting { width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; line-height: 1.25; }
   .facing-table.is-tall .seat-tip { font-size: 17px; }
   /* The replay's small label would sit on the buttons at a person's end; on a phone it stays off. */
@@ -726,3 +731,7 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.edge-button, .edge-decline, .fx-sheet-next, .consent-allow, .consent-skip, .consent-lang, .key) { transition: none; }
 }
+
+/* While the opening cards are up, the seat labels behind them ("Talk when your plate glows…") would
+   peek out past the cards' edges on a phone; they show once the table starts. */
+.facing-table:has(.seat-consent) .seat-waiting { visibility: hidden; }

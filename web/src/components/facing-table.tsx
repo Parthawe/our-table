@@ -1204,6 +1204,8 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
 
   return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${focusing ? " is-focusing" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}${replay && paused ? " is-paused" : ""}`}
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
+    {/* The page's heading, for screen readers: the table itself has no visible title. */}
+    <h1 className="sr-only">{replay ? "Said Over Dinner: a replay of a test encounter" : "Said Over Dinner: the table"}</h1>
     {SEATS.map(seatHalf)}
     {/* Storyboard 06: the cue line, once for each person. */}
     {/* The coloured-pencil filters every symbol on the table uses. */}
