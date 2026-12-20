@@ -74,7 +74,7 @@ const withSamples = (plates: SavedPlate[], current: SavedPlate[]) =>
   [...plates, ...current.filter((plate) => SAMPLE_RIMS.has(plate.id))].slice(0, Math.max(10, plates.length));
 // The replay's scenes, for its Pause and Replay scene buttons. Seat A is Parth, Seat B Alfonssette.
 const noSubscribe = () => () => undefined;
-const ignoreKey = () => undefined; // the replay's keyboards are typed by the replay only
+const ignoreKey = () => undefined; // the replay's keyboards (keys and Done) are pressed by the replay only
 // Alfonssette answers first, as in the film (Commercial Cut).
 const REPLAY_SCENES = ["Start", "Q1", "Q2 · Alfonssette", "Q2 · Parth", "Q2 · Asking back", "Q3 · Alfonssette", "Q3 · Parth",
   "Q4 · Alfonssette", "Q4 · Parth", "Naming", "Explore", "Plates"];
@@ -193,6 +193,9 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   const [lastKept, setLastKept] = useState<string | null>(null);
   const [focusing, setFocusing] = useState(false); // another pair's plate is open at the centre // the plate the pair before left
   const run = useRef(0); // bumps on every reset, so late async work can tell it's stale
+  // Leaving the page bumps it too: a turn still settling (enter) would otherwise reopen the microphone
+  // after the table is gone, and a clearing table's timer would reset it.
+  useEffect(() => () => { run.current += 1; }, []);
   // One id per encounter, so a save retried after a lost answer can't leave a second plate.
   const contribution = useRef(newId("contribution"));
   const flowRef = useRef(flow);
@@ -203,7 +206,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   const keepRef = useRef<string | null>(null);
   const failedRef = useRef(false);
   const sharedSvg = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   // Sound heard on each seat's channel since the last finished phrase (see attribute()).
   const energy = useRef<[number, number]>([0, 0]);
   const stereoRef = useRef(false);
@@ -434,6 +437,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     run.current += 1;
     contribution.current = newId("contribution");
     setFlow(startFlow(0, replay ? "B" : "A")); setGlow({ A: false, B: false }); setMeals(startHeard()); setListens(startHeard());
+    setPatientFor(""); // the 20-second pass is this pair's: the next pair's same turn waits its own 20 seconds
     composeEarly.current = false; setQ4Settled(false); setComposition({ state: "idle" }); setName(emptyName()); setNamers({ A: false, B: false }); setMoma(null); setMomaMore([]); setKeep({ state: "none" }); setMergedAt(false);
     setAsk(null); setClearing(false); setLastKept(null); setReplayDone(false);
     setManners({ A: null, B: null }); mannersLog.current = startManners();
@@ -840,14 +844,18 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
 
   // ---- Idle: a finished table clears itself after a quiet spell; any table after a longer one. ------
   useEffect(() => {
-    if (replay || (index === 0 && !flow.slid.A && !flow.slid.B)) return;
+    // Before anyone has slid a note the table is at rest, unless one seat has answered its consent card
+    // and the other hasn't: someone who answered and walked away would leave their answer for the next
+    // person at that seat, so a half-answered pair of cards is cleared after the same quiet spell.
+    const halfChosen = !seats.A.mic !== !seats.B.mic;
+    if (replay || (index === 0 && !flow.slid.A && !flow.slid.B && !halfChosen)) return;
     activity.current = Date.now();
     const touch = () => { activity.current = Date.now(); };
-    const limit = (finished ? idleSeconds : Math.max(idleSeconds, 480)) * 1000;
+    const limit = (finished || (index === 0 && halfChosen) ? idleSeconds : Math.max(idleSeconds, 480)) * 1000;
     window.addEventListener("pointerdown", touch);
     const timer = window.setInterval(() => { if (Date.now() - activity.current > limit) { if (finished) clearTable(); else reset(); } }, 1000);
     return () => { window.clearInterval(timer); window.removeEventListener("pointerdown", touch); };
-  }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset, clearTable]);
+  }, [replay, index, flow.slid.A, flow.slid.B, finished, idleSeconds, reset, clearTable, seats.A.mic, seats.B.mic]);
 
   // ---- Naming ---------------------------------------------------------------------------------
   const onKey = useCallback((seat: Slot, action: KeyAction) => {
@@ -1157,15 +1165,16 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
         {/* The naming has its own Done key on the keyboard, so only the keep note gets a button. */}
         {!slidHere && note.key === "keep" && <button type="button" className="edge-button" disabled={scripted || !canSlide(flow, seat, context)} onClick={() => commitSlide(seat)}>Keep it</button>}
         {/* Board 12: if either person declines, nothing is stored and the table goes back to the start. */}
-        {!slidHere && note.key === "keep" && <button type="button" className="edge-decline" onClick={() => clearTable()}>Not this time</button>}
+        {!slidHere && note.key === "keep" && <button type="button" className="edge-decline" disabled={scripted} onClick={() => clearTable()}>Not this time</button>}
       </div>}
       {/* What became of the plate, once for each person, at their own edge and facing them. The two
           copies say the same thing, so a screen reader hears it once. */}
       {finished && keep.state === "saved" && !keep.keepsake && <p className="seat-finished-note" role={seat === "B" ? "status" : undefined} aria-hidden={seat === "A" || undefined}>
         {replay ? "Both chose to keep it." : screenOnly ? "Left on this table. The online copy keeps only a picture of the dish and its name, for up to seven days. Save it from the QR code now." : "Kept on the table."}</p>}
-      {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button></p>}
+      {finished && keep.state === "error" && <p className="seat-finished-note is-retry" role={seat === "B" ? "alert" : undefined}>{keep.error} <button type="button" onClick={() => setKeep({ state: "none" })}>Try again</button>{" "}
+        <button type="button" className="is-leave" onClick={() => clearTable()}>Leave it</button></p>}
       {naming && !finished && dish && scene === "naming" && <NameKeyboard slot={seat} name={name} onKey={scripted ? ignoreKey : onKey} pressed={scripted && pressedKey?.seat === seat ? pressedKey.key : null}
-        onDone={() => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
+        onDone={scripted ? ignoreKey : () => commitSlide(seat)} canDone={!flow.slid[seat] && canSlide(flow, seat, context)} />}
     </section>;
   };
 
@@ -1202,7 +1211,8 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     <Link className="finished-credits" href="/credits">All credits &amp; public-domain references ›</Link>
   </div>;
 
-  return <main ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${focusing ? " is-focusing" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}${replay && paused ? " is-paused" : ""}`}
+  // A div: the site layout's <main> already holds the page.
+  return <div ref={mainRef} className={`facing-table${portrait ? " is-tall" : ""}${side ? " is-side" : ""}${naming ? " is-naming" : ""}${naming && dish && !finished ? ` is-scene-${scene}` : ""}${finished ? " is-finished" : ""}${focusing ? " is-focusing" : ""}${mergedAt ? " is-merged" : ""}${typing ? " is-asking" : ""}${clearing ? keptId ? " is-clearing is-keeping" : " is-clearing" : ""}${replay && paused ? " is-paused" : ""}`}
     style={{ "--name-line": `url("${tableArt("ot_shared_name-line")}")` } as React.CSSProperties}>
     {/* The page's heading, for screen readers: the table itself has no visible title. */}
     <h1 className="sr-only">{replay ? "Said Over Dinner: a replay of a test encounter" : "Said Over Dinner: the table"}</h1>
@@ -1265,7 +1275,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     {scripted && <p className="facing-replay-label">Replay of a test encounter
       {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
       <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
-  </main>;
+  </div>;
 }
 
 // A small plate with its glow, in the seat's colour, beside the line that explains the glow.
