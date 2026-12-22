@@ -5,7 +5,7 @@ import { cacheControlFor } from "./cache-policy.ts";
 const open = { gated: false, dev: false };
 
 test("drawings and other public files are cached for a day, then revalidated", () => {
-  for (const path of ["/table/ot_placemat_seatA_warm.webp", "/rims/met-5962.jpg", "/textures/fabric019.jpg", "/samples/soup-bread.svg", "/about/demo.mp4"]) {
+  for (const path of ["/table/ot_placemat_seatA_warm.webp", "/rims/met-5962.jpg", "/textures/fabric019.jpg", "/samples/soup-bread.svg", "/about/demo.mp4", "/icon.svg", "/apple-icon.png", "/og.jpg"]) {
     assert.equal(cacheControlFor(path, open), "public, max-age=86400, stale-while-revalidate=604800", path);
   }
 });
@@ -17,7 +17,7 @@ test("hashed build files are immutable", () => {
 
 test("pages, API routes, keepsakes and anything else stay no-store", () => {
   for (const path of ["/", "/about", "/table-mode", "/operator", "/api/version", "/api/live/status", "/k/0123456789abcdef0123456789abcdef",
-    "/k/0123456789abcdef0123456789abcdef/image", "/table/README.md", "/table/sub/x.webp", "/seat-channel-worklet.js", "/table"]) {
+    "/k/0123456789abcdef0123456789abcdef/image", "/table/README.md", "/table/sub/x.webp", "/seat-channel-worklet.js", "/table", "/icon.svg.bak", "/x/og.jpg"]) {
     assert.equal(cacheControlFor(path, open), "no-store", path);
   }
 });

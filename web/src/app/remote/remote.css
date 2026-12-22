@@ -1,6 +1,6 @@
 .phone-remote {
   min-height: 100vh; min-height: 100svh; display: grid; align-content: center; gap: 18px; padding: 28px 20px 36px;
-  background: #ead9c4 url(/table/ot_background.webp) center/520px repeat; color: #27261F; text-align: center;
+  background: #ead9c4 url("../../../public/table/ot_background.webp") center/520px repeat; color: #27261F; text-align: center;
   font-family: var(--font-serif, "Libre Caslon Text"), Georgia, serif;
 }
 .phone-remote h1 { margin: 0; font-size: 28px; font-weight: 400; }

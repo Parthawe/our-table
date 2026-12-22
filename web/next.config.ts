@@ -33,9 +33,10 @@ const nextConfig: NextConfig = {
     // blocked everywhere. Next applies the last matching entry for a header key, so order matters.
     async headers() {
       return [
-        { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "microphone=(), camera=()" }] },
+        // nosniff: a kept dish's PNG and the API's JSON are only ever read as what they say they are.
+        { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "microphone=(), camera=()" }, { key: "X-Content-Type-Options", value: "nosniff" }] },
         ...["/table-mode"].map((source) => ({
-          source, headers: [{ key: "Permissions-Policy", value: "microphone=(self), camera=()" }],
+          source, headers: [{ key: "Permissions-Policy", value: "microphone=(self), camera=()" }, { key: "X-Content-Type-Options", value: "nosniff" }],
         })),
       ];
     },

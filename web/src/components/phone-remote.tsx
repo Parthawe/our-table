@@ -20,8 +20,8 @@ export function PhoneRemote() {
     navigator.vibrate?.(20);
     try { await post({ room, cmd }); setState("sent"); } catch { setState("error"); }
   };
-  if (!room) return <main className="phone-remote"><h1>Said Over Dinner remote</h1><p>Scan the QR code on the screen to connect. On the table, press Q to show it.</p></main>;
-  return <main className="phone-remote">
+  if (!room) return <section className="phone-remote"><h1>Said Over Dinner remote</h1><p>Scan the QR code on the screen to connect. On the table, press Q to show it.</p></section>;
+  return <section className="phone-remote">
     <h1>Said Over Dinner remote</h1>
     <p className="remote-room">Room {room}</p>
     <button type="button" className="remote-next" onClick={() => send("next")}>Next</button>
@@ -30,7 +30,7 @@ export function PhoneRemote() {
       <button type="button" onClick={() => send("pause")}>Pause / Play</button>
     </div>
     <p className="remote-state" role="status">{state === "error" ? "Couldn't reach the screen. Scan the code on it again." : state === "sending" ? "Sending…" : state === "sent" ? "Sent." : "Connected."}</p>
-  </main>;
+  </section>;
 }
 
 async function post(body: unknown) {
