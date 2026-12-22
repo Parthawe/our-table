@@ -24,6 +24,7 @@ const fonts = `<link rel="preconnect" href="https://fonts.gstatic.com" crossorig
 const style = `*{box-sizing:border-box}
 html{background:#ead9c4 url(/table/ot_background.webp) center/520px repeat}
 body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 40px;color:#252923;font:21px/1.4 'Libre Caslon Text',Georgia,serif;text-align:center}
+main{display:flex;flex-direction:column;align-items:center;width:100%}
 img{display:block;width:min(100%,480px);height:auto;-webkit-touch-callout:default}
 h1{margin:20px 0 0;padding:0 18px 12px;font:700 clamp(34px,9vw,44px)/1.1 'Libre Caslon Text',Georgia,serif;color:#8C3A1C;background:url(/table/ot_shared_name-line.webp) center bottom/100% auto no-repeat}
 p{margin:12px 0 0;color:#5d554a}
@@ -40,16 +41,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   if (online && valid) {
     try { kept = await keepsakeOnline(code); }
     // The database being out of reach isn't the dish being gone: the link should be tried again.
-    catch { return page(`${head("Said Over Dinner")}<body><h1>The table can't reach its kept dishes right now.</h1><p>Your dish is still kept. Try this link again in a minute.</p></body></html>`, 503); }
+    catch { return page(`${head("Said Over Dinner")}<body><main><h1>The table can't reach its kept dishes right now.</h1><p>Your dish is still kept. Try this link again in a minute.</p></main></body></html>`, 503); }
   }
   // A removed or mistyped code gets the same page style and one line. Nothing from the request goes into it.
-  if (!valid || (online ? !kept : !keepsakeImage(code))) return page(`${head("Said Over Dinner")}<body><h1>This dish is no longer kept at the table.</h1><a href="/">Visit Said Over Dinner</a></body></html>`, 404);
+  if (!valid || (online ? !kept : !keepsakeImage(code))) return page(`${head("Said Over Dinner")}<body><main><h1>This dish is no longer kept at the table.</h1><a href="/">Visit Said Over Dinner</a></main></body></html>`, 404);
   const name = online ? kept?.name ?? null : dishName(code);
   const title = name ? escape(name) : "Your dish from Said Over Dinner";
-  return page(`${head(name ? `${escape(name)} · Said Over Dinner` : "Your dish · Said Over Dinner")}<body><img src="/k/${code}/image" alt="The dish the two of you made at Said Over Dinner" width="480" height="480">
+  return page(`${head(name ? `${escape(name)} · Said Over Dinner` : "Your dish · Said Over Dinner")}<body><main><img src="/k/${code}/image" alt="The dish the two of you made at Said Over Dinner" width="480" height="480">
 <h1>${title}</h1>
 <p>${name ? "The dish the two of you made at Said Over Dinner. " : ""}Press and hold the dish to save it.${hostedLive() && !online ? ` This link works for ${HOSTED_KEEP_DAYS} days at most.` : ""}</p>
-<a href="/k/${code}/image" download="said-over-dinner-dish.png">Download</a></body></html>`);
+<a href="/k/${code}/image" download="said-over-dinner-dish.png">Download</a></main></body></html>`);
 }
 
 const head = (title: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

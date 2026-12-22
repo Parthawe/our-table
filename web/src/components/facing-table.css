@@ -648,6 +648,7 @@
 .replay-player button { appearance: none; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; padding: 7px 9px; cursor: pointer; white-space: nowrap; }
 .replay-player button:hover, .replay-player button:focus-visible { background: rgba(251, 250, 245, .16); outline: none; }
 .replay-player .replay-play { min-width: 58px; background: rgba(251, 250, 245, .14); }
+.replay-player button:disabled { opacity: .45; cursor: default; background: transparent; }
 .replay-scenes { display: flex; gap: 2px; margin: 0 0 0 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .replay-scenes .is-past { opacity: .6; }
 .replay-scenes .is-current { background: #fbfaf5; color: #27261F; }
