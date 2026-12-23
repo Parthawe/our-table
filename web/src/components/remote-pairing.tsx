@@ -7,7 +7,9 @@ import QRCode from "qrcode";
 export type RemoteCommand = "next" | "back" | "pause";
 
 // The screen's side of the phone remote (server/remote.ts). It keeps a random room code for this tab,
-// asks the server for the phone's presses about twice a second, and hands each one to `onCommand`.
+// asks the server for the phone's presses, and hands each one to `onCommand`. Most replays never get a
+// phone, so until the QR code is shown or a phone connects it asks every few seconds (a phone that
+// reconnects to this room is still found), then about twice a second. A hidden tab doesn't ask.
 // Q shows or hides a QR code that opens /remote for this room; it hides itself once a phone connects.
 export function useRemoteControl(enabled: boolean, onCommand: (cmd: RemoteCommand) => void) {
   const [room, setRoom] = useState<string | null>(null);
@@ -15,6 +17,8 @@ export function useRemoteControl(enabled: boolean, onCommand: (cmd: RemoteComman
   const [phone, setPhone] = useState(false);
   const handler = useRef(onCommand);
   useEffect(() => { handler.current = onCommand; });
+  const shownRef = useRef(false);
+  useEffect(() => { shownRef.current = shown; }, [shown]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -34,8 +38,9 @@ export function useRemoteControl(enabled: boolean, onCommand: (cmd: RemoteComman
     let after: number | null = null;
     let stopped = false;
     let seen = false;
+    let timer = 0;
     const tick = async () => {
-      try {
+      if (!document.hidden) try {
         const response = await fetch(`/api/remote?room=${room}&after=${after ?? 0}`, { cache: "no-store" });
         if (response.ok) {
           const data = await response.json() as { seq: number; items: { seq: number; cmd: RemoteCommand }[]; phone: boolean };
@@ -46,10 +51,10 @@ export function useRemoteControl(enabled: boolean, onCommand: (cmd: RemoteComman
           if (data.phone && !seen) { seen = true; setShown(false); }
         }
       } catch { /* try again on the next tick */ }
-      if (!stopped) window.setTimeout(tick, 450);
+      if (!stopped) timer = window.setTimeout(tick, seen || shownRef.current ? 450 : 3000);
     };
     void tick();
-    return () => { stopped = true; };
+    return () => { stopped = true; window.clearTimeout(timer); };
   }, [enabled, room]);
 
   useEffect(() => {

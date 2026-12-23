@@ -929,8 +929,8 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     const mark = (n: number) => { at = n; setReplayScene(n); };
     const act = () => replayActions.current;
     const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-    // Time passes only while the replay isn't paused. Going back to a scene, waits are cut short,
-    // but each still gives a slide (320 ms) time to land.
+    // Time passes only while the replay isn't paused. Going to a scene, waits are cut short, but
+    // each still gives a slide (320 ms) time to land.
     const wait = async (ms: number) => {
       let left = fast() ? Math.min(ms, 360) : ms;
       while (left > 0) {
@@ -1071,7 +1071,7 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
     remoteCommand.current = (cmd) => {
       if (scripted) {
         const at = rewinding ? replayFrom.scene : replayScene;
-        if (cmd === "pause") setPaused((p) => !p);
+        if (cmd === "pause") { if (!rewinding) setPaused((p) => !p); }
         else playFrom(Math.max(0, Math.min(REPLAY_SCENES.length - 1, at + (cmd === "next" ? 1 : -1))));
         return;
       }
@@ -1268,10 +1268,10 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
         <Link className="small-screen-about" href="/about">About the art</Link>
       </div>
     </div>}
-    {scripted && rewinding && <div className="replay-rewind" role="status">Going back to {REPLAY_SCENES[replayFrom.scene]}…</div>}
+    {scripted && rewinding && <div className="replay-rewind" role="status">Going to {REPLAY_SCENES[replayFrom.scene]}…</div>}
     {replay && <RemotePairing room={remote.room} shown={remote.shown} phone={remote.phone} />}
     {scripted && filming && <ReplayPlayer scenes={REPLAY_SCENES} current={rewinding ? replayFrom.scene : replayScene} paused={paused} done={replayDone}
-      onToggle={() => setPaused((p) => !p)} onScene={playFrom} />}
+      skipping={rewinding} onToggle={() => { if (!rewinding) setPaused((p) => !p); }} onScene={playFrom} />}
     {scripted && <p className="facing-replay-label">Replay of a test encounter
       {/* Small screens only (facing-table.css): a phone often opens the replay from a shared link, so it gets a way home. */}
       <span className="replay-home"> · <Link href="/">Home</Link></span></p>}
@@ -1292,8 +1292,10 @@ function GlowMark() {
 // The replay's controls, like a video player's: play or pause, the previous and next scene, and every
 // scene by name. Space plays or pauses; the arrow keys move a scene back or on. The bar fades while
 // the mouse is still, so it stays out of a shot.
-function ReplayPlayer({ scenes, current, paused, done, onToggle, onScene }: {
-  scenes: string[]; current: number; paused: boolean; done: boolean; onToggle: () => void; onScene: (scene: number) => void;
+// While it is going to a scene (behind the cover) there is nothing to pause: a pause then would freeze
+// the scene before it had faded in, on an empty table.
+function ReplayPlayer({ scenes, current, paused, done, skipping, onToggle, onScene }: {
+  scenes: string[]; current: number; paused: boolean; done: boolean; skipping: boolean; onToggle: () => void; onScene: (scene: number) => void;
 }) {
   const [shown, setShown] = useState(true);
   const live = useRef({ current, onToggle, onScene });
@@ -1321,7 +1323,7 @@ function ReplayPlayer({ scenes, current, paused, done, onToggle, onScene }: {
   if (!host) return null;
   return createPortal(<nav className={`replay-player${shown || paused ? " is-shown" : ""}`} aria-label="Replay controls">
     <button type="button" onClick={() => onScene(Math.max(0, current - 1))} aria-label="Previous scene">‹</button>
-    <button type="button" className="replay-play" onClick={onToggle} aria-label={paused ? "Play" : "Pause"}>{paused ? "Play" : "Pause"}</button>
+    <button type="button" className="replay-play" onClick={onToggle} disabled={skipping} aria-label={paused ? "Play" : "Pause"}>{paused ? "Play" : "Pause"}</button>
     <button type="button" onClick={() => onScene(Math.min(scenes.length - 1, current + 1))} aria-label="Next scene">›</button>
     <ol className="replay-scenes">
       {scenes.map((name, i) => <li key={name}><button type="button" className={i === current && !done ? "is-current" : i < current || done ? "is-past" : undefined}
