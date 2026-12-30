@@ -162,6 +162,8 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   const heardRef = useRef({ meals, news });
   useEffect(() => { heardRef.current = { meals, news }; });
   const cueRef = useRef<string | null>(null);
+  // The replay's pause (below): the cue line's own timers wait for it too.
+  const pausedRef = useRef(false);
   const [composition, setComposition] = useState<Job<Composition>>({ state: "idle" });
   const [name, setName] = useState<SharedName>(emptyName);
   // Board 10: Done comes on once both people have typed at least one letter of the name.
@@ -374,14 +376,17 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   }, [listen, placeSymbols]);
   // Storyboard 06: a cue line at the centre of the table (two copies, one turned). It waits a few
   // seconds for Claude's line and otherwise says the plain one.
+  // Time passes for it only while a replay isn't paused, so a paused replay keeps the line up.
   const showCue = useCallback((token: number) => {
     cueRef.current = null;
-    const started = Date.now();
+    let waited = 0, shown = -1;
     const tick = () => {
       if (token !== run.current) return;
-      if (!cueRef.current && Date.now() - started < 3500) { window.setTimeout(tick, 200); return; }
-      setCue(cueRef.current ?? CUE_FALLBACK);
-      window.setTimeout(() => { if (token === run.current) setCue(null); }, 2800);
+      if (shown < 0) {
+        if (cueRef.current || waited >= 3500) { setCue(cueRef.current ?? CUE_FALLBACK); shown = 0; }
+      } else if (shown >= 2800) { setCue(null); return; }
+      if (!pausedRef.current) { if (shown < 0) waited += 200; else shown += 200; }
+      window.setTimeout(tick, 200);
     };
     tick();
   }, []);
@@ -896,7 +901,6 @@ export default function FacingTable({ replay = false, drive = false, idleSeconds
   // table and runs the script quickly, hidden, up to that scene's start, then plays it at its pace.
   const replayActions = useRef({ commitSlide, onKey, clearTable, dish: !!dish, scene });
   useEffect(() => { replayActions.current = { commitSlide, onKey, clearTable, dish: !!dish, scene }; });
-  const pausedRef = useRef(false);
   useEffect(() => {
     pausedRef.current = paused;
     const synth = typeof window === "undefined" ? undefined : window.speechSynthesis;
